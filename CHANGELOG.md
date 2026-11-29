@@ -2,10 +2,11 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
-## Sin publicar
+## v0.3.55 · Cuando algo falla, la app dice por qué
 
 #### App
 - **Cuando una orden falla, la app dice por qué**, con la señal Bluetooth del momento: «el robot recibió la orden pero no arrancó» (UNKNOWN_ERROR), «la orden no llegó: se cortó el Bluetooth» o «está parado (STOP)», en vez del código del robot.
+- **Levantado con error ya no dice «sigue solo»**: si el robot está levantado y además tiene un error (por ejemplo la carcasa atascada, que el robot da como «sensor de choque delantero»), la app explica que hay que ponerlo en el césped y confirmarlo en su teclado (STOP, PIN, START).
 
 ## v0.3.54 · «Cortar» sale aunque no sea su horario
 
