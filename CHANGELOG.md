@@ -5,7 +5,7 @@ Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arri
 ## v0.3.58 · Landroid: la base desnivelada, como posible causa
 
 #### App
-- **«Fuera del cable» en el Landroid** ya no se achaca solo al cable: si el robot está sobre la base o pegado a ella, casi seguro no hizo contacto de carga (base desnivelada o contactos sucios), y si está en el jardín, se salió del cable. El aviso de «Error al cargar» también pide mirar que la base esté nivelada.
+- **«Fuera del cable» en el Landroid**: el aviso pide mirar dónde está parado (en el jardín, cable o enganchado; sobre la base, falta de contacto de carga). El aviso de «Error al cargar» también pide mirar que la base esté nivelada.
 
 ## v0.3.57 · Avisos con pista de qué mirar
 
