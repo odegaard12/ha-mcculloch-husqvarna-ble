@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## v0.3.56 · Landroid: errores sin código y botón «Base»
+
+#### App
+- **Landroid con «error» sin código**: la nube de Worx a veces pone el robot en error sin decir cuál (2/12: 9 min y se quitó solo). La app ponía «Con error: Sin errores» y ningún aviso; ahora dice «El robot marca error pero no dice cuál», explica que suele quitarse solo y qué mirar si dura.
+- **«Base» con el Landroid ya en la base** dice «Se queda en la base hasta su próximo turno», no «Volviendo a la base» (igual que el McCulloch).
+
 ## v0.3.55 · Cuando algo falla, la app dice por qué
 
 #### App
