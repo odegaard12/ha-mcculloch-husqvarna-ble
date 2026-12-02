@@ -2,6 +2,11 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## v0.3.57 · Avisos con pista de qué mirar
+
+#### App
+- **Cada error dice qué mirar**: «resbaló» (césped mojado o cuesta blanda), «levantado» (piedra, bordillo o hueco que levanta la carcasa), «sensor de choque delantero» (carcasa que no vuelve sola) y «fuera de la zona de trabajo» en el McCulloch; «fuera del cable perimetral» en el Landroid (cable, empalmes y conector, y que con la batería baja no vuelve solo).
+
 ## v0.3.56 · Landroid: errores sin código y botón «Base»
 
 #### App
