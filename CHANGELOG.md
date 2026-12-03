@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## v0.3.59 · Diario del día y escenas de error en 3D
+
+#### App
+- **Diario** (pestaña Datos): lista del día con las horas a las que salió, volvió a la base, se paró por un error o perdió la conexión, con cuánto tardó tras salir y cuánto duró. Se puede ver hasta 6 días atrás.
+- **Escenas de error en el robot 3D**: patinando (grumos de barro que saltan, charco con roderas y barro pegado a la carcasa), atascado y levantado (apoyado sobre un arbusto) y fuera del cable.
+
 ## v0.3.58 · Landroid: la base desnivelada, como posible causa
 
 #### App

@@ -517,6 +517,60 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 @keyframes hitshake{25%{transform:translateX(calc(-50% - 4px))}75%{transform:translateX(calc(-50% + 4px))}}
 /* sin conexión: la hierba se queda verde; solo el robot pasa a gris (opaco, no transparente) */
 .stage.offline .bot{filter:grayscale(1) brightness(.85) contrast(.9)}
+.stage.offline .glow{opacity:.5;background:radial-gradient(closest-side,rgba(138,143,146,.5),transparent);animation:breathe 3s ease-in-out infinite}
+/* escenas de error: la imagen cuenta lo que pasa */
+/* patina: vibra en el sitio, charco de barro debajo y barro que sale despedido por detrás */
+.stage.slip .bot img{animation:slipjit .16s linear infinite}
+@keyframes slipjit{25%{transform:translate(-1.5px,.5px) rotate(-.6deg)}75%{transform:translate(1.5px,-.5px) rotate(.6deg)}}
+/* patina: barro por todas partes (grumos que saltan, charco con roderas, salpicaduras pegadas a la carcasa) */
+.stage.slip .bot .shadow{background:radial-gradient(closest-side,rgba(60,36,16,.95),rgba(60,36,16,.5) 60%,transparent);height:24%;bottom:-3%}
+.mudfx{position:absolute;inset:0;display:none}
+.stage.slip .mudfx{display:block}
+.mudfx i{position:absolute;bottom:4%;border-radius:48% 52% 45% 55%;opacity:0;animation:mudfly 1.15s cubic-bezier(.2,.6,.4,1) infinite;
+  background:radial-gradient(circle at 32% 28%,#b08a60 0,#7a5230 34%,#4a301a 70%,#2e1c0e 100%);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+@keyframes mudfly{0%{opacity:0;transform:translate(0,0) scale(.5)}8%{opacity:1}45%{transform:translate(calc(var(--dx) * .55),var(--dy)) rotate(120deg) scale(1)}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) * -.25 + 26px)) rotate(300deg) scale(.85)}}
+.mudpool{position:absolute;left:8%;right:-6%;bottom:-9%;height:26%;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s;
+  background:
+    radial-gradient(ellipse 14% 34% at 74% 52%,rgba(255,235,200,.22),transparent 60%),radial-gradient(ellipse 11% 28% at 38% 56%,rgba(255,235,200,.18),transparent 60%),
+    radial-gradient(ellipse 22% 48% at 74% 56%,#2b1a0c 0,#3d2713 55%,#6a4a2a 82%,transparent 100%),
+    radial-gradient(ellipse 20% 42% at 40% 58%,#2b1a0c 0,#3d2713 55%,#6a4a2a 82%,transparent 100%),
+    radial-gradient(ellipse 44% 70% at 56% 56%,rgba(88,58,30,.85) 0,rgba(88,58,30,.45) 55%,transparent 80%),
+    radial-gradient(ellipse 8% 16% at 92% 30%,#4b3019,transparent 80%),radial-gradient(ellipse 6% 14% at 14% 24%,#4b3019,transparent 80%);
+  filter:blur(.4px)}
+.stage.slip .mudpool{opacity:1}
+.mudcoat{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .4s;-webkit-mask:url(static/robot.webp?v=6) center/100% 100% no-repeat;mask:url(static/robot.webp?v=6) center/100% 100% no-repeat;
+  background:
+    radial-gradient(ellipse 9% 12% at 78% 60%,#5e3f22,transparent 80%),radial-gradient(ellipse 7% 9% at 64% 48%,#4c331b,transparent 80%),radial-gradient(ellipse 6% 8% at 88% 44%,#6a4828,transparent 80%),
+    radial-gradient(ellipse 5% 6% at 52% 62%,#4c331b,transparent 80%),radial-gradient(ellipse 4% 5% at 71% 36%,#5e3f22,transparent 80%),radial-gradient(ellipse 5% 7% at 30% 66%,#4c331b,transparent 80%),
+    linear-gradient(to top,rgba(70,45,22,.95) 0,rgba(88,58,30,.8) 16%,rgba(88,58,30,.35) 30%,transparent 46%)}
+.stage.slip .mudcoat{opacity:1}
+.stage.slip .bot img{animation:slipjit .16s linear infinite}
+@keyframes slipjit{25%{transform:translate(-1.5px,.5px) rotate(-.6deg)}75%{transform:translate(1.5px,-.5px) rotate(.6deg)}}
+.stage.stuckl .bot{bottom:22%}
+.stage.stuckl .body3d{transform:rotateZ(9deg);transform-origin:88% 92%}
+.stage.stuckl .bot img{animation:wobble 2.8s ease-in-out infinite}
+@keyframes wobble{50%{transform:rotate(1.1deg)}}
+/* arbusto en 3D: hojas sueltas ordenadas de atrás a delante y de oscuro a claro según de dónde le da la luz, sombra en el suelo */
+.bush{position:absolute;left:20%;bottom:16%;width:54%;z-index:4;pointer-events:none;opacity:0;transform:translateY(8px) scale(.96);transition:opacity .5s,transform .5s;filter:drop-shadow(0 8px 6px rgba(0,0,0,.5))}
+.bush svg{display:block;width:100%;height:auto;overflow:visible}
+.stage.stuckl .bush{opacity:1;transform:none}
+/* fuera del cable: el cable amarillo en el suelo, y el robot ya al otro lado */
+.stage.outwire .bot{bottom:6%}
+/* Diario: lista del día con horas */
+.dnav{margin-left:auto;display:inline-flex;gap:6px}
+.dnav .chip{min-width:34px;padding:4px 10px;font-size:16px;line-height:1}
+.dnav .chip:disabled{opacity:.35}
+.dsum{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 6px;color:var(--muted);font-size:13px}
+.dsum b{color:var(--fg,inherit)}
+.diary{list-style:none;margin:6px 0 0;padding:0;position:relative}
+.diary::before{content:"";position:absolute;left:61px;top:6px;bottom:6px;width:2px;background:var(--line,rgba(128,128,128,.25));border-radius:2px}
+.diary li{display:grid;grid-template-columns:46px 1fr;gap:0 26px;padding:7px 0;position:relative;align-items:baseline}
+.diary li::before{content:"";position:absolute;left:55px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--c,#8a8f92);box-shadow:0 0 0 3px var(--card,#fff)}
+.diary time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px;text-align:right}
+.diary b{font-size:14.5px}
+.diary small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.diary li.out{--c:#47d35a}.diary li.base{--c:#3fa9ff}.diary li.err{--c:#ff3b30}.diary li.err b{color:#ff3b30}.diary li.off{--c:#8a8f92}
+.diary .empty{display:block;padding:10px 0}
 @media (prefers-reduced-motion:reduce){.stage *{animation:none!important}}
 footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
 /* PIN */
@@ -599,19 +653,21 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
         <div class="hero">
           <div class="scene" id="scene">
             <div class="stage loading" id="stage">
-              <div class="ground"><div class="plane"></div></div>
+<div class="ground"><div class="plane"></div></div>
               <div class="caption" id="caption"><span class="ic" id="capic"></span><span id="captxt"></span></div>
               <!-- base de carga renderizada en Blender: misma cámara y encuadre que el robot, así encaja debajo -->
               <div class="dockw"><img class="dock3d" id="dock3d" alt="" draggable="false"><i class="led" id="led"></i></div>
               <div class="bot">
                 <div class="shadow"></div>
+                <div class="mudpool"></div>
                 <!-- body3d gira en 3D (vueltas al cortar, vuelco...); la estela y los recortes van dentro para salir siempre por detrás -->
                 <div class="body3d" id="body3d">
-                  <div class="rear"><div class="trail"></div><div class="fx" id="fx"></div></div>
-                  <div class="tilt" id="tilt"><img src="static/robot.webp?v=6" onerror="this.onerror=null;this.src='static/robot_generico.webp?v=1'" alt="Robot cortacésped" draggable="false"><span class="shine"></span></div>
+                  <div class="rear"><div class="trail"></div><div class="fx" id="fx"></div><div class="mudfx" id="mudfx"></div></div>
+                  <div class="tilt" id="tilt"><img src="static/robot.webp?v=6" onerror="this.onerror=null;this.src='static/robot_generico.webp?v=1'" alt="Robot cortacésped" draggable="false"><span class="shine"></span><span class="mudcoat"></span></div>
                 </div>
                 <span class="glow"></span>
               </div>
+              <div class="bush" id="bush"></div>
               <div class="blades" id="blades"></div>
             </div>
             <span class="sstate" id="sstate"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span>—</span></span>
@@ -707,6 +763,12 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
           <div class="tl" id="tl"></div><div class="tlh"><span>-24 h</span><span>-18</span><span>-12</span><span>-6</span><span>ahora</span></div>
           <div class="legend" id="legend"></div>
         </div>
+        <div class="card" id="diarycard">
+          <h2>Diario <span class="muted" id="diaryday"></span>
+            <span class="dnav"><button class="chip" id="dprev" aria-label="Día anterior">‹</button><button class="chip" id="dnext" aria-label="Día siguiente">›</button></span></h2>
+          <div class="dsum" id="diarysum"></div>
+          <ol class="diary" id="diary"></ol>
+        </div>
         <div class="card"><h2>Ahora mismo</h2><dl class="kv" id="sensors"></dl></div>
         <div class="card"><h2>Uso acumulado</h2><div class="grid2" id="stats"></div></div>
       </div>
@@ -796,7 +858,7 @@ const ERR = {no_loop_signal:'Sin señal del cable',outside_working_area:'Fuera d
   locked:'Bloqueado con PIN en el robot',battery_temperature_error:'Batería demasiado caliente o fría',battery_trunk_open_timeout:'Tapa de la batería abierta demasiado tiempo',wire_sync:'Sincronizando el cable',charging_station_docking_error:'Error al acoplarse a la base',hbi_error:'Error interno del robot',ota_error:'Error al actualizar el robot',map_error:'Error de mapa',excessive_slope:'Pendiente demasiado fuerte',unreachable_zone:'Zona inalcanzable',unreachable_charging_station:'Base inalcanzable',insufficient_sensor_data:'Faltan datos de los sensores',camera_error:'Error de cámara',rfid_reader_error:'Error del lector RFID',headlight_error:'Error del faro',missing_charging_station:'No encuentra la base',blade_height_adjustment_blocked:'Altura de corte bloqueada'};
 // textos de todas las averías (los mismos que la integración y la tarjeta); ERR queda de respaldo sin red
 let ERRS = {};
-fetch('static/errores_es.json?v=1', {cache: 'no-cache'}).then(r => r.json()).then(j => { ERRS = j; if (Object.keys(states).length) render(); }).catch(() => {});
+fetch('static/errores_es.json?v=1', {cache: 'no-cache'}).then(r => r.json()).then(j => { ERRS = j; if (Object.keys(states).length) render(); try { renderDiary(); } catch (_) {} }).catch(() => {});
 const errText = c => {
   if (!c) return '—';
   if (/^desconocido_\d+$/.test(c)) return 'Error desconocido (código ' + c.split('_')[1] + ')';
@@ -1339,6 +1401,7 @@ function readMcCulloch(){
     lifted: on('binary_sensor','levantado'), upsideDown: on('binary_sensor','volcado'), collision: on('binary_sensor','choque'),
     error: on('binary_sensor','averia') || s === 'error' || s === 'fatal_error', inBase: on('binary_sensor','en_la_base')};
   flags.errorText = errText(val('sensor','error'));
+  flags.errCode = val('sensor','error');  // la escena 3D dibuja lo que pasa (patina, atascado, fuera del cable)
   const cmin = Number(val('sensor','carga_restante'));
   flags.chargeMin = cmin > 0 ? Math.round(cmin) : null;
 
@@ -1483,7 +1546,7 @@ function readLandroid(){
   const flags = {kind: 'landroid', battery: bat, activity, state: ls === 'paused' ? 'paused' : null, charging, offline, rain,
     lifted: err === 'lifted', upsideDown: err === 'upside_down', collision: false,
     error: ls === 'error' || fence || (errOn && !['lifted', 'upside_down'].includes(err) && !chargeFail), chargeFail, stuck,
-    inBase: ls === 'docked', errorText: fence ? 'Salió de la zona permitida (Off Limits)' : noCode ? 'El robot marca error pero no dice cuál' : errText(err)};
+    inBase: ls === 'docked', errCode: fence ? 'outside_wire' : err, errorText: fence ? 'Salió de la zona permitida (Off Limits)' : noCode ? 'El robot marca error pero no dice cuál' : errText(err)};
   const seen = val('sensor','ultima_actualizacion');
   const al = [];
   if (offline) al.push(`<div class="alert warn"><span><b>${esc(curRobot().name)} sin conexión${seen ? ` desde ${esc(ago(seen))}` : ''}</b><br><small>${errOn ? `Último error: ${esc(errText(err))}. ` : ''}Si está parado, pulsa START en el propio robot para despertarlo: la app no puede hacerlo a distancia.</small></span></div>`);
@@ -2049,11 +2112,63 @@ async function loadActivity(){
     $('#legend').innerHTML = Object.entries(tot).filter(([, ms]) => ms >= 6e4).sort((a, b) => b[1] - a[1]).map(([k, ms]) => `<span><i style="background:${ACOL[k] || '#5b6064'}"></i>${esc(ACTIVITY[k] || k)} ${hhmm(ms)}</span>`).join('');
   } catch(e) {}
 }
+// ---- Diario del día: salidas, vueltas, paradas y cortes de conexión, con hora (se pinta con el historial de 7 días ya cargado) ----
+let ACT7 = [], ERR7 = [], diaryOff = 0;
+const hm2 = t => new Date(t).toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
+function renderDiary(){
+  const ol = $('#diary'); if (!ol) return;
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - diaryOff);
+  const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+  const A = d0.getTime(), B = Math.min(d1.getTime(), Date.now());
+  $('#diaryday').textContent = diaryOff === 0 ? '· hoy' : diaryOff === 1 ? '· ayer' : '· ' + d0.toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'short'});
+  $('#dprev').disabled = diaryOff >= 6; $('#dnext').disabled = diaryOff <= 0;
+  if (!ACT7.length) { ol.innerHTML = '<li class="empty"><small>Aún no hay historial.</small></li>'; $('#diarysum').textContent = ''; return; }
+  const BASEV = ['docked', 'charging', 'parked'], OUTV = ['mowing', 'going_out', 'edgecut', 'starting'];
+  const kind = v => BASEV.includes(v) ? 'base' : OUTV.includes(v) ? 'out' : ['going_home', 'returning'].includes(v) ? 'home' : v === 'unavailable' ? 'off' : 'other';
+  const ev = [], runs = []; let run = null, prevK = null, prevA = 0, mowMs = 0, drops = 0, stops = 0;
+  ACT7.forEach((p, i) => {
+    const s = {v: p.v, k: kind(p.v), a: p.t, b: i + 1 < ACT7.length ? ACT7[i + 1].t : Date.now()}, inDay = s.a >= A && s.a < B;
+    const cut = s.v === 'mowing' || s.v === 'edgecut';
+    if (cut) mowMs += Math.max(0, Math.min(s.b, B) - Math.max(s.a, A));
+    if (run && cut) run.mow += s.b - s.a;
+    if (s.k !== prevK) {
+      if (s.k === 'out' && prevK === 'base') { run = {a: s.a, b: null, mow: 0}; runs.push(run); if (inDay) ev.push({t: s.a, c: 'out', h: 'Salió a cortar'}); }
+      else if (s.k === 'out' && prevK === 'other' && run && s.a - prevA >= 2 * 6e4 && inDay) ev.push({t: s.a, c: 'out', h: 'Siguió cortando', d: 'tras estar parado ' + hhmm(s.a - prevA)});
+      else if (s.k === 'base' && prevK && prevK !== 'base') {
+        if (run) { run.b = s.a; if (inDay) ev.push({t: s.a, c: 'base', h: 'Llegó a la base', d: run.mow >= 6e4 ? 'cortó ' + hhmm(run.mow) + ' en esta salida' : ''}); }
+        else if (inDay) ev.push({t: s.a, c: 'base', h: 'En la base'});
+        run = null;
+      }
+      if (s.k === 'off' && s.b - s.a > 5 * 6e4 && inDay) { drops++; ev.push({t: s.a, c: 'off', h: 'Sin conexión', d: i + 1 >= ACT7.length ? 'sigue sin conexión desde hace ' + hhmm(Date.now() - s.a) : 'duró ' + hhmm(s.b - s.a)}); }
+      prevK = s.k; prevA = s.a;
+    }
+  });
+  // errores: cada vez que el robot pasa a uno (sin los rebotes de segundos ni los «levantado» de menos de 5 min, que es alguien cogiéndolo)
+  const okE = v => !v || ['no_error', 'ninguno', 'unknown', 'unavailable', 'none', 'rain_delay'].includes(v);
+  let pe = null, lastE = 0;
+  ERR7.forEach((p, i) => {
+    const nx = i + 1 < ERR7.length ? ERR7[i + 1].t : Date.now(), dur = nx - p.t;
+    const corto = ['lifted', 'upside_down'].includes(p.v) && dur < 5 * 6e4;
+    if (!okE(p.v) && !corto && p.v !== pe && p.t - lastE > 5 * 6e4 && p.t >= A && p.t < B) {
+      const r = runs.find(x => x.a <= p.t && (x.b == null || x.b >= p.t)), after = r ? Math.round((p.t - r.a) / 6e4) : null;
+      stops++; lastE = p.t;
+      ev.push({t: p.t, c: 'err', h: '⚠ ' + errText(p.v), d: [i + 1 >= ERR7.length ? 'sigue así desde hace ' + hhmm(dur) : 'duró ' + hhmm(dur), after != null ? hhmm(after * 6e4) + ' después de salir de la base' : null].filter(Boolean).join(' · ')});
+    }
+    pe = p.v;
+  });
+  ev.sort((x, y) => x.t - y.t);
+  const bits = [mowMs >= 6e4 ? `Cortó <b>${hhmm(mowMs)}</b>` : '', stops ? `<b>${stops}</b> ${stops === 1 ? 'parada' : 'paradas'}` : '', drops ? `<b>${drops}</b> ${drops === 1 ? 'corte' : 'cortes'} de conexión` : ''].filter(Boolean);
+  $('#diarysum').innerHTML = bits.length ? bits.map(b => `<span>${b}</span>`).join('') : '';
+  ol.innerHTML = ev.length ? ev.map(e => `<li class="${e.c}"><time>${hm2(e.t)}</time><span><b>${esc(e.h)}</b>${e.d ? `<small>${esc(e.d)}</small>` : ''}</span></li>`).join('') : '<li class="empty"><small>Sin movimientos este día.</small></li>';
+}
+$('#dprev').onclick = () => { if (diaryOff < 6) { diaryOff++; renderDiary(); } };
+$('#dnext').onclick = () => { if (diaryOff > 0) { diaryOff--; renderDiary(); } };
 // horas cortadas cada día de los últimos 7 (días naturales, hora local)
 async function loadWeekMow(){
   if (locked) return;
   try {
     const pts = (await hist('&e=actividad&d=7')).map(p => ({t: new Date(p.t).getTime(), v: p.v})).filter(p => p.v && p.v !== 'unknown');
+    ACT7 = pts; renderDiary();
     const days = [];
     // fin = medianoche del día siguiente (no +24 h: el día del cambio de hora tiene 23 o 25)
     for (let k = 6; k >= 0; k--) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - k); const e = new Date(d); e.setDate(e.getDate() + 1); days.push({a: d.getTime(), b: Math.min(e.getTime(), Date.now()), ms: 0, known: 0, dow: (d.getDay() + 6) % 7, today: k === 0}); }
@@ -2096,6 +2211,7 @@ async function loadErrors(){
   if (locked) return;
   try {
     const pts = (await hist('&e=errores&d=7')).map(p => ({t: new Date(p.t).getTime(), v: p.v}));
+    ERR7 = pts; renderDiary();
     const ok = v => !v || ['no_error', 'ninguno', 'unknown', 'unavailable', 'none', 'rain_delay'].includes(v);
     const days = [];
     for (let k = 6; k >= 0; k--) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - k); const e = new Date(d); e.setDate(e.getDate() + 1); days.push({a: d.getTime(), b: e.getTime(), n: 0, dow: (d.getDay() + 6) % 7, today: k === 0}); }
@@ -2232,6 +2348,27 @@ setInterval(loadHistory, 10 * 60 * 1000);
   // recortes de hierba: salen por detrás del robot (a la derecha, el morro mira a la izquierda)
   // posiciones relativas al robot: salen de su parte trasera (derecha de la foto) y giran con él
   for (let i = 0; i < 18; i++) { const b = document.createElement('b'); b.style.left = (70 + Math.random() * 20) + '%'; b.style.setProperty('--dx', (20 + Math.random() * 70) + 'px'); b.style.setProperty('--dy', -(30 + Math.random() * 60) + 'px'); b.style.animationDelay = (Math.random() * 1) + 's'; fx.appendChild(b); }
+  // barro que salta (patinando): grumos de varios tamaños que suben y caen con la gravedad
+  { const m = document.getElementById('mudfx'); let h = '';
+    for (let i = 0; i < 72; i++) { const z = 4 + Math.random() * 11 + (i % 7 === 0 ? 7 : 0);
+      h += `<i style="left:${58 + Math.random() * 32}%;width:${z.toFixed(1)}px;height:${(z * (.7 + Math.random() * .4)).toFixed(1)}px;--dx:${(-60 + Math.random() * 150).toFixed(0)}px;--dy:${-(30 + Math.random() * 90).toFixed(0)}px;animation-delay:-${(Math.random() * 1.15).toFixed(2)}s;animation-duration:${(.8 + Math.random() * .7).toFixed(2)}s"></i>`; }
+    m.innerHTML = h; }
+  // arbusto: ~700 hojas puntiagudas en una cúpula de silueta irregular; luz desde arriba a la izquierda, el interior queda en sombra
+  { let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, L = [];
+    for (let i = 0; i < 1500; i++) {
+      const ang = Math.PI * (.01 + .98 * R()), edge = 1 + .1 * Math.sin(5 * ang + 1) + .07 * Math.sin(11 * ang), rr = Math.pow(R(), .6) * edge, nx = Math.cos(ang) * rr, ny = Math.sin(ang) * rr;
+      const x = 150 + nx * 135, y = 186 - ny * 150 + (R() - .5) * 8;
+      const lit = Math.max(0, Math.min(1, (.35 + (-nx * .3 + ny * .5)) * (.5 + .5 * Math.min(1, rr)) + (R() - .5) * .22));
+      const hue = 95 + (R() - .5) * 34, sat = 42 + lit * 22, lum = 9 + lit * 40;   // verdes que van de amarillentos a azulados
+      L.push({d: rr * (.7 + .3 * ny), x, y, rot: (R() - .5) * 200, l: 6 + R() * 6, w: 2.4 + R() * 2.4, c: `hsl(${hue.toFixed(0)},${sat.toFixed(0)}%,${lum.toFixed(0)}%)`, v: `hsl(${hue.toFixed(0)},${(sat + 5).toFixed(0)}%,${(lum + 14).toFixed(0)}%)`, dead: R() < .02});
+    }
+    L.sort((a, b) => b.d - a.d);   // lo más hondo (centro y abajo) primero
+    const leaf = l => { const f = l.dead ? '#6b5a2e' : l.c, t = `translate(${l.x.toFixed(1)} ${l.y.toFixed(1)}) rotate(${l.rot.toFixed(0)})`;
+      return `<g transform="${t}"><path d="M${-l.l} 0Q0 ${-l.w * 1.6} ${l.l} 0Q0 ${l.w * 1.6} ${-l.l} 0Z" fill="${f}" stroke="rgba(0,15,0,.4)" stroke-width=".5"/><path d="M${-l.l * .8} 0L${l.l * .8} 0" stroke="${l.dead ? '#8b7a44' : l.v}" stroke-width=".5" opacity=".7"/></g>`; };
+    document.getElementById('bush').innerHTML = `<svg viewBox="0 0 300 200"><defs><radialGradient id="bsh" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#050f04" stop-opacity=".85"/><stop offset="1" stop-color="#050f04" stop-opacity="0"/></radialGradient></defs>
+      <ellipse cx="150" cy="190" rx="140" ry="16" fill="url(#bsh)"/>
+      <path d="M150 192L120 140M150 192L186 134M150 192L150 120M150 192L96 160M150 192L206 158" stroke="#3a2815" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <ellipse cx="150" cy="150" rx="105" ry="48" fill="#0b1c0a"/>${L.map(leaf).join('')}</svg>`; }
   // hierba en primer plano para dar profundidad: dos capas (detrás más baja y oscura), cada brizna con su
   // degradado de la base a la punta, inclinaciones distintas y alguna florecilla
   const blade = (x, h, w, lean, g, d) => `<path d="M${x - w} 100 Q${x - w / 3 + lean * .3} ${100 - h * .6} ${x + w * .6 + lean} ${100 - h} Q${x + w / 4 + lean * .2} ${100 - h * .5} ${x + w} 100Z" fill="url(#${g})" style="--d:${d}s;animation-delay:-${(Math.random() * 3).toFixed(2)}s"/>`;
@@ -2260,10 +2397,16 @@ setInterval(loadHistory, 10 * 60 * 1000);
   let wasHit = false;
   window.robot3d = { update(s){
     const moving = ['mowing', 'going_out', 'going_home'].includes(s.activity);
+    // escenas de error: la imagen cuenta lo que pasa (2/12: resbaló, atascado en unos arbustos, fuera del cable)
+    const code = s.errCode || '', live = !s.offline && !s.upsideDown;
+    const slip = live && code === 'slipped_mower_has_slipped';
+    const stuckl = live && s.lifted && !!s.error;   // levantado Y con error: atascado, no alguien que lo ha cogido en brazos
+    const outwire = live && !slip && !stuckl && !s.inBase && !s.charging && ['outside_working_area', 'outside_wire'].includes(code);
     const cls = {
       offline: s.offline,
       upside: !s.offline && s.upsideDown,
-      lifted: !s.offline && !s.upsideDown && s.lifted,
+      slip, stuckl, outwire,
+      lifted: !s.offline && !s.upsideDown && s.lifted && !stuckl,
       error: !s.offline && s.error && !s.upsideDown,
       chargeFail: !s.offline && !!s.chargeFail && !s.error && !s.upsideDown,
       stuck: !s.offline && !!s.stuck && !s.error && !s.upsideDown && !s.lifted,
@@ -2275,7 +2418,7 @@ setInterval(loadHistory, 10 * 60 * 1000);
       paused: !s.offline && !moving && !s.charging && !s.error && !s.lifted && !s.upsideDown && s.state === 'paused',
     };
     for (const [k, v] of Object.entries(cls)) stage.classList.toggle(k, !!v);
-    fx.style.display = cls.mowing ? '' : 'none';
+    fx.style.display = cls.mowing ? '' : 'none';  // al cortar saltan recortes; al patinar, barro
     if (s.collision && !wasHit) { stage.classList.remove('hit'); void stage.offsetWidth; stage.classList.add('hit'); }
     wasHit = s.collision;
     // indicación de abajo: qué está haciendo y qué viene (la etiqueta de arriba ya dice el estado)
@@ -2283,6 +2426,9 @@ setInterval(loadHistory, 10 * 60 * 1000);
     const ld = s.kind === 'landroid';
     const cap = cls.offline ? ['off', s.lastSeen ? `Sin conexión desde ${s.lastSeen} · se reconecta solo` : ld ? 'Se reconecta solo al volver a tener Wi-Fi' : 'Se reconecta solo cuando vuelva a responder']
       : cls.upside ? ['warn', 'Dale la vuelta y confirma en el robot']
+      : cls.stuckl ? ['warn', 'Atascado y levantado: mira si está sobre un arbusto, piedra o bordillo']
+      : cls.slip ? ['warn', 'Las ruedas patinan: césped mojado o cuesta blanda']
+      : cls.outwire ? ['warn', 'Se salió del cable: mira por dónde cruzó']
       : cls.lifted ? ['up', 'Déjalo en el césped para que siga']
       : cls.error ? ['warn', s.errorText && s.errorText !== '—' ? s.errorText : ld ? 'Revísalo y pulsa OK en el robot' : 'Revisa el robot y confírmalo en su teclado']
       : cls.chargeFail ? ['warn', 'No carga: limpia y alinea los contactos de la base']
@@ -2299,6 +2445,7 @@ setInterval(loadHistory, 10 * 60 * 1000);
     if (cap) { document.getElementById('capic').innerHTML = `<svg viewBox="0 0 24 24">${ICON[cap[0]]}</svg>`; document.getElementById('captxt').textContent = cap[1]; }
     // la etiqueta sale de las mismas clases que la escena: nunca dicen cosas distintas
     const [lbl, col, ic] = cls.offline ? ['Sin conexión', '#8a8f92', 'off'] : cls.upside ? ['Volcado', '#ff3b30', 'warn']
+      : cls.stuckl ? ['Atascado', '#ff3b30', 'warn'] : cls.slip ? ['Patinando', '#ff3b30', 'warn'] : cls.outwire ? ['Fuera del cable', '#ff3b30', 'warn']
       : cls.lifted ? ['Levantado', '#ff9f0a', 'up'] : cls.error ? ['Con error', '#ff3b30', 'warn']
       : cls.chargeFail ? ['Error al cargar', '#ff3b30', 'warn'] : cls.stuck ? ['Parado por atasco', '#ff9f0a', 'warn']
       : cls.charging ? ['Cargando', '#3fa9ff', 'bolt'] : cls.mowing ? ['Cortando', '#47d35a', 'mow']
