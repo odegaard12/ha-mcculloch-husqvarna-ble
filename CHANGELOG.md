@@ -2,6 +2,10 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.68
+
+- Sin conexión: la cabecera del robot ya dice «Sin conexión» cuando el último dato tiene más de 3 min, igual que la pantalla (antes seguía poniendo «Cortando»); el jardín de noche sin conexión se ve algo más claro.
+
 ## 0.3.67
 
 - Ventanas de la app: entrada solo con fundido (sin salto), hueco fijo para el mensaje y foco sin desplazar.

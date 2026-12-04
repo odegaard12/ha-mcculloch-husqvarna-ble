@@ -573,7 +573,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 /* de noche y sin conexión el jardín se apaga con la escena (mismo render, otra luz) */
 .stage.night .campo{filter:brightness(.34) saturate(.7) hue-rotate(12deg)}
 .stage.offline .campo{filter:grayscale(.9) brightness(.62)}
-.stage.night.offline .campo{filter:grayscale(.9) brightness(.3)}
+.stage.night.offline .campo{filter:grayscale(.85) brightness(.45)}
 .stage.r3d .ground{opacity:0}   /* con el jardín 3D el suelo viejo sobra en todos los estados */
 /* patina: el mismo jardín con un charco de barro con roderas (Blender) bajo las ruedas, que giran a lo loco */
 .campo .barro{display:none}
@@ -1130,7 +1130,8 @@ function summary(r){
   if (isLocked(r)) return {txt: 'Con contraseña', col: '#8a8f92', bat: null, seen: null};
   const g = (dom, key) => states[`${dom}.${r.id}${key ? '_' + key : ''}`];
   const v = (dom, key) => { const s = g(dom, key); return s && !['unknown','unavailable'].includes(s.state) ? s.state : null; };
-  const lm = g('lawn_mower'), off = !lm || ['unavailable', 'unknown'].includes(lm.state);
+  const lm = g('lawn_mower'), seen0 = r.kind === 'landroid' ? null : v('sensor','ultima_conexion');  // igual que la pantalla: sin dato hace más de 3 min = sin conexión
+  const off = !lm || ['unavailable', 'unknown'].includes(lm.state) || !!(seen0 && Date.now() - new Date(seen0) > 180e3);
   let txt, col;
   if (off) { txt = 'Sin conexión'; col = '#8a8f92'; }
   else if (r.kind === 'landroid') { txt = LMS[lm.state] || lm.state; col = {mowing:'#47d35a', edgecut:'#47d35a', returning:'#47d35a', error:'#ff3b30', escaped_digital_fence:'#ff3b30', idle:'#ff9f0a'}[lm.state] || '#ffc20e'; }
