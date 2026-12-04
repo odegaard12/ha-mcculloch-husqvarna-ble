@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## v0.3.64 · Pantallas anchas y «Arrancando» del Landroid
+
+#### App
+- **Pantallas anchas** (tablet y panel de Home Assistant): el jardín 3D ya no se estira al ancho de la escena, que cortaba al robot y el horizonte. Ahora se centra a la altura de la escena y a los lados se repite su espejo.
+- **Landroid**: al arrancar la cabecera decía «Arrancando» pero la tarjeta y la etiqueta decían «Parado». Ahora todo muestra «Saliendo a cortar» mientras arranca.
+
 ## v0.3.63 · El jardín 3D también en la base y parado
 
 #### App
