@@ -556,7 +556,13 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.stuckl .bush{opacity:1;transform:none}
 /* jardín en Blender con la cámara del robot. Al cortar, la tira del carril cambia de fotograma según dónde va el robot:
    cada fotograma es un render con las briznas de verdad cortadas (entorno.py, siega); el borde queda bajo el robot */
-.campo{position:absolute;left:0;right:0;bottom:-3%;aspect-ratio:3/2;pointer-events:none;opacity:0;transition:opacity .6s;z-index:0}
+.campo{position:absolute;left:50%;bottom:-3%;height:100%;aspect-ratio:3/2;transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .6s;z-index:0}
+/* en pantallas anchas (tablet, panel de HA) el jardín no se estira: se centra a la altura de la escena y a los lados
+   se repite su espejo, así no se corta ni el robot ni el horizonte */
+.campo.back::before,.campo.back::after,.campo.front::before,.campo.front::after{content:"";position:absolute;top:0;width:100%;height:100%;background-size:100% 100%}
+.campo.back::before,.campo.back::after{background-image:url(static/escenas/siega_alto.webp?v=1)}
+.campo.front::before,.campo.front::after{background-image:url(static/escenas/siega_delante.webp?v=1)}
+.campo::before{left:-100%;transform:scaleX(-1)}.campo::after{left:100%;transform:scaleX(-1)}
 .campo.front{z-index:4}
 .campo img{position:absolute;left:0;top:0;width:100%;height:100%;user-select:none}
 .campo .tira{top:40%;height:45%;display:none}
@@ -1560,7 +1566,7 @@ function readLandroid(){
     && ((ls === 'docked' && mins >= 2) || (['docked', 'idle'].includes(ls) && err === 'wire_missing'));
   // 2) parado fuera de la base y sin ningún error: no es «aparcado», es que algo le pasa
   const stuck = !offline && !charging && !errOn && !fence && ls === 'idle' && mins >= 3 && !chargeFail;
-  const activity = ['mowing', 'edgecut'].includes(ls) ? 'mowing' : ls === 'returning' ? 'going_home' : ls === 'docked' ? (charging ? 'charging' : 'parked') : null;
+  const activity = ['mowing', 'edgecut'].includes(ls) ? 'mowing' : ls === 'starting' ? 'going_out' : ls === 'returning' ? 'going_home' : ls === 'docked' ? (charging ? 'charging' : 'parked') : null;
   const flags = {kind: 'landroid', battery: bat, activity, state: ls === 'paused' ? 'paused' : null, charging, offline, rain,
     lifted: err === 'lifted', upsideDown: err === 'upside_down', collision: false,
     error: ls === 'error' || fence || (errOn && !['lifted', 'upside_down'].includes(err) && !chargeFail), chargeFail, stuck,
@@ -2580,7 +2586,7 @@ setInterval(loadHistory, 10 * 60 * 1000);
       if (!pre) { pre = true; [...IDA, ...VUE].forEach(u => { new Image().src = u; }); }
       const an = botEl.getAnimations().find(x => x.animationName === 'mowpass');
       if (!an || an.currentTime == null) return;
-      const ph = (an.currentTime % 14000) / 14000, p = parseFloat(getComputedStyle(botEl).left) / stage.clientWidth * 100;
+      const ph = (an.currentTime % 14000) / 14000, cr = tira.getBoundingClientRect(), br = botEl.getBoundingClientRect(), p = (br.left + br.width / 2 - cr.left) / cr.width * 100;   // % del ancho del jardín (no de la escena)
       const u = ph < .4 ? ida(p - 12) : ph < .5 ? vue(78 - (ph - .4) / .1 * 32) : ph < .9 ? vue(p + 12) : ida(22 + (ph - .9) / .1 * 32);
       if (u !== cur) { cur = u; tira.src = u; }
     }, 70); }
