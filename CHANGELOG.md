@@ -2,6 +2,14 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## v0.3.60 · Diario: estado vacío limpio y capturas nuevas
+
+#### App
+- **Diario**: cuando un día no tiene movimientos, el texto «Sin movimientos este día» ya no se ve tapado por la línea y el punto de la cronología.
+
+#### Documentación
+- El README enseña el Diario y las escenas de error (barro y arbusto) con capturas nuevas.
+
 ## v0.3.59 · Diario del día y escenas de error en 3D
 
 #### App

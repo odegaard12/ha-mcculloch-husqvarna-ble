@@ -29,6 +29,14 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
   <img src="docs/salud.png" alt="Pestaña Datos: salud del robot (señal Bluetooth del receptor, lo que se arregló solo) y resumen de la semana" width="250">
 </p>
 
+<p align="center">
+  <img src="docs/diario.png" alt="Pestaña Datos: el Diario del día con las horas de salida, llegada a la base y paradas por error" width="250">
+  &nbsp;
+  <img src="docs/error_barro.png" alt="Escena de error: el robot patina, con barro que salta y pegado a la carcasa" width="250">
+  &nbsp;
+  <img src="docs/error_arbusto.png" alt="Escena de error: el robot atascado y levantado sobre un arbusto" width="250">
+</p>
+
 <p align="center"><b>Tarjeta de Home Assistant</b>: uno o dos robots, cada uno con su modelo, su color y sus órdenes.</p>
 <p align="center"><img src="docs/tarjeta.png" alt="Tarjeta con el McCulloch: cortando, cargando y volviendo a la base (se queda a medio entrar)" width="860"></p>
 <p align="center"><img src="docs/landroid.png" alt="Tarjeta con el Worx Landroid: cortando, volviendo a la base y esperando por la lluvia" width="860"></p>
@@ -131,6 +139,8 @@ El servidor guarda el token de HA y nunca lo envía al navegador; solo deja dar 
 
 - **Inicio:** el robot en 3D según lo que hace (cortando cruza el césped y gira al final de cada pasada; volviendo a la base se queda a medio entrar; cargando, levantado, volcado...), batería, próximo corte y órdenes.
 - **Horario** (también las franjas que pasan de medianoche), **Datos** (actividad y batería de 24 h, horas cortadas por día de la última semana en horas y minutos, paradas por error, todo lo que da el robot) y **Ajustes**.
+- **Diario** (en Datos): lo que hizo el robot cada día, con horas: cuándo salió, cuándo volvió a la base, cada parada por error (y cuánto después de salir) y los cortes de conexión. Se puede mirar hasta 6 días atrás.
+- **Las averías se ven en el robot 3D**: patinando (barro que salta, charco con roderas y barro en la carcasa), atascado y levantado (apoyado sobre un arbusto) y fuera del cable.
 - Se instala en la pantalla de inicio, **se actualiza sola** cuando hay versión nueva y se puede **tirar hacia abajo** para refrescar.
 - Sin cobertura enseña **los últimos datos** y desde cuándo, nunca "sin programación".
 - Cada robot tiene su color (amarillo el McCulloch, naranja el Landroid) y su icono: nunca se mezcla lo de uno con lo del otro.
