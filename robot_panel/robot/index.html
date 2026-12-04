@@ -2507,7 +2507,7 @@ setInterval(loadHistory, 10 * 60 * 1000);
   // ruedas: en las dos vistas de lado (0 y 12) hay 6 posiciones de la rueda; mientras avanza se van pasando
   const wheelStep = () => {
     if (!WF || userAng != null) return 0;
-    if (has('slip')) return 45;                                   // patina: la rueda gira loca sin avanzar
+    if (has('slip')) return 130;                                  // patina: la rueda gira loca sin avanzar
     if (has('homing') || has('leaving')) return wheelMs;
     if (!has('mowing')) return 0;
     const an = botEl.getAnimations().find(a => a.animationName === 'mowpass');
@@ -2548,7 +2548,7 @@ setInterval(loadHistory, 10 * 60 * 1000);
       tries = 0;
       FR = frames(dir); curFrame = -1; curSrc = '';
       // las ruedas se encienden solo cuando han llegado sus 12 vistas (si falta alguna, el robot va sin girarlas)
-      const wf = wheelFrames(dir); wheelMs = dir === 'rob3d' ? 220 : 330;   // Landroid: 20° por paso (McCulloch 12°)
+      const wf = wheelFrames(dir); wheelMs = dir === 'rob3d' ? 520 : 680;   // ms por paso: McCulloch 12° (~23°/s), Landroid 20° (~29°/s), a ritmo de paseo
       preload([...wf[0], ...wf[12]]).then(() => { if (want === kind) WF = wf; }).catch(() => {});
       r3d = true; imgEl.onerror = null; stage.classList.add('r3d'); showFrame(0);
       requestAnimationFrame(() => stage.classList.remove('loading'));
@@ -2596,7 +2596,7 @@ setInterval(loadHistory, 10 * 60 * 1000);
         if (userAng != null && !dragging) {
           userAng += vel; vel *= .93; if (Math.abs(vel) < .01) vel = 0;
           pitch *= .9;
-          if (!vel && performance.now() - releasedAt > 3000) {
+          if (!vel && performance.now() - releasedAt > 8000) {
             // vuelta suave a lo que esté haciendo, por el lado más corto
             const goal = frame3d(), diff = ((goal - userAng) % 24 + 36) % 24 - 12;
             userAng += diff * .08;

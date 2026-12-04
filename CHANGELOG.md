@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## v0.3.65 · Ruedas más lentas
+
+#### App
+- Las ruedas giran a ritmo de paseo (antes iban demasiado rápido): McCulloch ~23 °/s, Landroid ~29 °/s; al patinar siguen girando deprisa, pero menos.
+- Cuando giras el robot con el dedo, se queda en la posición que le has dado 8 s (antes 3 s) antes de volver a lo que esté haciendo.
+
 ## v0.3.64 · Pantallas anchas y «Arrancando» del Landroid
 
 #### App
