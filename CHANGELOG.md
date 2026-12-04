@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## v0.3.63 · El jardín 3D también en la base y parado
+
+#### App
+- El jardín de Blender (hierba alta con el carril cortado) se ve ahora en **todos** los estados: en la base, volviendo, parado, de noche y sin conexión, en los dos robots. Antes solo salía al cortar, atascarse o patinar y el resto enseñaba el césped antiguo.
+- La base de carga vuelve a verse (se quedaba tapada por el jardín nuevo).
+
 ## v0.3.62 · Ruedas que giran y barro de verdad
 
 #### App
