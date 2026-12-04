@@ -32,9 +32,9 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 <p align="center">
   <img src="docs/diario.png" alt="Pestaña Datos: el Diario del día con las horas de salida, llegada a la base y paradas por error" width="250">
   &nbsp;
-  <img src="docs/error_barro.png" alt="Escena de error: el robot patina, con barro que salta y pegado a la carcasa" width="250">
+  <img src="docs/error_barro.png" alt="Escena de error: el robot patina en un charco con roderas, con las ruedas girando y barro que salta" width="250">
   &nbsp;
-  <img src="docs/error_arbusto.png" alt="Escena de error: el robot atascado y levantado sobre un arbusto" width="250">
+  <img src="docs/error_arbusto.png" alt="Escena de error: el robot atascado y levantado en hierba alta" width="250">
 </p>
 
 <p align="center"><b>Tarjeta de Home Assistant</b>: uno o dos robots, cada uno con su modelo, su color y sus órdenes.</p>

@@ -9,6 +9,7 @@ Genera:
   rob.blend, rob.glb            el modelo
   still_34.png                  vista tres cuartos como la foto (fondo transparente)
   turn_XX.png                   vuelta completa en 24 pasos (para el giro en la web)
+  turn_00_rN / turn_12_rN.png   (modo ruedas) las dos vistas de lado con la rueda girada: la web las pasa al moverse
 """
 import math
 import sys
@@ -417,7 +418,7 @@ def shot(path):
 aim((1.05, -1.25, 0.62))
 if MODE in ("still", "all"):
     shot(OUT / "still_34.png")
-if MODE in ("turn", "all"):
+if MODE in ("turn", "all", "ruedas"):
     # vista lateral (morro a la izquierda) y vuelta completa en 24 pasos
     scn.render.resolution_x, scn.render.resolution_y = 640, 450
     scn.cycles.samples = 48
@@ -425,6 +426,22 @@ if MODE in ("turn", "all"):
     for k in range(24):
         root.rotation_euler = (0, 0, 2 * math.pi * k / 24)
         shot(OUT / f"turn_{k:02d}.png")
+    root.rotation_euler = (0, 0, 0)
+if MODE in ("ruedas", "all"):
+    # ruedas girando: las dos vistas de lado (ida y vuelta al cortar) con la rueda en 5 posiciones más; con la 0 son
+    # 6 pasos de 12°, y 72° es lo que tarda la llanta en volver a verse igual (5 radios)
+    scn.render.resolution_x, scn.render.resolution_y = 640, 450
+    scn.cycles.samples = 48
+    aim((0.15, -1.9, 0.55))
+    ejes = [bpy.data.objects["eje_izq"], bpy.data.objects["eje_der"]]
+    for k in (0, 12):
+        root.rotation_euler = (0, 0, 2 * math.pi * k / 24)
+        for ph in range(1, 6):
+            for e in ejes:
+                e.rotation_euler = (0, -math.radians(72 * ph / 6), 0)   # negativo: rueda hacia el morro
+            shot(OUT / f"turn_{k:02d}_r{ph}.png")
+    for e in ejes:
+        e.rotation_euler = (0, 0, 0)
     root.rotation_euler = (0, 0, 0)
 if MODE in ("base", "all"):
     # la base sola, desde la misma cámara lateral que la vuelta (en la web el robot se pone encima)

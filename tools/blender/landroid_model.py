@@ -430,13 +430,29 @@ def shot(path):
 aim((-1.05, -1.25, 0.72))  # tres cuartos desde delante-izquierda, como la foto de producto
 if MODE in ("still", "all"):
     shot(OUT / "still_34.png")
-if MODE in ("turn", "all"):
+if MODE in ("turn", "all", "ruedas"):
     scn.render.resolution_x, scn.render.resolution_y = 640, 450
     scn.cycles.samples = 48
     aim((0.15, -1.9, 0.55))
     for k in range(24):
         root.rotation_euler = (0, 0, 2 * math.pi * k / 24)
         shot(OUT / f"turn_{k:02d}.png")
+    root.rotation_euler = (0, 0, 0)
+if MODE in ("ruedas", "all"):
+    # ruedas girando: las dos vistas de lado (ida y vuelta al cortar) con la rueda en 5 posiciones más; con la 0 son
+    # 6 pasos de 20°, y 120° es lo que tarda la llanta en volver a verse igual (3 radios)
+    scn.render.resolution_x, scn.render.resolution_y = 640, 450
+    scn.cycles.samples = 48
+    aim((0.15, -1.9, 0.55))
+    ejes = [bpy.data.objects["eje_izq"], bpy.data.objects["eje_der"]]
+    for k in (0, 12):
+        root.rotation_euler = (0, 0, 2 * math.pi * k / 24)
+        for ph in range(1, 6):
+            for e in ejes:
+                e.rotation_euler = (0, -math.radians(120 * ph / 6), 0)   # negativo: rueda hacia el morro
+            shot(OUT / f"turn_{k:02d}_r{ph}.png")
+    for e in ejes:
+        e.rotation_euler = (0, 0, 0)
     root.rotation_euler = (0, 0, 0)
 if MODE in ("base", "all"):
     scn.render.resolution_x, scn.render.resolution_y = 640, 450

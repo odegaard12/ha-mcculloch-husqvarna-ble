@@ -1,14 +1,15 @@
 // Service worker de «Mi robot»: guarda la carcasa de la app para que abra al instante y
 // sin red; los datos (api/) van siempre a la red y nunca se sirven de caché.
 // Rutas relativas al ámbito del worker: funciona en la raíz (Pi) y bajo el ingress de HA.
-const CACHE = 'mi-robot-v70';
+const CACHE = 'mi-robot-v71';
 // las vistas del robot (animaciones) también: sin red, un robot que no se ha mirado antes no se quedaba sin dibujo
 const vistas = (dir, vFrames, vBase) => [
   ...Array.from({length: 24}, (_, k) => `static/${dir}/turn_${String(k).padStart(2, '0')}.webp?v=${vFrames}`),
+  ...['00', '12'].flatMap(t => [1, 2, 3, 4, 5].map(r => `static/${dir}/turn_${t}_r${r}.webp?v=${vFrames}`)),   // ruedas girando
   `static/${dir}/base_side.webp?v=${vBase}`, `static/${dir}/icono.webp?v=1`, `static/${dir}/meta.json?v=${vBase}`];
 const SHELL = ['./', 'static/manifest.webmanifest', 'static/icon-192.png?v=7', 'static/icon-512.png?v=7',
-               'static/robot_generico.webp?v=1', 'static/robot.webp?v=6', 'static/errores_es.json?v=1', 'static/escenas/hierba_atras.webp?v=1', 'static/escenas/hierba_delante.webp?v=1', 'static/escenas/cesped.webp?v=1', 'static/escenas/siega_alto.webp?v=1', 'static/escenas/siega_delante.webp?v=1', ...['ida', 'vuelta'].flatMap(k => Array.from({length: 12}, (_, i) => `static/escenas/siega/${k}_${String(i).padStart(2, '0')}.webp?v=1`)),
-               ...vistas('rob3d', 1, 3), ...vistas('rob3d_landroid', 2, 1)];
+               'static/robot_generico.webp?v=1', 'static/robot.webp?v=6', 'static/errores_es.json?v=1', 'static/escenas/hierba_atras.webp?v=1', 'static/escenas/hierba_delante.webp?v=1', 'static/escenas/cesped.webp?v=1', 'static/escenas/siega_alto.webp?v=1', 'static/escenas/siega_delante.webp?v=1', 'static/escenas/barro_fondo.webp?v=1', 'static/escenas/grumos.webp?v=1', ...['ida', 'vuelta'].flatMap(k => Array.from({length: 12}, (_, i) => `static/escenas/siega/${k}_${String(i).padStart(2, '0')}.webp?v=1`)),
+               ...vistas('rob3d', 2, 3), ...vistas('rob3d_landroid', 3, 1)];
 const SCOPE = new URL(self.registration.scope).pathname;
 
 self.addEventListener('install', e => {
