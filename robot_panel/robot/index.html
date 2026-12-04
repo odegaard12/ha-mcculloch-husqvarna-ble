@@ -123,6 +123,7 @@ body.stale .hero .nowb,body.stale .batchip,body.stale #alerts,body.stale .view:n
 .scene.grab{cursor:grabbing}
 .tilt img{transition:opacity .25s}
 .stage.loading .tilt img,.stage.loading .dock3d{opacity:0}
+.stage.r3d .blades,.stage.r3d .trail{display:none}   /* brizna SVG y estela de CSS: el jardín de Blender ya trae la hierba y el carril segado */
 .stage.r3d .shine{display:none}  /* el brillo era para la foto plana; el render ya trae su luz */
 .spinhint{position:absolute;right:12px;bottom:50px;z-index:6;font-size:12px;font-weight:650;color:#fff;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:99px;opacity:0;transition:opacity .4s;pointer-events:none}
 .spinhint.show{opacity:1}
@@ -449,8 +450,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .fx{position:absolute;inset:0;pointer-events:none}
 @keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .fx{z-index:3}
-.fx b{position:absolute;bottom:6%;width:3px;height:8px;border-radius:2px;background:#8fdc6f;opacity:0;animation:clip 1s linear infinite}
-.fx b:nth-child(3n){background:#5fae4b;height:6px}
+.fx b{position:absolute;bottom:6%;width:14px;height:14px;background:url(static/escenas/recortes.webp?v=1) calc(var(--k) * 100% / 7) 50%/800% 100% no-repeat;opacity:0;animation:clip 1s linear infinite}
 @keyframes clip{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy,-60px)) rotate(260deg)}}
 /* estados */
 .stage.docked .bot{left:50%;bottom:22%;width:min(52%,270px)}
@@ -506,6 +506,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.charging .dockled{animation:blink 1.2s infinite}
 @keyframes breathe{50%{opacity:.35;transform:scale(1.05)}}
 @keyframes blink{50%{opacity:.2}}
+.stage.r3d.error .glow{display:none}   /* el halo rojo de CSS no pegaba con el render: el estado ya lo dicen la etiqueta y el pie */
 .stage.error .glow{opacity:1;background:radial-gradient(closest-side,rgba(255,59,48,.6),transparent);animation:breathe 1s ease-in-out infinite}
 .stage.lifted .bot{bottom:30%;animation:float 2.4s ease-in-out infinite}
 .stage.lifted .bot .shadow{transform:translateY(46px) scale(.6);opacity:.4}
@@ -550,8 +551,8 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.stuckl .bot img{animation:wobble 2.8s ease-in-out infinite}
 @keyframes wobble{50%{transform:rotate(1.1deg)}}
 /* arbusto en 3D: hojas sueltas ordenadas de atrás a delante y de oscuro a claro según de dónde le da la luz, sombra en el suelo */
-.bush{position:absolute;left:30%;bottom:15%;width:40%;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
-.bush img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.bush{position:absolute;left:20%;bottom:11%;width:64%;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.bush img{filter:brightness(1.9) saturate(1.25) contrast(.95);display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
 .bush.back{z-index:1}.bush.front{z-index:4}
 .stage.stuckl .bush{opacity:1;transform:none}
 /* jardín en Blender con la cámara del robot. Al cortar, la tira del carril cambia de fotograma según dónde va el robot:
@@ -566,8 +567,12 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .campo.front{z-index:4}
 .campo img{position:absolute;left:0;top:0;width:100%;height:100%;user-select:none}
 .campo .tira{top:40%;height:45%;display:none}
-.stage.r3d:not(.stuckl):not(.slip) .campo .tira{display:block}   /* fuera de la siega, el carril va cortado (base, vuelta a la base, parado...) */
-.stage.r3d .campo{opacity:1}
+.stage.r3d:not(.slip) .campo .tira{display:block}   /* fuera de la siega, el carril va cortado (base, vuelta a la base, parado...) */
+.stage.r3d .campo{opacity:1;transition:opacity .6s,filter .8s}
+/* de noche y sin conexión el jardín se apaga con la escena (mismo render, otra luz) */
+.stage.night .campo{filter:brightness(.34) saturate(.7) hue-rotate(12deg)}
+.stage.offline .campo{filter:grayscale(.9) brightness(.62)}
+.stage.night.offline .campo{filter:grayscale(.9) brightness(.3)}
 .stage.r3d .ground{opacity:0}   /* con el jardín 3D el suelo viejo sobra en todos los estados */
 /* patina: el mismo jardín con un charco de barro con roderas (Blender) bajo las ruedas, que giran a lo loco */
 .campo .barro{display:none}
@@ -2374,7 +2379,7 @@ setInterval(loadHistory, 10 * 60 * 1000);
   const stage = document.getElementById('stage'), fx = document.getElementById('fx'), pill = document.getElementById('sstate');
   // recortes de hierba: salen por detrás del robot (a la derecha, el morro mira a la izquierda)
   // posiciones relativas al robot: salen de su parte trasera (derecha de la foto) y giran con él
-  for (let i = 0; i < 18; i++) { const b = document.createElement('b'); b.style.left = (70 + Math.random() * 20) + '%'; b.style.setProperty('--dx', (20 + Math.random() * 70) + 'px'); b.style.setProperty('--dy', -(30 + Math.random() * 60) + 'px'); b.style.animationDelay = (Math.random() * 1) + 's'; fx.appendChild(b); }
+  for (let i = 0; i < 18; i++) { const b = document.createElement('b'); b.style.setProperty('--k', i % 8); b.style.left = (70 + Math.random() * 20) + '%'; b.style.setProperty('--dx', (20 + Math.random() * 70) + 'px'); b.style.setProperty('--dy', -(30 + Math.random() * 60) + 'px'); b.style.animationDelay = (Math.random() * 1) + 's'; fx.appendChild(b); }
   // barro que salta (patinando): grumos de varios tamaños que suben y caen con la gravedad
   { const m = document.getElementById('mudfx'); let h = '';
     for (let i = 0; i < 72; i++) { const z = 4 + Math.random() * 11 + (i % 7 === 0 ? 7 : 0);

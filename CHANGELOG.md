@@ -2,6 +2,15 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## v0.3.66 · Revisión de diseño: fuera lo dibujado a mano
+
+#### App
+- **Atascado**: la mata de hierba alta se ve ahora de verdad (más grande, más clara y sobre el carril cortado), con el robot metido dentro. Antes se perdía entre la hierba.
+- **Recortes de hierba** que saltan al cortar: ahora son recortes renderizados en Blender (antes, cápsulas verdes de CSS).
+- Fuera las briznas y flores dibujadas con SVG y la estela de CSS: el jardín de Blender ya trae la hierba y el carril segado.
+- **De noche y sin conexión** el jardín se apaga con la escena (antes seguía como a mediodía).
+- Sin el halo rojo de CSS en los errores; el estado lo dicen la etiqueta y el pie de la escena.
+
 ## v0.3.65 · Ruedas más lentas
 
 #### App

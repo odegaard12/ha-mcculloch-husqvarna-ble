@@ -41,3 +41,5 @@ if (SRC / "barro_fondo.png").exists():   # charco de barro en el jardín (patina
     print("barro_fondo", (DST / "barro_fondo.webp").stat().st_size // 1024, "KB")
 if (SRC / "grumos.png").exists():   # 8 grumos de barro en tira (celdas iguales): la web elige uno por grumo
     Image.open(SRC / "grumos.png").convert("RGBA").resize((512, 64), Image.LANCZOS).save(DST / "grumos.webp", "WEBP", quality=85, method=4)
+if (SRC / "recortes.png").exists():   # 8 recortes de hierba en tira: los que saltan de la cuchilla al cortar
+    Image.open(SRC / "recortes.png").convert("RGBA").resize((512, 64), Image.LANCZOS).save(DST / "recortes.webp", "WEBP", quality=85, method=4)

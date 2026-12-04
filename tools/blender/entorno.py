@@ -297,6 +297,35 @@ def barro():
 
 
 
+def recortes():
+    """Tira de 8 recortes de hierba (trozos de brizna curvados, de 2-4 cm) que saltan de la cuchilla."""
+    scn = fresh()
+    for k in range(8):
+        R = Ribbons()
+        ln = rnd.uniform(0.045, 0.065)
+        R.blade(Vector((-0.42 + k * 0.12 - ln / 2, 0, -ln * 0.2)), ln, 0.014, Vector((1, 0, 0)), rnd.uniform(0.4, 0.9),
+                (0.20, 0.42, 0.07), (0.45, 0.62, 0.16), 6)
+        ob = R.build("r%d" % k, 0.35)
+        ob.rotation_euler = (0, 0, rnd.uniform(-0.8, 0.8))
+        ob.data.materials[0].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.0
+    world(scn)
+    area(scn, "principal", (1.0, -1.2, 1.4), 60, 1.2, (1.0, 0.97, 0.9), (0, 0, 0))
+    area(scn, "relleno", (-1.4, -0.6, 0.7), 25, 1.5, (0.85, 0.9, 1.0), (0, 0, 0))
+    cam_d = bpy.data.cameras.new("cam")
+    cam_d.type = "ORTHO"
+    cam_d.ortho_scale = 0.96
+    cam = bpy.data.objects.new("cam", cam_d)
+    scn.collection.objects.link(cam)
+    scn.camera = cam
+    cam.location = (0, -2.0, 0)
+    cam.rotation_euler = (math.pi / 2, 0, 0)
+    render_setup(scn, 1024, 128, 32)
+    for ob in bpy.data.objects:
+        if ob.type == "MESH":
+            ob.location.z = 0
+    shot(scn, "recortes.png")
+
+
 def grumos():
     """Tira de 8 grumos de barro húmedo, lisos y brillantes (la web los lanza al patinar): celdas de 128 px."""
     scn = fresh()
@@ -540,6 +569,8 @@ if MODE == "barro_campo":
     barro_campo()
 if MODE == "grumos":
     grumos()
+if MODE == "recortes":
+    recortes()
 if MODE in ("campo", "all"):
     campo()
 if MODE in ("cesped", "all"):
