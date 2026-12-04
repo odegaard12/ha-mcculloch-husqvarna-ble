@@ -570,7 +570,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .diary b{font-size:14.5px}
 .diary small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
 .diary li.out{--c:#47d35a}.diary li.base{--c:#3fa9ff}.diary li.err{--c:#ff3b30}.diary li.err b{color:#ff3b30}.diary li.off{--c:#8a8f92}
-.diary .empty{display:block;padding:10px 0}
+.diary .empty{display:block;padding:10px 0}.diary .empty::before,.diary:has(.empty)::before{display:none}
 @media (prefers-reduced-motion:reduce){.stage *{animation:none!important}}
 footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
 /* PIN */
