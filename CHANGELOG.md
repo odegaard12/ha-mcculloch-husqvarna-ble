@@ -2,6 +2,18 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## v0.3.61 · Jardín en 3D: el robot corta la hierba de verdad
+
+#### App
+- **Siega en 3D**: el jardín está hecho en Blender con la misma cámara que el robot. Al cortar, el robot deja detrás su carril segado (24 fotogramas con las briznas cortadas de verdad) y, al llegar a la otra esquina, lo cortado vuelve a crecer: la animación va en bucle.
+- **Atascado**: el robot queda metido en hierba alta (también de Blender) en vez de un arbusto dibujado; sin barro, que no pintaba nada al estar levantado.
+- **Césped**: el suelo es una baldosa de césped renderizada, no un degradado.
+- **Diario**: ya no repite estados seguidos iguales ni avisos duplicados en menos de 3 minutos.
+- Más grumos de barro al patinar. Todo lo nuevo se guarda para funcionar sin red.
+
+#### Herramientas
+- `tools/blender/entorno.py` (césped, hierba alta, campo y fotogramas de siega) y `entorno_web.py` para pasarlos a WebP.
+
 ## v0.3.60 · Diario: estado vacío limpio y capturas nuevas
 
 #### App
