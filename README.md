@@ -34,7 +34,7 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
   &nbsp;
   <img src="docs/error_barro.png" alt="Escena de error: el robot patina en un charco con roderas, con las ruedas girando y barro que salta" width="250">
   &nbsp;
-  <img src="docs/error_arbusto.png" alt="Escena de error: el robot atascado y levantado en hierba alta" width="250">
+  <img src="docs/error_atascado.png" alt="Escena de error: el robot atascado en una mata de hierba alta" width="250">
 </p>
 
 <p align="center"><b>Tarjeta de Home Assistant</b>: uno o dos robots, cada uno con su modelo, su color y sus órdenes.</p>
@@ -137,10 +137,10 @@ El servidor guarda el token de HA y nunca lo envía al navegador; solo deja dar 
 
 ## La app
 
-- **Inicio:** el robot en 3D según lo que hace (cortando cruza el césped y gira al final de cada pasada; volviendo a la base se queda a medio entrar; cargando, levantado, volcado...), batería, próximo corte y órdenes.
+- **Inicio:** el robot en 3D según lo que hace (cortando va segando la hierba alta pasada a pasada y gira al final de cada una, con las ruedas girando; volviendo a la base se queda a medio entrar; cargando, levantado, volcado...), batería, próximo corte y órdenes.
 - **Horario** (también las franjas que pasan de medianoche), **Datos** (actividad y batería de 24 h, horas cortadas por día de la última semana en horas y minutos, paradas por error, todo lo que da el robot) y **Ajustes**.
 - **Diario** (en Datos): lo que hizo el robot cada día, con horas: cuándo salió, cuándo volvió a la base, cada parada por error (y cuánto después de salir) y los cortes de conexión. Se puede mirar hasta 6 días atrás.
-- **Las averías se ven en el robot 3D**: patinando (barro que salta, charco con roderas y barro en la carcasa), atascado y levantado (apoyado sobre un arbusto) y fuera del cable.
+- **Las averías se ven en el robot 3D**: patinando (barro que salta, charco con roderas y barro en la carcasa), atascado en una mata de hierba, levantado, volcado y fuera del cable. Todo el entorno (césped, hierba, barro, recortes) está renderizado en Blender.
 - Se instala en la pantalla de inicio, **se actualiza sola** cuando hay versión nueva y se puede **tirar hacia abajo** para refrescar.
 - Sin cobertura enseña **los últimos datos** y desde cuándo, nunca "sin programación".
 - Cada robot tiene su color (amarillo el McCulloch, naranja el Landroid) y su icono: nunca se mezcla lo de uno con lo del otro.
