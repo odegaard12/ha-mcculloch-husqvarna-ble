@@ -408,14 +408,12 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .ground{position:absolute;left:-40%;right:-40%;bottom:-6%;height:64%;perspective:380px;perspective-origin:50% -30%;-webkit-mask:linear-gradient(to bottom,transparent 0,#000 30%);mask:linear-gradient(to bottom,transparent 0,#000 30%);transition:filter .5s}
 .plane{position:absolute;inset:-40% 0 0;transform:rotateX(64deg);transform-origin:50% 100%;
   background:
-    radial-gradient(circle at 30% 40%,rgba(214,252,160,.16) 0 .8px,transparent 1.3px) 0 0/5px 7px,
-    radial-gradient(circle at 70% 60%,rgba(0,0,0,.26) 0 .9px,transparent 1.5px) 0 0/4px 5px,
-    repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 2px,transparent 2px 9px) 0 0/9px 100%,
-    linear-gradient(90deg,#2d5627 0 50%,#3b7033 50% 100%) 0 0/150px 100%;
+    linear-gradient(90deg,rgba(255,255,230,.07) 0 50%,rgba(0,12,0,.12) 50% 100%) 0 0/150px 100%,
+    url(static/escenas/cesped.webp?v=1) 0 0/150px 150px;
   animation:roll 1.6s linear infinite;animation-play-state:paused}
 .stage.homing .plane{animation-play-state:running}
 .stage.leaving .plane{animation-play-state:running;animation-direction:reverse}
-@keyframes roll{to{background-position:20px 0,20px 0,18px 0,150px 0}}
+@keyframes roll{to{background-position:150px 0,150px 0}}
 /* foco de luz bajo el robot y bordes que se oscurecen */
 .ground::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(38% 62% at 50% 86%,rgba(255,244,206,.13),transparent 70%)}
 .ground::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(20,27,17,.85) 0,rgba(20,27,17,0) 50%),radial-gradient(70% 90% at 50% 100%,transparent 50%,rgba(8,12,8,.55))}
@@ -546,14 +544,24 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.slip .mudcoat{opacity:1}
 .stage.slip .bot img{animation:slipjit .16s linear infinite}
 @keyframes slipjit{25%{transform:translate(-1.5px,.5px) rotate(-.6deg)}75%{transform:translate(1.5px,-.5px) rotate(.6deg)}}
-.stage.stuckl .bot{bottom:22%}
+.stage.stuckl .bot{bottom:17%}
 .stage.stuckl .body3d{transform:rotateZ(9deg);transform-origin:88% 92%}
 .stage.stuckl .bot img{animation:wobble 2.8s ease-in-out infinite}
 @keyframes wobble{50%{transform:rotate(1.1deg)}}
 /* arbusto en 3D: hojas sueltas ordenadas de atrás a delante y de oscuro a claro según de dónde le da la luz, sombra en el suelo */
-.bush{position:absolute;left:20%;bottom:16%;width:54%;z-index:4;pointer-events:none;opacity:0;transform:translateY(8px) scale(.96);transition:opacity .5s,transform .5s;filter:drop-shadow(0 8px 6px rgba(0,0,0,.5))}
-.bush svg{display:block;width:100%;height:auto;overflow:visible}
+.bush{position:absolute;left:30%;bottom:15%;width:40%;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.bush img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.bush.back{z-index:1}.bush.front{z-index:4}
 .stage.stuckl .bush{opacity:1;transform:none}
+/* jardín en Blender con la cámara del robot. Al cortar, la tira del carril cambia de fotograma según dónde va el robot:
+   cada fotograma es un render con las briznas de verdad cortadas (entorno.py, siega); el borde queda bajo el robot */
+.campo{position:absolute;left:0;right:0;bottom:-3%;aspect-ratio:3/2;pointer-events:none;opacity:0;transition:opacity .6s;z-index:0}
+.campo.front{z-index:4}
+.campo img{position:absolute;left:0;top:0;width:100%;height:100%;user-select:none}
+.campo .tira{top:40%;height:45%;display:none}
+.stage.mowing .campo .tira{display:block}
+.stage.mowing .campo,.stage.stuckl .campo{opacity:1}
+.stage.mowing .ground,.stage.stuckl .ground{opacity:0}
 /* fuera del cable: el cable amarillo en el suelo, y el robot ya al otro lado */
 .stage.outwire .bot{bottom:6%}
 /* Diario: lista del día con horas */
@@ -657,6 +665,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
               <div class="caption" id="caption"><span class="ic" id="capic"></span><span id="captxt"></span></div>
               <!-- base de carga renderizada en Blender: misma cámara y encuadre que el robot, así encaja debajo -->
               <div class="dockw"><img class="dock3d" id="dock3d" alt="" draggable="false"><i class="led" id="led"></i></div>
+              <div class="campo back"><img src="static/escenas/siega_alto.webp?v=1" alt="" draggable="false"><img class="tira" id="tira" alt="" draggable="false"></div>
+              <div class="bush back"><img src="static/escenas/hierba_atras.webp?v=1" alt="" draggable="false"></div>
               <div class="bot">
                 <div class="shadow"></div>
                 <div class="mudpool"></div>
@@ -667,7 +677,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
                 </div>
                 <span class="glow"></span>
               </div>
-              <div class="bush" id="bush"></div>
+              <div class="bush front"><img src="static/escenas/hierba_delante.webp?v=1" alt="" draggable="false"></div>
+              <div class="campo front"><img src="static/escenas/siega_delante.webp?v=1" alt="" draggable="false"></div>
               <div class="blades" id="blades"></div>
             </div>
             <span class="sstate" id="sstate"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span>—</span></span>
@@ -2123,11 +2134,13 @@ function renderDiary(){
   $('#diaryday').textContent = diaryOff === 0 ? '· hoy' : diaryOff === 1 ? '· ayer' : '· ' + d0.toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'short'});
   $('#dprev').disabled = diaryOff >= 6; $('#dnext').disabled = diaryOff <= 0;
   if (!ACT7.length) { ol.innerHTML = '<li class="empty"><small>Aún no hay historial.</small></li>'; $('#diarysum').textContent = ''; return; }
+  // el robot parpadea «none»/«unknown» un minuto cada hora (relectura del Bluetooth): no es nada y repetía «En la base»
+  const SEQ = ACT7.filter(p => !['none', 'unknown', 'not_applicable'].includes(p.v)).filter((p, i, a) => !i || p.v !== a[i - 1].v);
   const BASEV = ['docked', 'charging', 'parked'], OUTV = ['mowing', 'going_out', 'edgecut', 'starting'];
   const kind = v => BASEV.includes(v) ? 'base' : OUTV.includes(v) ? 'out' : ['going_home', 'returning'].includes(v) ? 'home' : v === 'unavailable' ? 'off' : 'other';
   const ev = [], runs = []; let run = null, prevK = null, prevA = 0, mowMs = 0, drops = 0, stops = 0;
-  ACT7.forEach((p, i) => {
-    const s = {v: p.v, k: kind(p.v), a: p.t, b: i + 1 < ACT7.length ? ACT7[i + 1].t : Date.now()}, inDay = s.a >= A && s.a < B;
+  SEQ.forEach((p, i) => {
+    const s = {v: p.v, k: kind(p.v), a: p.t, b: i + 1 < SEQ.length ? SEQ[i + 1].t : Date.now()}, inDay = s.a >= A && s.a < B;
     const cut = s.v === 'mowing' || s.v === 'edgecut';
     if (cut) mowMs += Math.max(0, Math.min(s.b, B) - Math.max(s.a, A));
     if (run && cut) run.mow += s.b - s.a;
@@ -2139,7 +2152,7 @@ function renderDiary(){
         else if (inDay) ev.push({t: s.a, c: 'base', h: 'En la base'});
         run = null;
       }
-      if (s.k === 'off' && s.b - s.a > 5 * 6e4 && inDay) { drops++; ev.push({t: s.a, c: 'off', h: 'Sin conexión', d: i + 1 >= ACT7.length ? 'sigue sin conexión desde hace ' + hhmm(Date.now() - s.a) : 'duró ' + hhmm(s.b - s.a)}); }
+      if (s.k === 'off' && s.b - s.a > 5 * 6e4 && inDay) { drops++; ev.push({t: s.a, c: 'off', h: 'Sin conexión', d: i + 1 >= SEQ.length ? 'sigue sin conexión desde hace ' + hhmm(Date.now() - s.a) : 'duró ' + hhmm(s.b - s.a)}); }
       prevK = s.k; prevA = s.a;
     }
   });
@@ -2157,6 +2170,7 @@ function renderDiary(){
     pe = p.v;
   });
   ev.sort((x, y) => x.t - y.t);
+  for (let i = ev.length - 1; i > 0; i--) if (ev[i].h === ev[i - 1].h && ev[i].t - ev[i - 1].t < 3 * 6e4) ev.splice(i, 1);   // mismo aviso en menos de 3 min: uno solo
   const bits = [mowMs >= 6e4 ? `Cortó <b>${hhmm(mowMs)}</b>` : '', stops ? `<b>${stops}</b> ${stops === 1 ? 'parada' : 'paradas'}` : '', drops ? `<b>${drops}</b> ${drops === 1 ? 'corte' : 'cortes'} de conexión` : ''].filter(Boolean);
   $('#diarysum').innerHTML = bits.length ? bits.map(b => `<span>${b}</span>`).join('') : '';
   ol.innerHTML = ev.length ? ev.map(e => `<li class="${e.c}"><time>${hm2(e.t)}</time><span><b>${esc(e.h)}</b>${e.d ? `<small>${esc(e.d)}</small>` : ''}</span></li>`).join('') : '<li class="empty"><small>Sin movimientos este día.</small></li>';
@@ -2353,22 +2367,6 @@ setInterval(loadHistory, 10 * 60 * 1000);
     for (let i = 0; i < 72; i++) { const z = 4 + Math.random() * 11 + (i % 7 === 0 ? 7 : 0);
       h += `<i style="left:${58 + Math.random() * 32}%;width:${z.toFixed(1)}px;height:${(z * (.7 + Math.random() * .4)).toFixed(1)}px;--dx:${(-60 + Math.random() * 150).toFixed(0)}px;--dy:${-(30 + Math.random() * 90).toFixed(0)}px;animation-delay:-${(Math.random() * 1.15).toFixed(2)}s;animation-duration:${(.8 + Math.random() * .7).toFixed(2)}s"></i>`; }
     m.innerHTML = h; }
-  // arbusto: ~700 hojas puntiagudas en una cúpula de silueta irregular; luz desde arriba a la izquierda, el interior queda en sombra
-  { let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, L = [];
-    for (let i = 0; i < 1500; i++) {
-      const ang = Math.PI * (.01 + .98 * R()), edge = 1 + .1 * Math.sin(5 * ang + 1) + .07 * Math.sin(11 * ang), rr = Math.pow(R(), .6) * edge, nx = Math.cos(ang) * rr, ny = Math.sin(ang) * rr;
-      const x = 150 + nx * 135, y = 186 - ny * 150 + (R() - .5) * 8;
-      const lit = Math.max(0, Math.min(1, (.35 + (-nx * .3 + ny * .5)) * (.5 + .5 * Math.min(1, rr)) + (R() - .5) * .22));
-      const hue = 95 + (R() - .5) * 34, sat = 42 + lit * 22, lum = 9 + lit * 40;   // verdes que van de amarillentos a azulados
-      L.push({d: rr * (.7 + .3 * ny), x, y, rot: (R() - .5) * 200, l: 6 + R() * 6, w: 2.4 + R() * 2.4, c: `hsl(${hue.toFixed(0)},${sat.toFixed(0)}%,${lum.toFixed(0)}%)`, v: `hsl(${hue.toFixed(0)},${(sat + 5).toFixed(0)}%,${(lum + 14).toFixed(0)}%)`, dead: R() < .02});
-    }
-    L.sort((a, b) => b.d - a.d);   // lo más hondo (centro y abajo) primero
-    const leaf = l => { const f = l.dead ? '#6b5a2e' : l.c, t = `translate(${l.x.toFixed(1)} ${l.y.toFixed(1)}) rotate(${l.rot.toFixed(0)})`;
-      return `<g transform="${t}"><path d="M${-l.l} 0Q0 ${-l.w * 1.6} ${l.l} 0Q0 ${l.w * 1.6} ${-l.l} 0Z" fill="${f}" stroke="rgba(0,15,0,.4)" stroke-width=".5"/><path d="M${-l.l * .8} 0L${l.l * .8} 0" stroke="${l.dead ? '#8b7a44' : l.v}" stroke-width=".5" opacity=".7"/></g>`; };
-    document.getElementById('bush').innerHTML = `<svg viewBox="0 0 300 200"><defs><radialGradient id="bsh" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#050f04" stop-opacity=".85"/><stop offset="1" stop-color="#050f04" stop-opacity="0"/></radialGradient></defs>
-      <ellipse cx="150" cy="190" rx="140" ry="16" fill="url(#bsh)"/>
-      <path d="M150 192L120 140M150 192L186 134M150 192L150 120M150 192L96 160M150 192L206 158" stroke="#3a2815" stroke-width="4" stroke-linecap="round" fill="none"/>
-      <ellipse cx="150" cy="150" rx="105" ry="48" fill="#0b1c0a"/>${L.map(leaf).join('')}</svg>`; }
   // hierba en primer plano para dar profundidad: dos capas (detrás más baja y oscura), cada brizna con su
   // degradado de la base a la punta, inclinaciones distintas y alguna florecilla
   const blade = (x, h, w, lean, g, d) => `<path d="M${x - w} 100 Q${x - w / 3 + lean * .3} ${100 - h * .6} ${x + w * .6 + lean} ${100 - h} Q${x + w / 4 + lean * .2} ${100 - h * .5} ${x + w} 100Z" fill="url(#${g})" style="--d:${d}s;animation-delay:-${(Math.random() * 3).toFixed(2)}s"/>`;
@@ -2544,6 +2542,21 @@ setInterval(loadHistory, 10 * 60 * 1000);
     if (has('homing') || has('leaving') || has('upside') || has('docked') || has('charging')) return 0;
     return Math.sin((performance.now() - t0) / 2600) * 1.2;  // quieto: se balancea un poco
   }
+  // siega: fotograma del carril según la fase de mowpass y la posición real del robot (ida corta [p-12, 78], vuelta [22, p+12];
+  // en las pausas lo cortado vuelve a crecer desde la otra esquina)
+  { const tira = document.getElementById('tira'), F = n => `static/escenas/siega/${n}.webp?v=1`;
+    const IDA = Array.from({length: 12}, (_, i) => F('ida_' + String(i).padStart(2, '0'))), VUE = Array.from({length: 12}, (_, i) => F('vuelta_' + String(i).padStart(2, '0')));
+    let pre = false, cur = '';
+    const ida = a => IDA[Math.max(0, Math.min(11, Math.round((54 - a) / 32 * 11)))], vue = b => VUE[Math.max(0, Math.min(11, Math.round((b - 46) / 32 * 11)))];
+    setInterval(() => {
+      if (document.hidden || !stage.classList.contains('mowing')) return;
+      if (!pre) { pre = true; [...IDA, ...VUE].forEach(u => { new Image().src = u; }); }
+      const an = botEl.getAnimations().find(x => x.animationName === 'mowpass');
+      if (!an || an.currentTime == null) return;
+      const ph = (an.currentTime % 14000) / 14000, p = parseFloat(getComputedStyle(botEl).left) / stage.clientWidth * 100;
+      const u = ph < .4 ? ida(p - 12) : ph < .5 ? vue(78 - (ph - .4) / .1 * 32) : ph < .9 ? vue(p + 12) : ida(22 + (ph - .9) / .1 * 32);
+      if (u !== cur) { cur = u; tira.src = u; }
+    }, 70); }
   (function loop(){
     if (!document.hidden) {
       if (r3d) {
