@@ -66,8 +66,8 @@ header.top h1{font-size:18px;margin:0;font-weight:750;flex:1}
 .dotc{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c,#8a8f92);box-shadow:0 0 0 2px rgba(255,255,255,.5)}
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
-.sheet .panel{background:var(--bg);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto;animation:up .22s ease-out}
-@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet .panel{background:var(--bg);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto;animation:up .16s ease-out}
+@keyframes up{from{opacity:0}}
 .sheet h2{margin:4px 4px 12px;font-size:18px;display:flex;align-items:center}
 .sheet h2 button{margin-left:auto;border:0;background:var(--card);border-radius:99px;width:36px;height:36px;cursor:pointer;font-size:18px}
 .rcard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:12px;cursor:pointer}
@@ -95,7 +95,8 @@ header.top h1{font-size:18px;margin:0;font-weight:750;flex:1}
 .ldrow .tx{flex:1;min-width:0}.ldrow .tx small{display:block;color:var(--muted);font-size:13px}
 .ldrow button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font:inherit;font-size:13px;font-weight:650;color:inherit;cursor:pointer}
 .ldrow button:disabled{opacity:.4;cursor:not-allowed}
-.dlgm{min-height:4px}
+.dlgm{min-height:22px;margin:0 4px 8px;font-size:13px;color:var(--muted)}
+.sheet .panel{overscroll-behavior:contain}
 .lockview{display:none;max-width:520px;margin:30px auto;text-align:center}
 .lockview .card{padding:28px 20px}
 .lockview .card h2{display:block;margin:14px 0 6px;font-size:20px;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:750}
@@ -1224,7 +1225,7 @@ function ask({title, text = '', fields, ok = 'Aceptar'}){
       ? `<label class="fld chk"><input data-k="${f.k}" type="checkbox"${f.value ? ' checked' : ''}><span>${esc(f.label)}</span></label>`
       : `<label class="fld"><span>${esc(f.label)}</span><input data-k="${f.k}" type="${f.type || 'text'}" ${f.num ? 'inputmode="numeric" pattern="[0-9]*" autocomplete="off"' : ''} maxlength="${f.max || 30}" value="${esc(f.value || '')}"></label>`).join('');
     $('#dlg').hidden = false;
-    setTimeout(() => $('#dlgf input')?.focus(), 60);
+    setTimeout(() => $('#dlgf input')?.focus({preventScroll:true}), 180);
     const done = v => { $('#dlg').hidden = true; $('#dlgo').onclick = $('#dlgc').onclick = $('#dlgf').onkeydown = null; res(v); };
     $('#dlgc').onclick = () => done(null);
     $('#dlgo').onclick = () => done(Object.fromEntries([...$('#dlgf').querySelectorAll('input,select')].map(i => [i.dataset.k, i.type === 'checkbox' ? i.checked : i.value.trim()])));

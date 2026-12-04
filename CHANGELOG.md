@@ -2,6 +2,10 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.67
+
+- Ventanas de la app: entrada solo con fundido (sin salto), hueco fijo para el mensaje y foco sin desplazar.
+
 ## v0.3.66 · Revisión de diseño: fuera lo dibujado a mano
 
 #### App
