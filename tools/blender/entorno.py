@@ -11,7 +11,7 @@ Piezas (todas con la cámara lateral del robot, salvo el césped que es una bald
   campo_delante.png   la hierba alta de delante del carril: tapa la parte baja de las ruedas
 
 Uso:
-  blender -b -P tools/blender/entorno.py -- <carpeta_salida> [cesped|hierba|barro|campo|all]
+  blender -b -P tools/blender/entorno.py -- <carpeta_salida> [cesped|hierba|barro|campo|siega|barro_campo|all]
 Luego: python tools/blender/entorno_web.py <carpeta_salida> robot_panel/robot/escenas
 """
 import math
@@ -234,13 +234,13 @@ def hierba():
 
 
 # ---------------------------------------------------------------- barro (charco con roderas + grumos)
-def clump(name, loc, size, seed):
+def clump(name, loc, size, seed, rough=0.34):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=size, location=loc)
     ob = bpy.context.object
     me = ob.data
     for v in me.vertices:
         n = noise.fractal(v.co * (9 / max(size, 0.01)) + Vector((seed, seed, seed)), 0.6, 2.2, 4)
-        v.co *= 1.0 + 0.34 * n
+        v.co *= 1.0 + rough * n
     ob.scale.z = rnd.uniform(0.55, 0.85)
     for p in me.polygons:
         p.use_smooth = True
@@ -295,22 +295,31 @@ def barro():
     render_setup(scn, 1000, 700, 40)
     shot(scn, "barro_charco.png")
 
-    # --- grumos sueltos (los que salen despedidos)
+
+
+def grumos():
+    """Tira de 8 grumos de barro húmedo, lisos y brillantes (la web los lanza al patinar): celdas de 128 px."""
     scn = fresh()
-    for k in range(6):
-        clump("g%d" % k, (-0.30 + k * 0.12, 0, 0.06), rnd.uniform(0.032, 0.05), 50 + k)
+    for k in range(8):
+        ob = clump("g%d" % k, (-0.42 + k * 0.12, 0, 0), rnd.uniform(0.026, 0.040), 50 + k, rough=0.16)
+        ob.rotation_euler = (rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 3))
+        pb = ob.data.materials[0].node_tree.nodes["Principled BSDF"]
+        pb.inputs["Roughness"].default_value = 0.3
+        for key, v in (("Coat Weight", 0.5), ("Coat Roughness", 0.1)):
+            if key in pb.inputs:
+                pb.inputs[key].default_value = v
     world(scn)
-    area(scn, "principal", (1.0, -1.2, 1.4), 45, 1.2, (1.0, 0.97, 0.9), (0, 0, 0.06))
-    area(scn, "relleno", (-1.4, -0.6, 0.7), 18, 1.5, (0.85, 0.9, 1.0), (0, 0, 0.06))
+    area(scn, "principal", (1.0, -1.2, 1.4), 45, 1.2, (1.0, 0.97, 0.9), (0, 0, 0))
+    area(scn, "relleno", (-1.4, -0.6, 0.7), 18, 1.5, (0.85, 0.9, 1.0), (0, 0, 0))
     cam_d = bpy.data.cameras.new("cam")
     cam_d.type = "ORTHO"
-    cam_d.ortho_scale = 0.78
+    cam_d.ortho_scale = 0.96
     cam = bpy.data.objects.new("cam", cam_d)
     scn.collection.objects.link(cam)
     scn.camera = cam
-    cam.location = (0, -2.0, 0.06)
+    cam.location = (0, -2.0, 0)
     cam.rotation_euler = (math.pi / 2, 0, 0)
-    render_setup(scn, 1170, 180, 40)
+    render_setup(scn, 1024, 128, 40)
     shot(scn, "grumos.png")
 
 
@@ -374,6 +383,97 @@ def campo():
         shot(scn, f"campo_{nm}.png")
 
 
+def pradera(cam, n_max=300000, skip=None):
+    """Briznas de hierba alta repartidas por lo que ve la cámara (menos a lo lejos). skip(x, y) -> True las quita."""
+    cpos = Vector(cam.location)
+    n = 0
+    while n < n_max:
+        y = -0.95 + 3.6 * rnd.random() ** 1.6
+        hw = 0.75 + 0.45 * (y + 0.95)
+        x = 0.15 + rnd.uniform(-hw, hw)
+        if rnd.random() > (1.1 / (Vector((x, y, 0)) - cpos).length) ** 2:
+            continue
+        n += 1
+        if skip and skip(x, y):
+            continue
+        lean = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), 0))
+        lean = lean.normalized() if lean.length > 1e-6 else Vector((1, 0, 0))
+        j = rnd.uniform(-0.15, 0.15)
+        c1 = (0.27, 0.27, 0.09) if rnd.random() < 0.05 else (0.15 * (1 + j), 0.33 * (1 + j), 0.055)
+        yield (x, y, Vector((x, y, 0)), lean, j, (0.02, 0.06, 0.015), c1,
+               rnd.uniform(0.08, 0.15), rnd.uniform(0.004, 0.007), rnd.uniform(0.3, 1.1))
+
+
+def suelo_y_luz(scn):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0.15, 0.85, -0.001))
+    soil = bpy.context.object
+    soil.scale = (4.0, 3.7, 1)
+    sm = bpy.data.materials.new("tierra")
+    sm.use_nodes = True
+    sm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.03, 0.045, 0.015, 1)
+    sm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.95
+    soil.data.materials.append(sm)
+    world(scn)
+    area(scn, "principal", (1.0, -1.2, 1.4), 40, 1.2, (1.0, 0.97, 0.9))
+    area(scn, "relleno", (-1.4, -0.6, 0.7), 14, 1.5, (0.85, 0.9, 1.0))
+    area(scn, "contra", (-0.6, 1.4, 1.0), 40, 1.0)
+    area(scn, "cenital", (0, 0, 2.0), 30, 3.0)
+    return soil
+
+
+# ---------------------------------------------------------------- barro en el jardín (patina)
+def barro_campo():
+    """El mismo jardín de la siega con un charco de barro con roderas en el carril, bajo el robot (al patinar)."""
+    scn = fresh()
+    cam = side_camera(scn)
+    cam.data.lens = 46
+    RX, RY, CX = 0.46, 0.30, 0.15
+    inside = lambda x, y: ((x - CX) / RX) ** 2 + (y / RY) ** 2
+    back = Ribbons()
+    for x, y, base, lean, j, c0, c1, h, w, curl in pradera(cam, skip=lambda x, y: inside(x, y) < 1.0 or y < LANE[0]):
+        d = inside(x, y)
+        if d < 3.0:      # alrededor del charco: hierba pisada, tumbada y salpicada de barro (deja ver el charco)
+            t = (3.0 - d) / 2.0
+            c1 = lerp(c1, (0.13, 0.085, 0.04), min(1.0, t) * 0.8)
+            h *= 1.0 - 0.7 * min(1.0, t)
+            curl += 1.2 * min(1.0, t)
+        back.blade(base, h, w, lean, curl, c0, c1, 4)
+    back.build("hierba", 0.6)
+    # charco: rejilla hundida con dos roderas brillantes (agua) y bordes de tierra removida
+    n = 150
+    verts, faces, cols, idx = [], [], [], {}
+    for i in range(n + 1):
+        for k in range(n + 1):
+            x, y = CX - RX * 1.15 + 2.3 * RX * i / n, -RY * 1.15 + 2.3 * RY * k / n
+            q = noise.fractal(Vector((x * 4, y * 4, 1.3)), 0.55, 2.0, 4)
+            d = inside(x, y) ** 0.5 * (1 + 0.22 * q)
+            if d > 1.08:
+                continue
+            m = max(0.0, min(1.0, (1.08 - d) / 0.35))
+            rut = sum(max(0.0, 1.0 - abs(y - yy) / 0.05) for yy in (-0.13, 0.13)) * m
+            z = -0.010 * m - 0.022 * rut + 0.006 * noise.fractal(Vector((x * 30, y * 30, 4)), 0.5, 2, 3) * (1 - 0.6 * rut)
+            idx[(i, k)] = len(verts)
+            verts.append(Vector((x, y, z)))
+            wet = min(1.0, 0.35 * m + 0.9 * rut)
+            cols.append(lerp((0.20, 0.12, 0.06), (0.06, 0.035, 0.016), wet))
+    for i in range(n):
+        for k in range(n):
+            q = [(i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)]
+            if all(t in idx for t in q):
+                faces.append(tuple(idx[t] for t in q))
+    ob = link_mesh("charco", verts, faces, cols, 0.25, {"Coat Weight": 0.35, "Coat Roughness": 0.08, "Specular IOR Level": 0.4})
+    for p_ in ob.data.polygons:
+        p_.use_smooth = True
+    # terrones lisos alrededor (lo que arrancan las ruedas)
+    for k in range(26):
+        a = rnd.uniform(0, math.tau)
+        r = rnd.uniform(0.85, 1.25)
+        c = clump("terron%d" % k, (CX + math.cos(a) * RX * r, math.sin(a) * RY * r, 0.004), rnd.uniform(0.015, 0.034), k, rough=0.12)
+    suelo_y_luz(scn).location.z = -0.04     # la tierra por debajo del charco (si no, lo tapa: el charco va hundido)
+    render_setup(scn, 1050, 700, 24)
+    shot(scn, "barro_fondo.png")
+
+
 # ---------------------------------------------------------------- siega (fotogramas del corte)
 # El carril del robot se parte en franjas de 2 % del ancho de la escena; cada franja tiene su hierba alta y su
 # versión cortada. Cada fotograma enciende unas u otras. El borde del corte cae siempre bajo el robot (se tapa).
@@ -393,22 +493,7 @@ def siega():
     fondo, delante = Ribbons(), Ribbons()
     alto = {b: Ribbons() for b in bins}
     corto = {b: Ribbons() for b in bins}
-    cpos = Vector(cam.location)
-    n = 0
-    while n < 300000:
-        y = -0.95 + 3.6 * rnd.random() ** 1.6
-        hw = 0.75 + 0.45 * (y + 0.95)
-        x = 0.15 + rnd.uniform(-hw, hw)
-        if rnd.random() > (1.1 / (Vector((x, y, 0)) - cpos).length) ** 2:
-            continue
-        n += 1
-        base = Vector((x, y, 0))
-        lean = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), 0))
-        lean = lean.normalized() if lean.length > 1e-6 else Vector((1, 0, 0))
-        j = rnd.uniform(-0.15, 0.15)
-        c0 = (0.02, 0.06, 0.015)
-        c1 = (0.27, 0.27, 0.09) if rnd.random() < 0.05 else (0.15 * (1 + j), 0.33 * (1 + j), 0.055)
-        h, w, curl = rnd.uniform(0.08, 0.15), rnd.uniform(0.004, 0.007), rnd.uniform(0.3, 1.1)
+    for x, y, base, lean, j, c0, c1, h, w, curl in pradera(cam):
         pct = 50 + (x - 0.15) / STAGE_W * 100
         b = next((b for b in bins if b <= pct < b + 2), None)
         if LANE[0] <= y <= LANE[1] and b is not None:
@@ -424,19 +509,7 @@ def siega():
     ob_fondo, ob_del = fondo.build("fondo", 0.6), delante.build("delante", 0.6)
     ob_alto = {b: r.build("alto%d" % b, 0.6) for b, r in alto.items()}
     ob_corto = {b: r.build("corto%d" % b, 0.6) for b, r in corto.items()}
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(0.15, 0.85, -0.001))
-    soil = bpy.context.object
-    soil.scale = (4.0, 3.7, 1)
-    sm = bpy.data.materials.new("tierra")
-    sm.use_nodes = True
-    sm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.03, 0.045, 0.015, 1)
-    sm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.95
-    soil.data.materials.append(sm)
-    world(scn)
-    area(scn, "principal", (1.0, -1.2, 1.4), 40, 1.2, (1.0, 0.97, 0.9))
-    area(scn, "relleno", (-1.4, -0.6, 0.7), 14, 1.5, (0.85, 0.9, 1.0))
-    area(scn, "contra", (-0.6, 1.4, 1.0), 40, 1.0)
-    area(scn, "cenital", (0, 0, 2.0), 30, 3.0)
+    soil = suelo_y_luz(scn)
     render_setup(scn, 1050, 700, 16)
     for yy in LANE:
         v = bpy_extras.object_utils.world_to_camera_view(scn, cam, Vector((0.15, yy, 0)))
@@ -463,6 +536,10 @@ def siega():
 
 if MODE == "siega":
     siega()
+if MODE == "barro_campo":
+    barro_campo()
+if MODE == "grumos":
+    grumos()
 if MODE in ("campo", "all"):
     campo()
 if MODE in ("cesped", "all"):

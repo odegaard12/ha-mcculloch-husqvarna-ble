@@ -36,3 +36,8 @@ if (SRC / "siega_alto.png").exists():
         im = Image.open(f).convert("RGBA").resize((W, H), Image.LANCZOS).crop((0, int(H * .40), W, int(H * .85)))
         im.save(DST / "siega" / (f.stem.replace("siega_", "") + ".webp"), "WEBP", quality=78, method=4)
     print("siega", sum(p.stat().st_size for p in (DST / "siega").glob("*.webp")) // 1024, "KB")
+if (SRC / "barro_fondo.png").exists():   # charco de barro en el jardín (patina)
+    Image.open(SRC / "barro_fondo.png").convert("RGBA").resize((1050, 700), Image.LANCZOS).save(DST / "barro_fondo.webp", "WEBP", quality=80, method=4)
+    print("barro_fondo", (DST / "barro_fondo.webp").stat().st_size // 1024, "KB")
+if (SRC / "grumos.png").exists():   # 8 grumos de barro en tira (celdas iguales): la web elige uno por grumo
+    Image.open(SRC / "grumos.png").convert("RGBA").resize((512, 64), Image.LANCZOS).save(DST / "grumos.webp", "WEBP", quality=85, method=4)

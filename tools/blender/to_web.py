@@ -21,7 +21,7 @@ CARD = None if len(sys.argv) > 2 else HERE.parents[1] / "custom_components" / "m
 WIDTH = 520  # px del recorte final (suficiente para pantallas 2x en el panel)
 
 files = sorted(SRC.glob("turn_*.png")) + ([SRC / "base_side.png"] if (SRC / "base_side.png").exists() else [])
-assert len([f for f in files if f.name.startswith("turn_")]) == 24, "faltan vistas de la vuelta"
+assert len([f for f in files if f.name.startswith("turn_") and len(f.stem) == 7]) == 24, "faltan vistas de la vuelta"
 ims = {f.name: Image.open(f).convert("RGBA") for f in files}
 
 # recuadro común: la unión de lo que no es transparente en todas las imágenes, con un margen

@@ -524,8 +524,9 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.slip .bot .shadow{background:radial-gradient(closest-side,rgba(60,36,16,.95),rgba(60,36,16,.5) 60%,transparent);height:24%;bottom:-3%}
 .mudfx{position:absolute;inset:0;display:none}
 .stage.slip .mudfx{display:block}
-.mudfx i{position:absolute;bottom:4%;border-radius:48% 52% 45% 55%;opacity:0;animation:mudfly 1.15s cubic-bezier(.2,.6,.4,1) infinite;
-  background:radial-gradient(circle at 32% 28%,#b08a60 0,#7a5230 34%,#4a301a 70%,#2e1c0e 100%);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+/* grumos de barro húmedo renderizados en Blender (tira de 8): cada uno coge el suyo con --k */
+.mudfx i{position:absolute;bottom:4%;opacity:0;animation:mudfly 1.15s cubic-bezier(.2,.6,.4,1) infinite;
+  background:url(static/escenas/grumos.webp?v=1) calc(var(--k) * 100% / 7) 50%/800% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
 @keyframes mudfly{0%{opacity:0;transform:translate(0,0) scale(.5)}8%{opacity:1}45%{transform:translate(calc(var(--dx) * .55),var(--dy)) rotate(120deg) scale(1)}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) * -.25 + 26px)) rotate(300deg) scale(.85)}}
 .mudpool{position:absolute;left:8%;right:-6%;bottom:-9%;height:26%;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s;
   background:
@@ -561,7 +562,13 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .campo .tira{top:40%;height:45%;display:none}
 .stage.mowing .campo .tira{display:block}
 .stage.mowing .campo,.stage.stuckl .campo{opacity:1}
-.stage.mowing .ground,.stage.stuckl .ground{opacity:0}
+.stage.mowing .ground,.stage.stuckl .ground,.stage.slip .ground{opacity:0}
+/* patina: el mismo jardín con un charco de barro con roderas (Blender) bajo las ruedas, que giran a lo loco */
+.campo .barro{display:none}
+.stage.slip .campo{opacity:1}
+.stage.slip .campo .barro{display:block}
+.stage.slip .mudpool{display:none}
+.stage.r3d.slip .bot{width:min(54%,280px)}   /* algo más pequeño: que se vea el charco alrededor */
 /* fuera del cable: el cable amarillo en el suelo, y el robot ya al otro lado */
 .stage.outwire .bot{bottom:6%}
 /* Diario: lista del día con horas */
@@ -665,7 +672,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
               <div class="caption" id="caption"><span class="ic" id="capic"></span><span id="captxt"></span></div>
               <!-- base de carga renderizada en Blender: misma cámara y encuadre que el robot, así encaja debajo -->
               <div class="dockw"><img class="dock3d" id="dock3d" alt="" draggable="false"><i class="led" id="led"></i></div>
-              <div class="campo back"><img src="static/escenas/siega_alto.webp?v=1" alt="" draggable="false"><img class="tira" id="tira" alt="" draggable="false"></div>
+              <div class="campo back"><img src="static/escenas/siega_alto.webp?v=1" alt="" draggable="false"><img class="tira" id="tira" alt="" draggable="false"><img class="barro" src="static/escenas/barro_fondo.webp?v=1" alt="" draggable="false" loading="lazy"></div>
               <div class="bush back"><img src="static/escenas/hierba_atras.webp?v=1" alt="" draggable="false"></div>
               <div class="bot">
                 <div class="shadow"></div>
@@ -2365,7 +2372,7 @@ setInterval(loadHistory, 10 * 60 * 1000);
   // barro que salta (patinando): grumos de varios tamaños que suben y caen con la gravedad
   { const m = document.getElementById('mudfx'); let h = '';
     for (let i = 0; i < 72; i++) { const z = 4 + Math.random() * 11 + (i % 7 === 0 ? 7 : 0);
-      h += `<i style="left:${58 + Math.random() * 32}%;width:${z.toFixed(1)}px;height:${(z * (.7 + Math.random() * .4)).toFixed(1)}px;--dx:${(-60 + Math.random() * 150).toFixed(0)}px;--dy:${-(30 + Math.random() * 90).toFixed(0)}px;animation-delay:-${(Math.random() * 1.15).toFixed(2)}s;animation-duration:${(.8 + Math.random() * .7).toFixed(2)}s"></i>`; }
+      h += `<i style="--k:${i % 8};left:${58 + Math.random() * 32}%;width:${(z * 1.3).toFixed(1)}px;height:${(z * 1.3).toFixed(1)}px;--dx:${(-60 + Math.random() * 150).toFixed(0)}px;--dy:${-(30 + Math.random() * 90).toFixed(0)}px;animation-delay:-${(Math.random() * 1.15).toFixed(2)}s;animation-duration:${(.8 + Math.random() * .7).toFixed(2)}s"></i>`; }
     m.innerHTML = h; }
   // hierba en primer plano para dar profundidad: dos capas (detrás más baja y oscura), cada brizna con su
   // degradado de la base a la punta, inclinaciones distintas y alguna florecilla
@@ -2490,20 +2497,36 @@ setInterval(loadHistory, 10 * 60 * 1000);
   // Cada tipo de robot tiene su modelo (rob3d = McCulloch, rob3d_landroid = Landroid); si faltan los del
   // Landroid, se usa el del McCulloch teñido de naranja.
   const imgEl = tilt.querySelector('img'), b3 = document.getElementById('body3d'), botEl = stage.querySelector('.bot');
-  let r3d = false, curFrame = -1, FR = [], want = null, tries = 0;
+  let r3d = false, curFrame = -1, curSrc = '', FR = [], WF = null, wheelMs = 220, want = null, tries = 0;
+  // ruedas: en las dos vistas de lado (0 y 12) hay 6 posiciones de la rueda; mientras avanza se van pasando
+  const wheelStep = () => {
+    if (!WF || userAng != null) return 0;
+    if (has('slip')) return 45;                                   // patina: la rueda gira loca sin avanzar
+    if (has('homing') || has('leaving')) return wheelMs;
+    if (!has('mowing')) return 0;
+    const an = botEl.getAnimations().find(a => a.animationName === 'mowpass');
+    const ph = an && an.currentTime != null ? (an.currentTime % 14000) / 14000 : 0;
+    return ph < .4 || (ph >= .5 && ph < .9) ? wheelMs : 0;        // en los giros de la esquina, quieta
+  };
   const showFrame = f => {
     f = ((Math.round(f) % 24) + 24) % 24;
-    if (f === curFrame || !FR.length) return;
-    curFrame = f; imgEl.src = FR[f];
-    b3.classList.toggle('back', f > 6 && f < 18);  // de espaldas: estela y recortes al otro lado
+    if (!FR.length) return;
+    const ms = (f === 0 || f === 12) ? wheelStep() : 0;
+    const src = ms ? WF[f][Math.floor(performance.now() / ms) % 6] : FR[f];
+    if (src === curSrc) return;
+    curSrc = src; imgEl.src = src;
+    if (f !== curFrame) { curFrame = f; b3.classList.toggle('back', f > 6 && f < 18); }  // de espaldas: estela y recortes al otro lado
   };
-  const frames = dir => Array.from({length: 24}, (_, k) => `static/${dir}/turn_${String(k).padStart(2, '0')}.webp?v=${dir === 'rob3d' ? 1 : 2}`);
+  const VER = dir => dir === 'rob3d' ? 2 : 3;
+  const frames = dir => Array.from({length: 24}, (_, k) => `static/${dir}/turn_${String(k).padStart(2, '0')}.webp?v=${VER(dir)}`);
+  const wheelFrames = dir => Object.fromEntries([0, 12].map(k => { const t = String(k).padStart(2, '0');
+    return [k, [`static/${dir}/turn_${t}.webp?v=${VER(dir)}`, ...[1, 2, 3, 4, 5].map(r => `static/${dir}/turn_${t}_r${r}.webp?v=${VER(dir)}`)]]; }));
   const preload = list => Promise.all(list.map(src => new Promise((ok, ko) => { const i = new Image(); i.onload = ok; i.onerror = ko; i.src = src; })));
   function load(kind){
     if (want === kind) return;
     want = kind;
     // mientras llegan sus vistas no se enseña nada: nunca el robot anterior con el nombre de este
-    FR = []; curFrame = -1; userAng = null; stage.classList.add('loading');
+    FR = []; WF = null; curFrame = -1; curSrc = ''; userAng = null; stage.classList.add('loading');
     const dirs = kind === 'landroid' ? ['rob3d_landroid', 'rob3d'] : ['rob3d'];
     const tryDir = i => preload(frames(dirs[i])).then(() => dirs[i]).catch(() => (i + 1 < dirs.length ? tryDir(i + 1) : null));
     tryDir(0).then(dir => {
@@ -2517,7 +2540,10 @@ setInterval(loadHistory, 10 * 60 * 1000);
         return;
       }
       tries = 0;
-      FR = frames(dir); curFrame = -1;
+      FR = frames(dir); curFrame = -1; curSrc = '';
+      // las ruedas se encienden solo cuando han llegado sus 12 vistas (si falta alguna, el robot va sin girarlas)
+      const wf = wheelFrames(dir); wheelMs = dir === 'rob3d' ? 220 : 330;   // Landroid: 20° por paso (McCulloch 12°)
+      preload([...wf[0], ...wf[12]]).then(() => { if (want === kind) WF = wf; }).catch(() => {});
       r3d = true; imgEl.onerror = null; stage.classList.add('r3d'); showFrame(0);
       requestAnimationFrame(() => stage.classList.remove('loading'));
       hintOnce();
@@ -2539,7 +2565,7 @@ setInterval(loadHistory, 10 * 60 * 1000);
       const ph = an && an.currentTime != null ? (an.currentTime % 14000) / 14000 : 0;
       return ph < .4 ? 0 : ph < .5 ? (ph - .4) / .1 * 12 : ph < .9 ? 12 : 12 + (ph - .9) / .1 * 12;
     }
-    if (has('homing') || has('leaving') || has('upside') || has('docked') || has('charging')) return 0;
+    if (has('homing') || has('leaving') || has('upside') || has('docked') || has('charging') || has('slip')) return 0;   // patina: de lado, con las ruedas girando
     return Math.sin((performance.now() - t0) / 2600) * 1.2;  // quieto: se balancea un poco
   }
   // siega: fotograma del carril según la fase de mowpass y la posición real del robot (ida corta [p-12, 78], vuelta [22, p+12];

@@ -2,6 +2,19 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## v0.3.62 · Ruedas que giran y barro de verdad
+
+#### App
+- **Ruedas que giran**: los dos robots (McCulloch y Landroid) tienen la rueda renderizada en 6 posiciones; giran al cortar, al ir y volver de la base y a lo loco al patinar. En los giros de la esquina se quedan quietas.
+- **Barro en 3D**: al patinar, el robot está en un charco con roderas brillantes, terrones y la hierba de alrededor pisada, todo en Blender dentro del mismo jardín. Los grumos que saltan son ahora grumos húmedos renderizados (antes, círculos con degradado).
+- Robot algo más pequeño al patinar, para que se vea el charco.
+
+#### Mantenimiento
+- `certifi` y la acción `hassfest` al día (Dependabot).
+
+#### Documentación
+- Capturas nuevas en el README: cortando en el jardín 3D, patinando en el barro y atascado en hierba alta.
+
 ## v0.3.61 · Jardín en 3D: el robot corta la hierba de verdad
 
 #### App
