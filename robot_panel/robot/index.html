@@ -421,7 +421,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .trail{position:absolute;left:62%;width:130%;bottom:-2%;height:22%;border-radius:40% 0 0 40%;opacity:0;transform-origin:0 50%;transform:scaleX(.2);transition:opacity .6s,transform 1.2s ease-out;z-index:0;
   background:linear-gradient(90deg,rgba(170,230,120,.42),rgba(170,230,120,.14) 55%,transparent);filter:blur(3px)}
 .stage.mowing .trail{opacity:1;transform:none}
-.bot{perspective:700px}
+.bot{perspective:700px;z-index:2}
 .body3d{position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.45,0,.25,1)}
 .blades{position:absolute;left:0;right:0;bottom:0;height:20%;pointer-events:none;z-index:4}
 .blades svg{width:100%;height:100%;display:block}
@@ -479,7 +479,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.r3d.upside .bot{bottom:24%;z-index:5;width:min(68%,350px)}
 .stage.r3d.upside .bot img{filter:none}
 .stage.r3d .bot img{filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
-.dockw{position:absolute;left:50%;bottom:16%;width:min(58%,300px);transform:translateX(-50%);opacity:0;transition:opacity .6s;pointer-events:none}
+.dockw{z-index:1;position:absolute;left:50%;bottom:16%;width:min(58%,300px);transform:translateX(-50%);opacity:0;transition:opacity .6s;pointer-events:none}
 .dock3d{display:block;width:100%}
 .stage.r3d.docked .dockw,.stage.r3d.homing .dockw,.stage.r3d.leaving .dockw,.stage.r3d.charging .dockw{opacity:1}
 /* piloto de la base: fijo en la base, parpadea mientras carga */
@@ -560,9 +560,9 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .campo.front{z-index:4}
 .campo img{position:absolute;left:0;top:0;width:100%;height:100%;user-select:none}
 .campo .tira{top:40%;height:45%;display:none}
-.stage.mowing .campo .tira{display:block}
-.stage.mowing .campo,.stage.stuckl .campo{opacity:1}
-.stage.mowing .ground,.stage.stuckl .ground,.stage.slip .ground{opacity:0}
+.stage.r3d:not(.stuckl):not(.slip) .campo .tira{display:block}   /* fuera de la siega, el carril va cortado (base, vuelta a la base, parado...) */
+.stage.r3d .campo{opacity:1}
+.stage.r3d .ground{opacity:0}   /* con el jardín 3D el suelo viejo sobra en todos los estados */
 /* patina: el mismo jardín con un charco de barro con roderas (Blender) bajo las ruedas, que giran a lo loco */
 .campo .barro{display:none}
 .stage.slip .campo{opacity:1}
@@ -672,7 +672,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
               <div class="caption" id="caption"><span class="ic" id="capic"></span><span id="captxt"></span></div>
               <!-- base de carga renderizada en Blender: misma cámara y encuadre que el robot, así encaja debajo -->
               <div class="dockw"><img class="dock3d" id="dock3d" alt="" draggable="false"><i class="led" id="led"></i></div>
-              <div class="campo back"><img src="static/escenas/siega_alto.webp?v=1" alt="" draggable="false"><img class="tira" id="tira" alt="" draggable="false"><img class="barro" src="static/escenas/barro_fondo.webp?v=1" alt="" draggable="false" loading="lazy"></div>
+              <div class="campo back"><img src="static/escenas/siega_alto.webp?v=1" alt="" draggable="false"><img class="tira" id="tira" src="static/escenas/siega/vuelta_11.webp?v=1" alt="" draggable="false"><img class="barro" src="static/escenas/barro_fondo.webp?v=1" alt="" draggable="false" loading="lazy"></div>
               <div class="bush back"><img src="static/escenas/hierba_atras.webp?v=1" alt="" draggable="false"></div>
               <div class="bot">
                 <div class="shadow"></div>
@@ -2572,10 +2572,11 @@ setInterval(loadHistory, 10 * 60 * 1000);
   // en las pausas lo cortado vuelve a crecer desde la otra esquina)
   { const tira = document.getElementById('tira'), F = n => `static/escenas/siega/${n}.webp?v=1`;
     const IDA = Array.from({length: 12}, (_, i) => F('ida_' + String(i).padStart(2, '0'))), VUE = Array.from({length: 12}, (_, i) => F('vuelta_' + String(i).padStart(2, '0')));
-    let pre = false, cur = '';
+    let pre = false, cur = '', REST = F('vuelta_11');
     const ida = a => IDA[Math.max(0, Math.min(11, Math.round((54 - a) / 32 * 11)))], vue = b => VUE[Math.max(0, Math.min(11, Math.round((b - 46) / 32 * 11)))];
     setInterval(() => {
-      if (document.hidden || !stage.classList.contains('mowing')) return;
+      if (document.hidden) return;
+      if (!stage.classList.contains('mowing')) { if (cur !== REST) { cur = REST; tira.src = REST; } return; }
       if (!pre) { pre = true; [...IDA, ...VUE].forEach(u => { new Image().src = u; }); }
       const an = botEl.getAnimations().find(x => x.animationName === 'mowpass');
       if (!an || an.currentTime == null) return;
