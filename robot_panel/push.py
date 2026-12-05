@@ -331,6 +331,9 @@ def setup_push(app: web.Application, here: Path, ha: str, token: str, robots: li
                     "volcado": (on("volcado"), 30, f"⚠️ {name} está volcado. Dale la vuelta y confirma en el robot."),
                     "levantado": (on("levantado"), 120, f"{name} lleva un rato levantado. Déjalo en el césped para que siga."),
                     "parado": (vivo and g("actividad") == "stopped_in_garden", 600, f"{name} se ha parado en el jardín y espera que alguien lo atienda."),
+                    # perdió la señal cortando (fuera del alcance del receptor): si en 40 min no vuelve a hablar, se avisa
+                    "lejos_cortando": (not vivo and seen is not None and g("actividad") in ("mowing", "going_out", "going_home"), 2400 - lejos,
+                                       f"📡 {name} lleva 40 min sin dar señal desde que salió a cortar (último contacto {cuando}). Puede estar lejos del receptor; si no vuelve a la base, mira el jardín."),
                 }
                 tip = "¿Lejos del receptor o sin batería?"
             # activos desde el principio; la espera es lo que falta para cumplir el plazo
