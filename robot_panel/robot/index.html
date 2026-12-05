@@ -1133,7 +1133,7 @@ function summary(r){
   const lm = g('lawn_mower'), seen0 = r.kind === 'landroid' ? null : v('sensor','ultima_conexion');  // igual que la pantalla: sin dato hace más de 3 min = sin conexión
   const off = !lm || ['unavailable', 'unknown'].includes(lm.state) || !!(seen0 && Date.now() - new Date(seen0) > 180e3);
   let txt, col;
-  if (off) { txt = 'Sin conexión'; col = '#8a8f92'; }
+  if (off) { txt = r.kind !== 'landroid' && ['mowing','going_out','going_home'].includes(v('sensor','actividad')) && v('sensor','ultima_conexion') && Date.now() - new Date(v('sensor','ultima_conexion')) < 3 * 3600e3 ? 'Fuera de alcance' : 'Sin conexión'; col = '#8a8f92'; }
   else if (r.kind === 'landroid') { txt = LMS[lm.state] || lm.state; col = {mowing:'#47d35a', edgecut:'#47d35a', returning:'#47d35a', error:'#ff3b30', escaped_digital_fence:'#ff3b30', idle:'#ff9f0a'}[lm.state] || '#ffc20e'; }
   else {
     const a = v('sensor','actividad'), bad = v('binary_sensor','averia') === 'on';
@@ -1428,7 +1428,8 @@ function readMcCulloch(){
   // ya se trata como sin conexión (si no, la app decía «conectado» y las órdenes no llegaban)
   const seen0 = val('sensor','ultima_conexion'), viejo = seen0 && Date.now() - new Date(seen0) > 180e3;
   const offline = !st('lawn_mower') || ['unavailable', 'unknown'].includes(st('lawn_mower').state) || !!viejo;
-  const flags = {kind: 'mcculloch', battery: bat, activity: a, state: s, charging, offline,
+  const away = offline && ['mowing', 'going_out', 'going_home'].includes(a) && !!seen0 && Date.now() - new Date(seen0) < 3 * 3600e3;  // perdió la señal cortando: casi seguro lejos del receptor
+  const flags = {kind: 'mcculloch', battery: bat, activity: a, state: s, charging, offline, away,
     lifted: on('binary_sensor','levantado'), upsideDown: on('binary_sensor','volcado'), collision: on('binary_sensor','choque'),
     error: on('binary_sensor','averia') || s === 'error' || s === 'fatal_error', inBase: on('binary_sensor','en_la_base')};
   flags.errorText = errText(val('sensor','error'));
@@ -1644,6 +1645,7 @@ function nowText(f, run, nx, unknownSched){
   const next = nx ? 'Próximo corte: ' + (nx.k === 0 ? 'hoy' : nx.k === 1 ? 'mañana' : 'el ' + DLONG[nx.d]) + ' a las ' + hm(nx.m)
     : unknownSched || f.offline ? 'El horario se sabrá al conectar' : 'Sin horario: corta cuando se lo mandes';
   const ld = KIND === 'landroid';
+  if (f.offline && f.away) return {v: 'Fuera de alcance', d: 'Seguramente cortando lejos del receptor' + (f.lastSeen ? ' · último dato ' + f.lastSeen : ''), main: 'start', mainLabel: 'Cortar'};
   if (f.offline) return {v: 'Sin conexión', d: f.lastSeen ? 'Último dato ' + f.lastSeen : next, main: 'start', mainLabel: 'Cortar'};
   // parado con el botón STOP: no acepta nada por Bluetooth (ni horario, ni órdenes, ni ajustes) hasta que alguien pulse START en él
   if (!ld && val('sensor','estado') === 'stopped') return {v: 'Parado (STOP)', d: 'No acepta órdenes desde la app. Pulsa START en el robot, con su PIN', main: 'start', mainLabel: 'Cortar'};
@@ -2164,11 +2166,12 @@ function renderDiary(){
     const cut = s.v === 'mowing' || s.v === 'edgecut';
     if (cut) mowMs += Math.max(0, Math.min(s.b, B) - Math.max(s.a, A));
     if (run && cut) run.mow += s.b - s.a;
+    if (run && s.k === 'off' && s.b - s.a >= 3 * 6e4) run.drops++;   // cortes de señal dentro de la salida
     if (s.k !== prevK) {
-      if (s.k === 'out' && prevK === 'base') { run = {a: s.a, b: null, mow: 0}; runs.push(run); if (inDay) ev.push({t: s.a, c: 'out', h: 'Salió a cortar'}); }
+      if (s.k === 'out' && prevK === 'base') { run = {a: s.a, b: null, mow: 0, drops: 0}; runs.push(run); if (inDay) ev.push({t: s.a, c: 'out', h: 'Salió a cortar'}); }
       else if (s.k === 'out' && prevK === 'other' && run && s.a - prevA >= 2 * 6e4 && inDay) ev.push({t: s.a, c: 'out', h: 'Siguió cortando', d: 'tras estar parado ' + hhmm(s.a - prevA)});
       else if (s.k === 'base' && prevK && prevK !== 'base') {
-        if (run) { run.b = s.a; if (inDay) ev.push({t: s.a, c: 'base', h: 'Llegó a la base', d: run.mow >= 6e4 ? 'cortó ' + hhmm(run.mow) + ' en esta salida' : ''}); }
+        if (run) { run.b = s.a; if (inDay) ev.push({t: s.a, c: 'base', h: 'Llegó a la base', d: ['fuera ' + hhmm(s.a - run.a), run.mow >= 6e4 ? 'cortó ' + hhmm(run.mow) : '', run.drops ? run.drops + (run.drops === 1 ? ' corte' : ' cortes') + ' de señal' : ''].filter(Boolean).join(' · ')}); }
         else if (inDay) ev.push({t: s.a, c: 'base', h: 'En la base'});
         run = null;
       }
@@ -2442,7 +2445,7 @@ setInterval(loadHistory, 10 * 60 * 1000);
     // indicación de abajo: qué está haciendo y qué viene (la etiqueta de arriba ya dice el estado)
     const pct = isNaN(s.battery) ? '' : ` · ${s.battery} %`;
     const ld = s.kind === 'landroid';
-    const cap = cls.offline ? ['off', s.lastSeen ? `Sin conexión desde ${s.lastSeen} · se reconecta solo` : ld ? 'Se reconecta solo al volver a tener Wi-Fi' : 'Se reconecta solo cuando vuelva a responder']
+    const cap = cls.offline ? ['off', s.away ? `Fuera de alcance desde ${s.lastSeen || 'hace un rato'} · sigue cortando y se reconecta al volver` : s.lastSeen ? `Sin conexión desde ${s.lastSeen} · se reconecta solo` : ld ? 'Se reconecta solo al volver a tener Wi-Fi' : 'Se reconecta solo cuando vuelva a responder']
       : cls.upside ? ['warn', 'Dale la vuelta y confirma en el robot']
       : cls.stuckl ? ['warn', 'Atascado y levantado: mira si está sobre un arbusto, piedra o bordillo']
       : cls.slip ? ['warn', 'Las ruedas patinan: césped mojado o cuesta blanda']
@@ -2462,7 +2465,7 @@ setInterval(loadHistory, 10 * 60 * 1000);
     stage.classList.toggle('cap', !!cap);
     if (cap) { document.getElementById('capic').innerHTML = `<svg viewBox="0 0 24 24">${ICON[cap[0]]}</svg>`; document.getElementById('captxt').textContent = cap[1]; }
     // la etiqueta sale de las mismas clases que la escena: nunca dicen cosas distintas
-    const [lbl, col, ic] = cls.offline ? ['Sin conexión', '#8a8f92', 'off'] : cls.upside ? ['Volcado', '#ff3b30', 'warn']
+    const [lbl, col, ic] = cls.offline ? [s.away ? 'Fuera de alcance' : 'Sin conexión', '#8a8f92', 'off'] : cls.upside ? ['Volcado', '#ff3b30', 'warn']
       : cls.stuckl ? ['Atascado', '#ff3b30', 'warn'] : cls.slip ? ['Patinando', '#ff3b30', 'warn'] : cls.outwire ? ['Fuera del cable', '#ff3b30', 'warn']
       : cls.lifted ? ['Levantado', '#ff9f0a', 'up'] : cls.error ? ['Con error', '#ff3b30', 'warn']
       : cls.chargeFail ? ['Error al cargar', '#ff3b30', 'warn'] : cls.stuck ? ['Parado por atasco', '#ff9f0a', 'warn']

@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.69
+
+- McCulloch: si pierde la señal cortando, la app dice «Fuera de alcance» (no «Sin conexión»).
+- Diario: al llegar a la base resume la salida (tiempo fuera, cortado y cortes de señal).
+- Aviso al móvil si lleva 40 min sin dar señal desde que salió a cortar.
+
 ## 0.3.68
 
 - Sin conexión: la cabecera del robot ya dice «Sin conexión» cuando el último dato tiene más de 3 min, igual que la pantalla (antes seguía poniendo «Cortando»); el jardín de noche sin conexión se ve algo más claro.
