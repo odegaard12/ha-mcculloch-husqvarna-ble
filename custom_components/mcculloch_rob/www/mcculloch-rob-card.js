@@ -19,7 +19,7 @@ const T = {
     next: 'Próximo corte', today: 'hoy', tomorrow: 'mañana', none: 'sin programación', battery: 'Batería', lastData: 'último dato', lastSeen: 'Última conexión', lastReading: 'Último dato',
     offlineMsg: 'El robot no responde por Bluetooth: está lejos del receptor o se ha quedado sin batería. Se reconecta solo en cuanto vuelva a responder.',
     offlineLd: 'No llega a la nube de Worx (sin Wi-Fi o apagado). Se reconecta solo.',
-    rain: 'Llueve: espera a que se seque el césped', noLink: 'Sin conexión', noneOff: 'el horario se verá al conectar',
+    rain: 'Llueve: espera a que se seque el césped', noLink: 'Sin conexión', away: 'Fuera de alcance', noneOff: 'el horario se verá al conectar',
     pick: 'Robot (entidad lawn_mower)', name: 'Nombre que se ve (opcional)', noEntity: 'No encuentro la entidad',
     pick2: 'Segundo robot (opcional): otro McCulloch o un Landroid', name2: 'Nombre del segundo robot (opcional)',
     image: 'Foto propia del primer robot (opcional): URL de un PNG/WebP transparente',
@@ -39,7 +39,7 @@ const T = {
     next: 'Next run', today: 'today', tomorrow: 'tomorrow', none: 'no schedule', battery: 'Battery', lastData: 'last known', lastSeen: 'Last seen', lastReading: 'Last reading',
     offlineMsg: 'The mower is not answering over Bluetooth: it is out of range or its battery is flat. It reconnects by itself as soon as it answers.',
     offlineLd: 'It cannot reach the Worx cloud (no Wi-Fi or switched off). It reconnects by itself.',
-    rain: 'Raining: waiting for the lawn to dry', noLink: 'Offline', noneOff: 'schedule shows up once connected',
+    rain: 'Raining: waiting for the lawn to dry', noLink: 'Offline', away: 'Out of range', noneOff: 'schedule shows up once connected',
     pick: 'Mower (lawn_mower entity)', name: 'Display name (optional)', noEntity: 'Entity not found',
     pick2: 'Second mower (optional): another McCulloch or a Landroid', name2: 'Second mower name (optional)',
     image: 'Own photo of the first mower (optional): URL of a transparent PNG/WebP',
@@ -175,7 +175,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .campo.back::before,.campo.back::after,.campo.front::before,.campo.front::after{content:"";position:absolute;top:0;width:100%;height:100%;background-size:100% 100%}
 .campo.back::before,.campo.back::after{background-image:url(${BASE}escenas/siega_alto.webp${VER})}
 .campo.front::before,.campo.front::after{background-image:url(${BASE}escenas/siega_delante.webp${VER})}
-.campo::before{left:-100%;transform:scaleX(-1)}.campo::after{left:100%;transform:scaleX(-1)}
+.campo::before{left:calc(-100% + 1px);transform:scaleX(-1)}.campo::after{left:calc(100% - 1px);transform:scaleX(-1)}
 .campo.front{z-index:4}
 .campo img{position:absolute;left:0;top:0;width:100%;height:100%;user-select:none}
 .campo .tira{top:40%;height:45%;display:none}.campo .barro{display:none}
@@ -584,7 +584,8 @@ class McCullochRobCard extends HTMLElement {
     const parkedStay = kind !== 'landroid' && !offline && s0 === 'docked' && state === 'in_operation' && act === 'parked';
     const msg = chargeFail ? 'chargeFail' : stuck ? 'stuck' : act === 'stopped_in_garden' && s0 === 'idle' ? 'gardenStop' : parkedStay ? 'parkedStay' : null;
     const s = msg === 'chargeFail' ? 'error' : s0;
-    return {s, msg, col: ['stuck', 'gardenStop', 'parkedStay'].includes(msg) ? '#ff9f0a' : COLOR[s], bat, charging, offline, err, kind, rain, mower, ids, st};
+    const away = kind !== 'landroid' && offline && ['mowing', 'going_out', 'going_home'].includes(act) && Date.now() - new Date(mower?.last_changed).getTime() < 3 * 3600e3;  // perdió la señal cortando: lejos del receptor
+    return {s, msg, away, col: ['stuck', 'gardenStop', 'parkedStay'].includes(msg) ? '#ff9f0a' : COLOR[s], bat, charging, offline, err, kind, rain, mower, ids, st};
   }
 
   _update() {
@@ -609,7 +610,7 @@ class McCullochRobCard extends HTMLElement {
           b.querySelector('.th').src = `${BASE}${q.kind === 'landroid' ? 'rob3d_landroid' : 'rob3d'}/icono.webp${VER}`;
           b.querySelector('i').style.setProperty('--c', q.col);
           b.querySelector('b').textContent = name(x);
-          const st = q.msg ? this._t(q.msg) : q.s === 'offline' && q.kind === 'landroid' ? this._t('noLink') : this._t(q.s);
+          const st = q.msg ? this._t(q.msg) : q.away ? this._t('away') : q.s === 'offline' && q.kind === 'landroid' ? this._t('noLink') : this._t(q.s);
           b.querySelector('small span').textContent = isNaN(q.bat) ? st : `${st} · ${q.bat}%`;
           return b;
         }));
@@ -630,7 +631,7 @@ class McCullochRobCard extends HTMLElement {
     const pill = r.getElementById('pill');
     pill.style.setProperty('--c', q.col);
     pill.firstChild.innerHTML = ICON[s];
-    const label = q.msg ? this._t(q.msg) : s === 'offline' && kind === 'landroid' ? this._t('noLink') : this._t(s);
+    const label = q.msg ? this._t(q.msg) : q.away ? this._t('away') : s === 'offline' && kind === 'landroid' ? this._t('noLink') : this._t(s);
     // la etiqueta, corta; el error concreto, en el aviso de abajo
     let detail = label;
     // y qué hacer: igual que el aviso de la app

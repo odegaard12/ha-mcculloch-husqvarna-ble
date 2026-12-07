@@ -2,6 +2,11 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.71
+
+- Tarjeta: «Fuera de alcance» cuando pierde la señal cortando, igual que la app.
+- Jardín: sin la raya fina en la unión con su espejo (app y tarjeta).
+
 ## 0.3.70
 
 - Tarjeta de Home Assistant al día con la app: jardín de hierba alta renderizado en Blender que el robot va segando, ruedas que giran, barro y recortes, noche y sin conexión, atascado en la mata, robots y base nuevos.
