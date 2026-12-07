@@ -564,7 +564,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .campo.back::before,.campo.back::after,.campo.front::before,.campo.front::after{content:"";position:absolute;top:0;width:100%;height:100%;background-size:100% 100%}
 .campo.back::before,.campo.back::after{background-image:url(static/escenas/siega_alto.webp?v=1)}
 .campo.front::before,.campo.front::after{background-image:url(static/escenas/siega_delante.webp?v=1)}
-.campo::before{left:-100%;transform:scaleX(-1)}.campo::after{left:100%;transform:scaleX(-1)}
+.campo::before{left:calc(-100% + 1px);transform:scaleX(-1)}.campo::after{left:calc(100% - 1px);transform:scaleX(-1)}
 .campo.front{z-index:4}
 .campo img{position:absolute;left:0;top:0;width:100%;height:100%;user-select:none}
 .campo .tira{top:40%;height:45%;display:none}
