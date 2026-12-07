@@ -89,27 +89,12 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 @keyframes swapin{from{opacity:0;transform:translateX(-50%) translateY(6px)}}
 .rbar i{width:7px;height:7px;border-radius:50%;flex:none;background:var(--c,#8a8f92);box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
 /* jardín: cielo, setos al fondo y césped con franjas anchas de corte (igual que la app) */
-.scene{position:relative;height:190px;overflow:hidden;background:linear-gradient(to bottom,#26323d 0%,#2f3b41 34%,#3a4636 52%,#1c2617 78%,#141b11 100%)}
-.scene::before{content:"";position:absolute;left:-4%;right:-4%;top:30%;height:24%;pointer-events:none;filter:blur(.6px);opacity:.95;
-  background:radial-gradient(30px 26px at 50% 100%,#1d3519 64%,transparent 66%) 0 100%/46px 70% repeat-x,
-    radial-gradient(40px 34px at 50% 100%,#24421f 64%,transparent 66%) 16px 100%/64px 88% repeat-x,
-    linear-gradient(to top,#1a2f16 0 26%,transparent 26%)}
-.ground{position:absolute;left:-40%;right:-40%;bottom:-6%;height:64%;perspective:380px;perspective-origin:50% -30%;-webkit-mask:linear-gradient(to bottom,transparent,#000 30%);mask:linear-gradient(to bottom,transparent,#000 30%)}
-.plane{position:absolute;inset:-40% 0 0;transform:rotateX(64deg);transform-origin:50% 100%;animation:roll 1.6s linear infinite paused;
-  background:radial-gradient(circle at 30% 40%,rgba(214,252,160,.16) 0 .8px,transparent 1.3px) 0 0/5px 7px,
-  radial-gradient(circle at 70% 60%,rgba(0,0,0,.26) 0 .9px,transparent 1.5px) 0 0/4px 5px,
-  repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 2px,transparent 2px 9px) 0 0/9px 100%,
-  linear-gradient(90deg,#2d5627 0 50%,#3b7033 50% 100%) 0 0/150px 100%}
-.ground::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(38% 62% at 50% 86%,rgba(255,244,206,.12),transparent 70%)}
-.ground::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(20,27,17,.85),rgba(20,27,17,0) 50%)}
-@keyframes roll{to{background-position:20px 0,20px 0,18px 0,150px 0}}
-.s-homing .plane{animation-play-state:running}
-.s-leaving .plane{animation-play-state:running;animation-direction:reverse}
+.scene{position:relative;height:238px;overflow:hidden;background:linear-gradient(to bottom,#26323d 0%,#2f3b41 34%,#3a4636 52%,#1c2617 78%,#141b11 100%)}
 .bot{position:absolute;left:50%;bottom:10%;width:min(48%,230px);transform:translateX(-50%);transition:left .9s,bottom .6s,filter .4s,opacity .4s;perspective:700px}
 .b3d{position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.45,0,.25,1)}
 .b3d .fx{position:absolute;inset:0;z-index:2;pointer-events:none}
 .r3d.s-mowing .b3d{animation:none}            /* con renders el giro lo hacen los fotogramas */
-.b3d.back .fx{transform:scaleX(-1)}           /* de espaldas: recortes al otro lado */
+.b3d.back .rear{transform:scaleX(-1)}           /* de espaldas: recortes al otro lado */
 .r3d .bot img{filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
 /* Landroid sin renders propios: el modelo del McCulloch teñido de naranja */
 .tint .bot img,.tint .dockw img{filter:hue-rotate(-24deg) saturate(1.35) drop-shadow(0 10px 12px rgba(0,0,0,.35))}
@@ -153,11 +138,11 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .s-offline .bot{filter:grayscale(1) brightness(.85) contrast(.9)}
 @keyframes breathe{50%{opacity:.35}}
 @keyframes float{50%{transform:translateX(-50%) translateY(-8px) rotate(2deg)}}
-.fx b{position:absolute;bottom:6%;width:3px;height:7px;border-radius:2px;background:#8fdc6f;opacity:0;animation:clip 1s linear infinite}
+.fx b{position:absolute;bottom:6%;width:14px;height:14px;background:url(${BASE}escenas/recortes.webp${VER}) calc(var(--k) * 100% / 7) 50%/800% 100% no-repeat;opacity:0;animation:clip 1s linear infinite}
 .s-mowing .fx b{display:block}.fx b{display:none}
-@keyframes clip{0%{opacity:0;transform:none}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(260deg)}}
+@keyframes clip{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy,-60px)) rotate(260deg)}}
 /* etiqueta y batería en la misma fila: nunca se pisan (la etiqueta es corta; el detalle va en el aviso de abajo) */
-.top{position:absolute;left:12px;right:12px;top:10px;z-index:3;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.top{position:absolute;left:12px;right:12px;top:10px;z-index:6;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .pill{display:inline-flex;align-items:center;gap:7px;min-width:0;font:700 13px/1.25 system-ui,sans-serif;color:#fff;padding:7px 12px;border-radius:16px;background:rgba(0,0,0,.5);backdrop-filter:blur(6px)}  /* sin borde de color (media luna torcida): el color va en el icono */
 .pill span{overflow-wrap:anywhere}
 .pill.bump{animation:pillin .35s cubic-bezier(.2,.8,.2,1)}
@@ -183,6 +168,52 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 14px}
 .chips button{font-size:12.5px;padding:7px 11px;border-radius:99px}
 .chips button[hidden]{display:none}
+
+/* jardín renderizado en Blender (el mismo que la app): hierba alta que el robot va segando; la tira del carril cambia de fotograma */
+.scene.night{background:linear-gradient(to bottom,#0a1120 0%,#131c2a 36%,#1c2a20 54%,#0f160d 80%,#0b100a 100%)}
+.campo{position:absolute;left:50%;bottom:-3%;height:100%;aspect-ratio:3/2;transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .6s,filter .8s;z-index:0}
+.campo.back::before,.campo.back::after,.campo.front::before,.campo.front::after{content:"";position:absolute;top:0;width:100%;height:100%;background-size:100% 100%}
+.campo.back::before,.campo.back::after{background-image:url(${BASE}escenas/siega_alto.webp${VER})}
+.campo.front::before,.campo.front::after{background-image:url(${BASE}escenas/siega_delante.webp${VER})}
+.campo::before{left:-100%;transform:scaleX(-1)}.campo::after{left:100%;transform:scaleX(-1)}
+.campo.front{z-index:4}
+.campo img{position:absolute;left:0;top:0;width:100%;height:100%;user-select:none}
+.campo .tira{top:40%;height:45%;display:none}.campo .barro{display:none}
+.campo .barro{-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.r3d .campo{opacity:1}
+.r3d:not(.slip) .campo .tira{display:block}
+.slip .campo .barro{display:block}
+.night .campo{filter:brightness(.34) saturate(.7) hue-rotate(12deg)}
+.s-offline .campo{filter:grayscale(.9) brightness(.62)}
+.night.s-offline .campo{filter:grayscale(.85) brightness(.45)}
+.dockw{z-index:1}.bot{z-index:2}
+.bush{position:absolute;left:20%;bottom:11%;width:64%;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.bush img{filter:brightness(1.9) saturate(1.25) contrast(.95);display:block;width:100%;height:auto}
+.bush.back{z-index:1}.bush.front{z-index:4}
+.stuckl .bush{opacity:1;transform:none}
+.rear{position:absolute;inset:0;z-index:2;pointer-events:none}
+.rear .fx{position:absolute;inset:0}
+.mudfx{position:absolute;inset:0;display:none}.slip .mudfx{display:block}
+.mudfx i{position:absolute;bottom:4%;opacity:0;animation:mudfly 1.15s cubic-bezier(.2,.6,.4,1) infinite;background:url(${BASE}escenas/grumos.webp${VER}) calc(var(--k) * 100% / 7) 50%/800% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+@keyframes mudfly{0%{opacity:0;transform:translate(0,0) scale(.5)}8%{opacity:1}45%{transform:translate(calc(var(--dx) * .55),var(--dy)) rotate(120deg) scale(1)}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) * -.25 + 26px)) rotate(300deg) scale(.85)}}
+.slip .bot img{animation:slipjit .16s linear infinite}
+@keyframes slipjit{25%{transform:translate(-1.5px,.5px) rotate(-.6deg)}75%{transform:translate(1.5px,-.5px) rotate(.6deg)}}
+.stuckl .bot img{animation:wobble 2.8s ease-in-out infinite}
+@keyframes wobble{50%{transform:rotate(1.1deg)}}
+/* mismas posiciones y tamaños que la app (escena de 238 px, como la app en un móvil: el render y el jardín comparten cámara) */
+.r3d .bot{bottom:12%;width:min(64%,310px)}
+.r3d.s-mowing .bot{width:min(68%,310px)}
+.r3d.slip .bot{width:min(54%,310px)}
+.r3d.stuckl .bot{bottom:17%}
+.r3d.s-upside .bot{bottom:24%;z-index:5;width:min(68%,310px)}
+.r3d.s-lifted .bot{bottom:30%}
+.r3d.s-docked .bot,.r3d.s-charging .bot{left:50%;bottom:17%;width:min(58%,310px)}
+.r3d.s-homing .bot,.r3d.s-leaving .bot{bottom:16.5%;width:min(58%,310px)}
+.dockw{bottom:16%;width:min(58%,310px)}
+.s-mowing .bot{animation:mowpass 14s ease-in-out infinite}
+@keyframes mowpass{0%{left:66%;bottom:12%}40%{left:34%;bottom:13%}50%{left:34%;bottom:13%}90%{left:66%;bottom:12%}100%{left:66%;bottom:12%}}
+@keyframes home3d{0%{left:98%;opacity:0}14%{opacity:1}78%{left:64%;opacity:1}92%{left:63%;opacity:1}100%{left:63%;opacity:0}}
+@keyframes leave3d{0%,15%{left:50%;opacity:1}88%{opacity:1}100%{left:95%;opacity:0}}
 @media (prefers-reduced-motion:reduce){.scene *{animation:none!important}}
 `;
 
@@ -190,9 +221,12 @@ const HTML = `
 <ha-card>
   <div class="rbar" id="rbar" hidden></div>
   <div class="scene" id="scene">
-    <div class="ground"><div class="plane"></div></div>
     <div class="dockw"><img class="dock3d" alt="" draggable="false"><i class="led"></i></div>
-    <div class="bot"><div class="sh"></div><div class="b3d"><img alt="" draggable="false"><div class="fx" id="fx"></div></div><span class="glow"></span></div>
+    <div class="campo back"><img src="${BASE}escenas/siega_alto.webp${VER}" alt="" draggable="false"><img class="tira" id="tira" src="${BASE}escenas/siega/vuelta_11.webp${VER}" alt="" draggable="false"><img class="barro" src="${BASE}escenas/barro_fondo.webp${VER}" alt="" draggable="false" loading="lazy"></div>
+    <div class="bush back"><img src="${BASE}escenas/hierba_atras.webp${VER}" alt="" draggable="false"></div>
+    <div class="bot"><div class="sh"></div><div class="b3d"><div class="rear"><div class="fx" id="fx"></div><div class="mudfx" id="mudfx"></div></div><img alt="" draggable="false"></div><span class="glow"></span></div>
+    <div class="bush front"><img src="${BASE}escenas/hierba_delante.webp${VER}" alt="" draggable="false"></div>
+    <div class="campo front"><img src="${BASE}escenas/siega_delante.webp${VER}" alt="" draggable="false"></div>
     <div class="top">
       <span class="pill" id="pill"><svg viewBox="0 0 24 24"></svg><span></span></span>
       <span class="bat" id="bat"><i><b></b></i><span></span></span>
@@ -295,10 +329,14 @@ class McCullochRobCard extends HTMLElement {
         .then(() => ({fr, dir, tint: ld && i > 0}))
         .catch(() => (i + 1 < dirs.length ? tryDir(i + 1) : null));
     };
-    const want = this._sel;
+    const want = this._sel, sel0 = this._sel;
     tryDir(0).then(got => {
       if (!got || want !== this._sel) return;  // sin renders, o ya se cambió de robot
-      this._fr = got.fr; this._cur = -1;
+      this._fr = got.fr; this._cur = -1; this._curSrc = ''; this._wf = null;
+      const wf = Object.fromEntries([0, 12].map(k => { const t = String(k).padStart(2, '0'); return [k, [`${got.dir}turn_${t}.webp${VER}`, ...[1, 2, 3, 4, 5].map(r => `${got.dir}turn_${t}_r${r}.webp${VER}`)]]; }));
+      this._wheelMs = got.dir.includes('rob3d_landroid') ? 680 : 520;  // ms por paso: a ritmo de paseo, como en la app
+      Promise.all([...wf[0], ...wf[12]].map(src => new Promise((ok, ko) => { const im = new Image(); im.onload = ok; im.onerror = ko; im.src = src; })))
+        .then(() => { if (this._sel === sel0) this._wf = wf; }).catch(() => {});
       scene.classList.add('r3d');
       scene.classList.toggle('tint', got.tint);
       this.shadowRoot.querySelector('.dock3d').src = got.dir + 'base_side.webp' + VER;
@@ -334,14 +372,48 @@ class McCullochRobCard extends HTMLElement {
     }
     u.shown = f;
     f = ((Math.round(f) % 24) + 24) % 24;
-    if (f !== this._cur) {
-      this._cur = f;
-      this.shadowRoot.querySelector('.bot img').src = this._fr[f];
-      this.shadowRoot.querySelector('.b3d').classList.toggle('back', f > 6 && f < 18);
+    // ruedas: en las vistas de lado (0 y 12) hay 6 posiciones de la rueda; giran al avanzar, quietas en las esquinas
+    const s = scene.dataset.s, slip = scene.classList.contains('slip');
+    let ms = 0;
+    if (this._wf && u.ang == null && (f === 0 || f === 12)) {
+      if (slip) ms = 130;
+      else if (s === 'homing' || s === 'leaving') ms = this._wheelMs;
+      else if (s === 'mowing') { const ph = this._phase(bot); ms = ph < .4 || (ph >= .5 && ph < .9) ? this._wheelMs : 0; }
     }
+    const src = ms ? this._wf[f][Math.floor(performance.now() / ms) % 6] : this._fr[f];
+    if (src !== this._curSrc) {
+      this._curSrc = src;
+      this.shadowRoot.querySelector('.bot img').src = src;
+      if (f !== this._cur) this.shadowRoot.querySelector('.b3d').classList.toggle('back', f > 6 && f < 18);
+      this._cur = f;
+    }
+    this._siega(scene, bot);
     // solo se sigue animando si hace falta (cortando, arrastrando o volviendo del giro): quieto, el móvil descansa
-    if (scene.dataset.s === 'mowing' || u.ang != null || u.on) this._raf = requestAnimationFrame(() => this._tick());
+    if (s === 'mowing' || s === 'homing' || s === 'leaving' || slip || u.ang != null || u.on) this._raf = requestAnimationFrame(() => this._tick());
     else this._raf = null;
+  }
+
+  _phase(bot) { const an = bot.getAnimations().find(a => a.animationName === 'mowpass'); return an && an.currentTime != null ? (an.currentTime % 14000) / 14000 : 0; }
+
+  // siega: fotograma del carril según la fase y la posición real del robot (ida corta [p-12, 78], vuelta [22, p+12]);
+  // fuera de la siega el carril va todo cortado
+  _siega(scene, bot) {
+    const tira = this.shadowRoot.getElementById('tira'), now = performance.now();
+    if (now - (this._sgT || 0) < 70) return;
+    this._sgT = now;
+    const F = n => `${BASE}escenas/siega/${n}.webp${VER}`, REST = F('vuelta_11');
+    if (!this._IDA) {
+      this._IDA = Array.from({length: 12}, (_, i) => F('ida_' + String(i).padStart(2, '0')));
+      this._VUE = Array.from({length: 12}, (_, i) => F('vuelta_' + String(i).padStart(2, '0')));
+    }
+    let u = REST;
+    if (scene.dataset.s === 'mowing') {
+      if (!this._pre) { this._pre = true; [...this._IDA, ...this._VUE].forEach(x => { new Image().src = x; }); }
+      const ida = a => this._IDA[Math.max(0, Math.min(11, Math.round((54 - a) / 32 * 11)))], vue = b => this._VUE[Math.max(0, Math.min(11, Math.round((b - 46) / 32 * 11)))];
+      const ph = this._phase(bot), cr = tira.getBoundingClientRect(), br = bot.getBoundingClientRect(), p = (br.left + br.width / 2 - cr.left) / cr.width * 100;
+      u = ph < .4 ? ida(p - 12) : ph < .5 ? vue(78 - (ph - .4) / .1 * 32) : ph < .9 ? vue(p + 12) : ida(22 + (ph - .9) / .1 * 32);
+    }
+    if (tira.getAttribute('src') !== u) tira.src = u;
   }
 
   _wake() { if (this._fr && !this._raf && this.isConnected) this._raf = requestAnimationFrame(() => this._tick()); }
@@ -392,10 +464,17 @@ class McCullochRobCard extends HTMLElement {
     for (let i = 0; i < 14; i++) {
       const b = document.createElement('b');
       b.style.left = (70 + Math.random() * 20) + '%';  // detrás del robot; gira con él
+      b.style.setProperty('--k', i % 8);
       b.style.setProperty('--dx', (20 + Math.random() * 60) + 'px');
       b.style.setProperty('--dy', -(25 + Math.random() * 50) + 'px');
       b.style.animationDelay = (Math.random()) + 's';
       fx.appendChild(b);
+    }
+    const mud = root.getElementById('mudfx');  // barro que salta al patinar (grumos de Blender)
+    for (let i = 0; i < 40; i++) {
+      const m = document.createElement('i'), z = (4 + Math.random() * 11 + (i % 7 === 0 ? 7 : 0)) * 1.3;
+      m.style.cssText = `--k:${i % 8};left:${58 + Math.random() * 32}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;--dx:${(-60 + Math.random() * 150).toFixed(0)}px;--dy:${-(30 + Math.random() * 90).toFixed(0)}px;animation-delay:-${(Math.random() * 1.15).toFixed(2)}s`;
+      mud.appendChild(m);
     }
     // girar el robot con el dedo: 300 px de arrastre = una vuelta; lo vertical sigue siendo scroll
     const scene = root.getElementById('scene'), u = this._drag = {ang: null, on: false, vel: 0, rel: 0, shown: 0};
@@ -544,6 +623,10 @@ class McCullochRobCard extends HTMLElement {
       scene.classList.remove(...[...scene.classList].filter(k => k.startsWith('s-'))); scene.classList.add('s-' + s); scene.dataset.s = s;
       this._wake();  // pone la vista que toca al nuevo estado (y sigue animando si corta)
     }
+    const h24 = new Date().getHours();
+    scene.classList.toggle('night', h24 < 7 || h24 >= 21);
+    const slip = s === 'error' && /slip/.test(q.err || ''), stuckl = q.msg === 'stuck';
+    if (scene.classList.contains('slip') !== slip || scene.classList.contains('stuckl') !== stuckl) { scene.classList.toggle('slip', slip); scene.classList.toggle('stuckl', stuckl); this._wake(); }
     const pill = r.getElementById('pill');
     pill.style.setProperty('--c', q.col);
     pill.firstChild.innerHTML = ICON[s];

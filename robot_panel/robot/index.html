@@ -577,6 +577,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.r3d .ground{opacity:0}   /* con el jardín 3D el suelo viejo sobra en todos los estados */
 /* patina: el mismo jardín con un charco de barro con roderas (Blender) bajo las ruedas, que giran a lo loco */
 .campo .barro{display:none}
+.campo .barro{-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}  /* el charco no acaba en seco donde termina el jardín: se funde con la hierba espejada de los lados */
 .stage.slip .campo{opacity:1}
 .stage.slip .campo .barro{display:block}
 .stage.slip .mudpool{display:none}

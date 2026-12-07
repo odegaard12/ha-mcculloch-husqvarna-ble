@@ -2,6 +2,11 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.70
+
+- Tarjeta de Home Assistant al día con la app: jardín de hierba alta renderizado en Blender que el robot va segando, ruedas que giran, barro y recortes, noche y sin conexión, atascado en la mata, robots y base nuevos.
+- El charco de barro se funde con la hierba de los lados (antes acababa en seco en pantallas anchas).
+
 ## 0.3.69
 
 - McCulloch: si pierde la señal cortando, la app dice «Fuera de alcance» (no «Sin conexión»).
