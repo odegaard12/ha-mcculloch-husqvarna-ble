@@ -712,9 +712,15 @@ class BLEClient:
         """
 
         logger.info("disconnecting...")
-        await self.client.disconnect()
+        # dos cierres a la vez (un fallo de conexión y el «mantener vivo») dejaban client=None entre uno y otro:
+        # «'NoneType' object has no attribute 'disconnect'» tumbaba la actualización y todo salía «sin conexión»
+        client, self.client = self.client, None
+        if client is not None:
+            try:
+                await client.disconnect()
+            except Exception as err:  # noqa: BLE001 - el enlace ya estaba caído
+                logger.debug("Al desconectar: %s", err)
         logger.info("disconnected")
-        self.client = None
         self.write_char = None
         self.read_char = None
         self._notify_started = False

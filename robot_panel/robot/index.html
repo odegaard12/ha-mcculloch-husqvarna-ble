@@ -972,7 +972,7 @@ const h1 = v => Number(v).toLocaleString('es-ES', {minimumFractionDigits: 1, max
 const hhmm = (ms, corto) => { const m = Math.round(ms / 6e4); if (m < 60) return m + (corto ? 'm' : ' min');
   if (m % 60 === 0) return m / 60 + (corto ? 'h' : ' h');  // horas justas: «24 h», que «24:00 h» parece una hora del día
   const t = Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); return corto ? t : t + ' h'; };
-function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), Math.max(3200, String(m).length * 55)); }  // los mensajes largos se quedan lo que hace falta para leerlos
+function toast(m, sticky){ const t = $('#toast'); t.textContent = m; t.dataset.talk = sticky ? '1' : ''; t.classList.add('show'); clearTimeout(toast.t); if (!sticky) toast.t = setTimeout(() => t.classList.remove('show'), Math.max(3200, String(m).length * 55)); }  // los mensajes largos se quedan lo que hace falta para leerlos
 // el robot contesta NOT_ALLOWED a todo lo que llega por Bluetooth mientras está parado con STOP o con alguien en su teclado
 // el porqué en claro: el robot solo da códigos (NOT_ALLOWED, UNKNOWN_ERROR) y HA textos técnicos de Bluetooth
 const humanErr = m => {
@@ -1098,10 +1098,16 @@ addEventListener('online', () => poll());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 // extra: {value} para un número o {option} para una lista (ajustes del Landroid)
 // devuelve si salió bien; quiet: sin el «No se pudo» (quien llama prueba otra cosa)
+// «Hablando con el robot…» se queda a la vista hasta que haya respuesta (con la señal floja tarda hasta un minuto) y a los 8 s avisa de por qué
+function talking(){
+  toast('Hablando con el robot…', true);
+  const t = setTimeout(() => { let s = ''; try { const v = val('sensor','senal_bluetooth'); if (v && !isNaN(v)) s = ` (señal ${v} dBm)`; } catch(e) {} toast(`Sigue hablando con el robot${s}: con la señal floja puede tardar hasta un minuto`, true); }, 8000);
+  return () => { clearTimeout(t); const el = $('#toast'); if (el.dataset.talk === '1') el.classList.remove('show'); };
+}
 async function svc(domain, service, entity_id, label, extra = {}, quiet = false){
   const ctl = '.actions button,.chip,.sw input,.srow select,.stp button';
   document.querySelectorAll(ctl).forEach(b => b.disabled = true);
-  toast('Hablando con el robot…');
+  const done = talking();
   try {
     const r = await api('api/servicio', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({domain, service, entity_id, ...extra})});
     if (r.status === 423) afterRobotsChange();  // le han puesto contraseña desde otro móvil
@@ -1109,7 +1115,7 @@ async function svc(domain, service, entity_id, label, extra = {}, quiet = false)
     toast(label + ' ✓'); setTimeout(poll, 2500);
     return true;
   } catch(e) { if (!locked && !quiet) toast('No se pudo: ' + humanErr(e.message)); return false; }
-  finally { document.querySelectorAll(ctl).forEach(b => b.disabled = false); render(); }  // render: vuelve a apagar lo que no tiene conexión
+  finally { done(); document.querySelectorAll(ctl).forEach(b => b.disabled = false); render(); }  // render: vuelve a apagar lo que no tiene conexión
 }
 
 /* ---------- navegación ---------- */
@@ -1354,19 +1360,20 @@ $('#lkother').onclick = e => pickRobot(e.currentTarget.dataset.r);
 /* ---------- órdenes ---------- */
 async function durante(accion, horas){
   document.querySelectorAll('.chip').forEach(b => b.disabled = true);
-  toast('Hablando con el robot…');
+  const done = talking();
   try {
     const r = await api('api/durante', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({r: P, accion, horas})});
     if (r.status === 423) afterRobotsChange();
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
     toast((accion === 'cortar' ? 'Cortando ' : 'Aparcado ') + (horas < 1 ? Math.round(horas * 60) + ' min' : horas + ' h') + ' ✓'); setTimeout(poll, 2500);
   } catch(e) { if (!locked) toast('No se pudo: ' + humanErr(e.message)); }
-  finally { document.querySelectorAll('.chip').forEach(b => b.disabled = false); }
+  finally { done(); document.querySelectorAll('.chip').forEach(b => b.disabled = false); }
 }
 let OFFLINE = false;  // sin conexión: los botones avisan en vez de esperar a que falle la orden
 document.querySelector('.actions').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (OFFLINE) return toast(KIND === 'landroid' ? 'Sin conexión: el robot no llega a la nube de Worx' : 'Sin conexión: el robot no responde por Bluetooth');
+  // el McCulloch se conecta al mandarle una orden: con la señal floja HA lo marca «sin conexión» a ratos y aun así la orden suele llegar, así que se deja intentar
+  if (OFFLINE && KIND === 'landroid') return toast('Sin conexión: el robot no llega a la nube de Worx');
   const LM = `lawn_mower.${P}`;
   // el McCulloch rechaza a veces «cortar» estando en la base dentro de su horario (StartTrigger: UNKNOWN_ERROR);
   // «cortar 1 h» (orden manual con duración) sí lo acepta: se prueba esa antes de dar el error
@@ -1377,7 +1384,7 @@ document.querySelector('.actions').onclick = e => {
 };
 document.addEventListener('click', e => {
   // órdenes rápidas apagadas sin conexión: se explica en vez de mandar algo que el robot no va a recibir
-  if (OFFLINE && e.target.closest('.quick [data-btn],.quick [data-mow],.quick [data-park]')) return toast('Sin conexión: se podrá cuando el robot conecte');
+  if (OFFLINE && KIND === 'landroid' && e.target.closest('.quick [data-btn],.quick [data-mow],.quick [data-park]')) return toast('Sin conexión: se podrá cuando el robot conecte');
   const b = e.target.closest('[data-btn]'); if (b) svc('button','press',`button.${P}_${b.dataset.btn}`, b.textContent);
   const g = e.target.closest('[data-go]'); if (g) show(g.dataset.go);
   const mw = e.target.closest('[data-mow]'); if (mw) durante('cortar', Number(mw.dataset.mow));
@@ -1602,8 +1609,8 @@ function render(){
   LINK = d.foot;  // «Bluetooth → ESP32 → Home Assistant»: se enseña en Ajustes, no al pie de cada pantalla
   // robot sin conexión: ya lo dicen la escena, «Ahora» y la cabecera; la píldora queda para cuando falla el servidor
   setLive(!flags.offline, null); $('#live').hidden = !!flags.offline;
-  OFFLINE = !!flags.offline; $('.actions').classList.toggle('na', OFFLINE);
-  document.querySelectorAll('.quick').forEach(c => c.classList.toggle('na', OFFLINE));  // órdenes rápidas, igual de apagadas
+  OFFLINE = !!flags.offline; $('.actions').classList.toggle('na', OFFLINE && flags.kind === 'landroid');
+  document.querySelectorAll('.quick').forEach(c => c.classList.toggle('na', OFFLINE && flags.kind === 'landroid'));  // órdenes rápidas, igual de apagadas
   // batería arriba a la derecha de la escena: cifra, barrita de nivel, rayo si carga y roja si queda poca
   $('#bat').textContent = isNaN(bat) ? '–' : bat + ' %';
   $('#batsub').textContent = flags.charging ? '⚡' : '';
