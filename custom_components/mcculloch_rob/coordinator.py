@@ -193,7 +193,14 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         de Bluetooth como mensaje claro en HA (no una traza), y refrescando el estado después."""
         try:
             async with self.op_lock:  # no mezclar con el sondeo ni con una grabación del horario
-                await self.ensure_connected()
+                try:
+                    await self.ensure_connected()
+                except (UpdateFailed, BleakError, TimeoutError) as err:
+                    # con la señal floja (−90 dBm o menos) el primer intento de conexión se pierde muchas veces:
+                    # se repite una vez antes de dar el error (la orden aún no se ha mandado, no se duplica nada)
+                    LOGGER.debug("Primer intento de conexión fallido (%s): se repite", err)
+                    await asyncio.sleep(2)
+                    await self.ensure_connected()
                 result = await fn()
         except ConfigEntryAuthFailed as err:
             raise HomeAssistantError("El robot no acepta el PIN: vuelve a configurarlo en la integración") from err

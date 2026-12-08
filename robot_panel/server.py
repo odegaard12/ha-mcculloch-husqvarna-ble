@@ -528,7 +528,7 @@ def make_app() -> web.Application:
         ok, msg = await ha_call(req, domain, service, data)
         return web.json_response({"ok": ok, **({"error": msg} if msg else {})}, status=200 if ok else 502)
 
-    async def ha_call(req, domain: str, service: str, data: dict, timeout: float = 30) -> tuple[bool, str | None]:
+    async def ha_call(req, domain: str, service: str, data: dict, timeout: float = 90) -> tuple[bool, str | None]:
         """Un servicio de HA: (hecho, mensaje de error de HA si lo hay)."""
         try:
             async with req.app["http"].post(f"{ha}/api/services/{domain}/{service}", json=data,
@@ -645,7 +645,7 @@ def make_app() -> web.Application:
             return web.json_response({"error": "orden no valida"}, status=400)
         try:
             async with req.app["http"].post(f"{ha}/api/services/mcculloch_rob/{service}", json={"hours": hours},
-                                            timeout=ClientTimeout(total=60)) as r:
+                                            timeout=ClientTimeout(total=90)) as r:
                 if r.status != 200:
                     data = await ha_json(r)
                     msg = data.get("message") if isinstance(data, dict) else None

@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.72
+
+- Bluetooth: arreglado el fallo `'NoneType' object has no attribute 'disconnect'` que, tras un intento de conexión fallido, tumbaba la actualización y dejaba el robot «sin conexión» (cada ~10 min con la señal floja).
+- Órdenes: si el primer intento de conexión falla se repite una vez antes de dar el error; el servidor espera hasta 90 s.
+- App: «Hablando con el robot…» se queda a la vista hasta que hay respuesta y a los 8 s explica que con la señal floja tarda; el McCulloch deja mandar órdenes aunque HA lo marque «sin conexión» (se conecta al mandarlas).
+
 ## 0.3.71
 
 - Tarjeta: «Fuera de alcance» cuando pierde la señal cortando, igual que la app.
