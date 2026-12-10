@@ -584,14 +584,26 @@ class BLEClient:
                     await self.client.start_notify(self.read_char, notification_handler)
                     self._notify_started = True
                 except BleakError as retry_err:
-                    logger.warning(
-                        "Unable to subscribe to mower notifications after "
-                        "pairing retry: %s",
-                        retry_err,
-                    )
-                    if self.is_connected():
-                        await self.disconnect()
-                    return ResponseResult.NOT_ALLOWED
+                    # emparejamiento viejo (el robot lo olvidó): borrarlo en el receptor y repetir
+                    try:
+                        await self.client.unpair()
+                        await asyncio.sleep(1.0)
+                        await self.client.pair()
+                        await asyncio.sleep(1.0)
+                        await self.client.start_notify(
+                            self.read_char, notification_handler
+                        )
+                        self._notify_started = True
+                    except Exception as err2:  # noqa: BLE001
+                        logger.warning(
+                            "Unable to subscribe to mower notifications after "
+                            "pairing retry: %s / unpair retry: %s",
+                            retry_err,
+                            err2,
+                        )
+                        if self.is_connected():
+                            await self.disconnect()
+                        return ResponseResult.NOT_ALLOWED
             else:
                 logger.warning("Unable to subscribe to mower notifications: %s", err)
                 if self.is_connected():
