@@ -2,6 +2,11 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.73
+
+- Bluetooth: si el robot rechaza el emparejamiento («Insufficient authorization»; olvidó el que guardaba el receptor tras quedarse sin batería o enganchado), se borra el emparejamiento viejo en los receptores ESP32 y se empareja de nuevo. Antes se quedaba «sin conexión» durante días.
+- App: «Cortado hoy» ya no suma días anteriores cuando el robot estuvo sin conexión y no hay historial; pone «sin datos».
+
 ## 0.3.72
 
 - Bluetooth: arreglado el fallo `'NoneType' object has no attribute 'disconnect'` que, tras un intento de conexión fallido, tumbaba la actualización y dejaba el robot «sin conexión» (cada ~10 min con la señal floja).

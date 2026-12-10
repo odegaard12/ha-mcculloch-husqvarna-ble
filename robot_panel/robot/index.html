@@ -2234,7 +2234,8 @@ async function loadWeekMow(){
         if (c.length) {
           const last = c[c.length - 1].v, at = t => { const x = c.filter(p => p.t <= t); return x.length ? x[x.length - 1].v : c[0].v; };
           if (!knownWeek) { ctrWeekMs = Math.max(0, (last - c[0].v) * 36e5); knownWeek = ctrWeek = true; }
-          if (!known24) { days[6].ms = Math.max(days[6].ms, (last - at(days[6].a)) * 36e5); known24 = ctr24 = true; }
+          // sin lectura del contador en las 2 h previas a medianoche, la resta incluiría días anteriores: «sin datos»
+          if (!known24 && c.some(p => p.t <= days[6].a && p.t >= days[6].a - 2 * 36e5)) { days[6].ms = Math.max(days[6].ms, (last - at(days[6].a)) * 36e5); known24 = ctr24 = true; }
         }
       } catch(e) {}
     }

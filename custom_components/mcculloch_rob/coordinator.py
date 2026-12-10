@@ -99,6 +99,24 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception as err:  # noqa: BLE001 - ya estaba cerrado o a medio cerrar
             LOGGER.debug("Al cerrar el enlace: %s", err)
 
+    async def _unpair_proxies(self) -> None:
+        """«Insufficient authorization»: el robot olvidó el emparejamiento y el receptor ESP32 guarda uno viejo.
+        Se borra en todos los receptores (sin estar conectado) para que el próximo intento empareje de nuevo."""
+        now = monotonic()
+        if now - getattr(self, "_last_unpair", -1e9) < 600:
+            return
+        self._last_unpair = now
+        addr = int(self.address.replace(":", ""), 16)
+        for entry in self.hass.config_entries.async_entries("esphome"):
+            client = getattr(getattr(entry, "runtime_data", None), "client", None)
+            if client is None:
+                continue
+            try:
+                await client.bluetooth_device_unpair(addr)
+                LOGGER.warning("Emparejamiento borrado en el receptor %s", entry.title)
+            except Exception as err:  # noqa: BLE001 - ese receptor no lo tenía o no lo permite
+                LOGGER.debug("Unpair en %s: %s", entry.title, err)
+
     async def ensure_connected(self) -> None:
         if self.mower.is_connected():
             return
@@ -118,6 +136,8 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self._drop_link()
             if result is ResponseResult.INVALID_PIN:
                 raise ConfigEntryAuthFailed("PIN incorrecto")
+            if result is ResponseResult.NOT_ALLOWED:
+                await self._unpair_proxies()
             raise UpdateFailed(f"No conecta: {result.name}")
         if self.model is None:
             try:
