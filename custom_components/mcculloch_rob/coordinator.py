@@ -23,6 +23,7 @@ from .const import (
     DOMAIN,
     FAST_COMMANDS,
     FAST_INTERVAL,
+    HUNT_INTERVAL,
     LOGGER,
     MAX_MESSAGES,
     PARAM_PROBES,
@@ -255,7 +256,13 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         async with self.op_lock:
-            return await self._update_locked()
+            try:
+                data = await self._update_locked()
+            except UpdateFailed:
+                self.update_interval = HUNT_INTERVAL  # sin conexión: reintentar cada 10 s
+                raise
+            self.update_interval = FAST_INTERVAL
+            return data
 
     async def _update_locked(self) -> dict[str, Any]:
         await self.ensure_connected()
