@@ -2,6 +2,10 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.74
+
+- Bluetooth: sin conexión, la integración reintenta cada 10 s (antes cada minuto). Tras activar el Bluetooth del robot solo deja emparejar un rato; con reintentos de un minuto se perdía esa ventana y pasaba días sin conectar.
+
 ## 0.3.73
 
 - Bluetooth: si el robot rechaza el emparejamiento («Insufficient authorization»; olvidó el que guardaba el receptor tras quedarse sin batería o enganchado), se borra el emparejamiento viejo en los receptores ESP32 y se empareja de nuevo. Antes se quedaba «sin conexión» durante días.
