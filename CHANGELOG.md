@@ -2,6 +2,18 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.75
+
+- App: «Cortar» comprueba que el robot sale de verdad. Si acepta la orden pero a los 4 minutos sigue en la base, lo dice y explica qué mirar; antes ponía «Cortando» sin saberlo.
+- App: si caduca la sesión de Cloudflare Access lo dice y pone un botón para entrar; antes se quedaba en «sin conexión» para siempre.
+- App: una lectura colgada (al pasar de wifi a datos) ya no congela la pantalla, y distingue si falla el móvil, el servidor o Home Assistant.
+- App: con el robot sin conexión, Salud y Datos ya no dan por buenos los últimos valores («sin averías», «reloj en hora»).
+- App: abre antes (los dibujos salen de la caché) y también con el servidor caído, con los últimos datos.
+- App: al volver a ella se ponen al día las gráficas y el diario, y al cambiar de robot no queda nada del anterior.
+- App: qué mirar en más averías (inclinado, volcado, atrapado, sin señal del cable, cuchillas o ruedas bloqueadas...), aviso de franjas que se pisan y lo importante arriba en Salud.
+- App: sin red, los botones de nombre, contraseña y avisos dicen qué pasa en vez de no hacer nada.
+- Avisos: uno solo por avería (con el robot levantado salían dos y gastaban el tope diario).
+
 ## 0.3.74
 
 - Bluetooth: sin conexión, la integración reintenta cada 10 s (antes cada minuto). Tras activar el Bluetooth del robot solo deja emparejar un rato; con reintentos de un minuto se perdía esa ventana y pasaba días sin conectar.

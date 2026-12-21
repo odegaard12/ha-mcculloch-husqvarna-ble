@@ -11,7 +11,7 @@
 <!-- «default»: hora y batería legibles y la app empieza debajo (con black-translucent salían en blanco sobre la página clara) -->
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Mi robot">
-<link rel="manifest" href="static/manifest.webmanifest">
+<link rel="manifest" crossorigin="use-credentials" href="static/manifest.webmanifest">
 <link rel="icon" href="static/icon-192.png?v=7">
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=7">
 <title>Mi robot</title>
@@ -922,8 +922,8 @@ async function pushRender(){
     ctl.innerHTML = '<label class="sw"><input type="checkbox" id="pswitch" checked aria-label="Avisos en este móvil"><span></span></label>';
     box.innerHTML = '<button class="chip" id="ptest">Enviar prueba</button>'; row.hidden = false;
     msg.textContent = 'Activados en este móvil.';
-    $('#ptest').onclick = async () => { const r = await api('api/push/test', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({endpoint: sub.endpoint})}); toast(r.ok ? 'Aviso de prueba enviado' : 'No se pudo enviar'); };
-    $('#pswitch').onchange = async e => { if (e.target.checked) return; await api('api/push/unsubscribe', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({endpoint: sub.endpoint})}); await sub.unsubscribe(); pushRender(); };
+    $('#ptest').onclick = async () => { const r = await postJSON('api/push/test', {endpoint: sub.endpoint}); toast(r.ok ? 'Aviso de prueba enviado' : 'No se pudo enviar'); };
+    $('#pswitch').onchange = async e => { if (e.target.checked) return; const r = await postJSON('api/push/unsubscribe', {endpoint: sub.endpoint}); if (r.ok) await sub.unsubscribe().catch(() => {}); else toast('No se pudieron quitar: ' + await errorOf(r)); pushRender(); };
   } else if (Notification.permission === 'denied') {
     // bloqueados: el botón no podría ni preguntar, así que solo se dice dónde desbloquearlos
     box.innerHTML = '';
@@ -954,7 +954,9 @@ async function checkVersion(){
   try {
     const v = (await (await fetch('api/version', {cache: 'no-store'})).json()).v;
     // no recarga a mitad de algo: editando el horario, con una ventana abierta o escribiendo una contraseña
-    if (appVer && v !== appVer && !editing && $('#dlg').hidden && $('#sheet').hidden && !lkBuf) {
+    if (!/^[0-9a-f]{12}$/.test(v)) return;
+    if (appVer && v !== appVer) {
+      if (editing || !$('#dlg').hidden || !$('#sheet').hidden || !$('#reportview').hidden || lkBuf || pinBuf || $('#toast').dataset.talk === '1') return;  // a la próxima (sin olvidar que hay versión nueva)
       const reg = await navigator.serviceWorker?.getRegistration();
       await reg?.update();
       location.reload();
@@ -977,6 +979,7 @@ function toast(m, sticky){ const t = $('#toast'); t.textContent = m; t.dataset.t
 // el porqué en claro: el robot solo da códigos (NOT_ALLOWED, UNKNOWN_ERROR) y HA textos técnicos de Bluetooth
 const humanErr = m => {
   m = m || '';
+  if (/failed to fetch|load failed|networkerror/i.test(m)) return 'este móvil se quedó sin conexión. La orden pudo no llegar: mira el estado antes de repetir.';
   let s = ''; try { const v = val('sensor','senal_bluetooth'); if (v && !isNaN(v)) s = ` (señal ${v} dBm${v <= -88 ? ', muy floja' : ''})`; } catch(e) {}
   if (/NOT_ALLOWED/.test(m)) return 'El robot no acepta cambios ahora: está parado (STOP) o con el teclado en uso. Pulsa START en el robot y vuelve a intentarlo.';
   if (/UNKNOWN_ERROR/.test(m)) return `El robot recibió la orden pero no arrancó: no dice por qué. Casi siempre es el Bluetooth cortándose a mitad${s}. Espera a que ponga «conectado» y repite.`;
@@ -986,8 +989,10 @@ const humanErr = m => {
 
 /* ---------- PIN ---------- */
 let pinBuf = '', locked = false, pinLen = 4;  // el servidor dice cuántas cifras tiene el PIN
+// una lectura que se queda colgada (cambio de wifi a datos) paraba el refresco para siempre: a los 25 s se da por perdida
+const limite = ms => AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined;
 async function api(url, opts){
-  const r = await fetch(url, opts);
+  const r = await fetch(url, opts && opts.method ? opts : {signal: limite(25e3), ...opts});
   if (r.status === 401) { showLock(); throw new Error('bloqueado'); }
   return r;
 }
@@ -1069,30 +1074,43 @@ let pollN = 0, polling = null;
 // una sola lectura a la vez: si llegan varias peticiones (cada 5 s, tras una orden, al tirar hacia abajo)
 // se espera a la que está en marcha; así una respuesta lenta y vieja nunca pisa una nueva
 function poll(){ if (!polling) polling = pollOnce().finally(() => { polling = null; }); return polling; }
+let lastOk = 0;  // última vez que llegaron datos del servidor
+// con Cloudflare Access delante, al caducar la sesión todo responde con un salto a su página de entrada: para la app era
+// «sin conexión» para siempre. Se distingue y se ofrece volver a entrar
+async function sesionCaducada(){
+  try { return (await fetch('api/version', {cache: 'no-store', redirect: 'manual', signal: limite(8000)})).type === 'opaqueredirect'; } catch(e) { return false; }
+}
 async function pollOnce(){
   if (locked) return;
   // cada minuto, también nombres y contraseñas (los pueden cambiar desde otro móvil)
   if (++pollN % 12 === 0) await loadRobots(true);
+  let motivo = '', t = lastOk;
   try {
     const r = await api('api/estado', {cache:'no-store'});
-    const j = await r.json();
-    if (!r.ok) { setLive(false, 'sin datos'); $('#alerts').innerHTML = `<div class="alert warn">${esc(j.error || 'Home Assistant no responde')}</div>`; return false; }
-    states = {}; for (const x of j) states[x.entity_id] = x;
-    render(); renderRobots();
-    document.body.classList.remove('stale');
-    try { localStorage.setItem('ultimaLectura', JSON.stringify({t: Date.now(), j})); } catch(e) {}  // para abrir sin red
-    return true;  // al tirar para actualizar: «Actualizado ✓» solo si de verdad llegaron datos
-  } catch(e) {
-    if (locked) return false;
-    // sin red al abrir: lo último que se supo (con su hora), no una pantalla vacía
-    if (!Object.keys(states).length) try {
-      const s = JSON.parse(localStorage.getItem('ultimaLectura') || 'null');
-      if (s && Array.isArray(s.j) && s.j.length) { for (const x of s.j) states[x.entity_id] = x; render(); renderRobots(); $('.actions').classList.add('na'); }  // datos viejos: sin órdenes
-      if (s) { setLive(false, 'sin conexión · datos ' + ago(s.t)); return false; }
-    } catch(e2) {}
-    setLive(false); return false;
-  }
+    const j = await r.json().catch(() => null);  // un 502 de Cloudflare viene en HTML
+    if (r.ok && Array.isArray(j)) {
+      states = {}; for (const x of j) states[x.entity_id] = x;
+      lastOk = Date.now();
+      render(); renderRobots();
+      document.body.classList.remove('stale');
+      try { localStorage.setItem('ultimaLectura', JSON.stringify({t: Date.now(), j})); } catch(e) {}  // para abrir sin red
+      return true;  // al tirar para actualizar: «Actualizado ✓» solo si de verdad llegaron datos
+    }
+    motivo = (j && j.error) || 'El servidor de la app no responde';
+  } catch(e) { if (locked) return false; }
+  // sin datos nuevos: lo último que se supo (con su hora), no una pantalla vacía
+  if (!Object.keys(states).length) try {
+    const s = JSON.parse(localStorage.getItem('ultimaLectura') || 'null');
+    if (s && Array.isArray(s.j) && s.j.length) { for (const x of s.j) states[x.entity_id] = x; render(); renderRobots(); $('.actions').classList.add('na'); lastOk = t = s.t; }  // datos viejos: sin órdenes
+  } catch(e) {}
+  const cad = !motivo && await sesionCaducada(), de = t ? ` Lo que ves es de ${ago(t).replace('ahora', 'hace un momento')}.` : '';
+  setLive(false, cad ? 'sesión caducada' : 'sin conexión');
+  if (cad) $('#alerts').innerHTML = `<div class="alert info"><span><b>La sesión ha caducado</b><br><small>Vuelve a entrar para seguir viendo el robot.${de}</small></span><button class="chip" data-relog>Entrar</button></div>`;
+  else if (motivo) $('#alerts').innerHTML = `<div class="alert warn"><span><b>${esc(motivo)}</b><br><small>Se reintenta solo.${de}</small></span></div>`;
+  else if (!t || Date.now() - t > 30e3) $('#alerts').innerHTML = `<div class="alert warn"><span><b>No llego al servidor de la app</b><br><small>Mira la conexión de este móvil; al robot no le pasa nada por esto.${de}</small></span></div>`;
+  return false;
 }
+document.addEventListener('click', e => { if (e.target.closest('[data-relog]')) location.reload(); });
 // al volver la red o al volver a la app no se espera a los 5 s del reloj
 addEventListener('online', () => poll());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
@@ -1112,6 +1130,7 @@ async function svc(domain, service, entity_id, label, extra = {}, quiet = false)
     const r = await api('api/servicio', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({domain, service, entity_id, ...extra})});
     if (r.status === 423) afterRobotsChange();  // le han puesto contraseña desde otro móvil
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+    if (domain === 'lawn_mower' || domain === 'button') ordPend = null;
     toast(label + ' ✓'); setTimeout(poll, 2500);
     return true;
   } catch(e) { if (!locked && !quiet) toast('No se pudo: ' + humanErr(e.message)); return false; }
@@ -1201,7 +1220,9 @@ function pickRobot(id){
   const app = $('.app'); app.classList.remove('swap'); void app.offsetWidth; app.classList.add('swap');
   document.body.classList.add('stale');  // hasta pintar este robot, nada del anterior a la vista
   lkBuf = ''; drawLkPins(); $('#lkmsg').textContent = '';
-  editing = false; mowed24 = mowedWeek = null;
+  editing = false; mowed24 = mowedWeek = null; diaryOff = 0; ACT7 = []; ERR7 = [];
+  for (const k in WS) delete WS[k];  // el resumen y el diario eran del robot anterior
+  renderWeekSum(); renderDiary(); $('#diary').innerHTML = '<li class="empty"><small>Cargando…</small></li>';
   // las gráficas del robot anterior no se quedan a la vista mientras llegan (o si no llegan) las del nuevo
   ['#wbars', '#ebars', '#elegend', '#tl', '#legend'].forEach(q => { $(q).innerHTML = ''; }); $('#errtot').textContent = $('#weekmowtot').textContent = '';
   ['#tl','#wbars','#spark'].forEach(s => $(s).innerHTML = ''); $('#legend').textContent = ''; $('#weekmowtot').textContent = ''; $('#sparkinfo').textContent = '';
@@ -1240,7 +1261,9 @@ function ask({title, text = '', fields, ok = 'Aceptar'}){
     $('#dlgf').onkeydown = e => { if (e.key === 'Enter') $('#dlgo').click(); };
   });
 }
-const postJSON = (url, body) => api(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+// sin red no revienta: devuelve una respuesta fallida con su mensaje (antes el botón no hacía nada ni decía por qué)
+const postJSON = (url, body) => api(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+  .catch(e => { if (locked) throw e; return {ok: false, status: 0, json: async () => ({error: 'Sin conexión: vuelve a probar'})}; });
 async function errorOf(r){ return (await r.json().catch(() => ({}))).error || 'No se pudo'; }
 async function afterRobotsChange(){
   const wasLocked = document.body.classList.contains('rlocked');
@@ -1293,7 +1316,8 @@ async function openRobot(id){
   afterRobotsChange();
 }
 async function closeRobot(id){
-  await postJSON('api/robots/cerrar', {id});
+  const res = await postJSON('api/robots/cerrar', {id});
+  if (!res.ok) return toast(await errorOf(res));
   toast('Bloqueado en este móvil');
   afterRobotsChange();
 }
@@ -1358,16 +1382,30 @@ drawLkPins();
 $('#lkother').onclick = e => pickRobot(e.currentTarget.dataset.r);
 
 /* ---------- órdenes ---------- */
+// «Cortar» aceptado no es «cortando»: el robot a veces dice que sí y se queda en la base. Se mira si sale de verdad
+let ordPend = null;  // {r, t0}
+function ordenAlert(f){
+  if (!ordPend || ordPend.r !== P) return '';
+  const m = (Date.now() - ordPend.t0) / 6e4;
+  if (!f.offline && ['mowing', 'going_out'].includes(f.activity)) { ordPend = null; toast('Ya está cortando ✓'); return ''; }
+  if (m > 30 || f.error || f.lifted || f.upsideDown) { ordPend = null; return ''; }
+  if (m < 4) return '<div class="alert info"><span><b>Orden aceptada, esperando a que salga</b><br><small>Puede tardar un par de minutos.</small></span></div>';
+  if (f.offline || !f.inBase) return '';
+  return `<div class="alert warn"><span><b>Aceptó la orden pero sigue en la base</b><br><small>${f.charging ? 'Está cargando: puede que salga al terminar. ' : ''}Si no sale, mira su pantalla: puede estar esperando el PIN, START o que le cierren la tapa.</small></span></div>`;
+}
 async function durante(accion, horas){
-  document.querySelectorAll('.chip').forEach(b => b.disabled = true);
+  const ctl = '.actions button,.chip', r0 = P;
+  document.querySelectorAll(ctl).forEach(b => b.disabled = true);
   const done = talking();
   try {
     const r = await api('api/durante', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({r: P, accion, horas})});
     if (r.status === 423) afterRobotsChange();
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
-    toast((accion === 'cortar' ? 'Cortando ' : 'Aparcado ') + (horas < 1 ? Math.round(horas * 60) + ' min' : horas + ' h') + ' ✓'); setTimeout(poll, 2500);
+    const ya = ['mowing', 'going_out'].includes(val('sensor','actividad'));
+    ordPend = accion === 'cortar' && KIND !== 'landroid' && !ya ? {r: r0, t0: Date.now()} : null;
+    toast((accion === 'cortar' ? (ordPend ? 'Orden aceptada: cortar ' : 'Cortando ') : 'Aparcado ') + (horas < 1 ? Math.round(horas * 60) + ' min' : horas + ' h') + ' ✓'); setTimeout(poll, 2500);
   } catch(e) { if (!locked) toast('No se pudo: ' + humanErr(e.message)); }
-  finally { done(); document.querySelectorAll('.chip').forEach(b => b.disabled = false); }
+  finally { done(); document.querySelectorAll(ctl).forEach(b => b.disabled = false); if (Object.keys(states).length) render(); }
 }
 let OFFLINE = false;  // sin conexión: los botones avisan en vez de esperar a que falle la orden
 document.querySelector('.actions').onclick = e => {
@@ -1445,13 +1483,15 @@ function readMcCulloch(){
   const cmin = Number(val('sensor','carga_restante'));
   flags.chargeMin = cmin > 0 ? Math.round(cmin) : null;
 
-  const al = [], rx = rxInfo();
+  const al = [], rx = rxInfo(), oa = ordenAlert(flags);
+  if (oa) al.push(oa);
   // con el receptor a la vista se sabe cuál de los dos falla: el ESP32 sin wifi o el robot fuera de alcance
   if (offline && st('lawn_mower')) al.push(`<div class="alert warn">${rx && rx.off
     ? `El receptor Bluetooth (ESP32) está sin wifi desde ${esc(fmtDate(rx.since))}: sin él no se llega al robot. Mira que esté enchufado y cerca del router.`
-    : `El robot no responde por Bluetooth${rx ? ` (el receptor está bien, wifi ${rx.dbm} dBm)` : ''}${val('sensor','ultima_conexion') ? `, último contacto ${ago(val('sensor','ultima_conexion'))}` : ''}: o está lejos del receptor, o sin batería, o <b>no acepta la conexión Bluetooth</b> (lo más habitual si lo ves en la base): despiértalo con el PIN y activa su Bluetooth en el propio robot, que solo deja conectar un rato. Se reconecta solo en cuanto responda.`}</div>`);
+    : `El robot no responde por Bluetooth${rx ? ` (el receptor está bien, wifi ${rx.dbm} dBm)` : ''}${val('sensor','ultima_conexion') ? `, último contacto ${ago(val('sensor','ultima_conexion'))}` : ''}: o está lejos del receptor, o sin batería, o <b>no acepta la conexión Bluetooth</b> (lo más habitual si lo ves en la base): despiértalo con el PIN y activa su Bluetooth en el propio robot, que solo deja conectar un rato. Se reconecta solo en cuanto responda, y mientras tanto sigue cortando con su horario.`}</div>`);
   // qué mirar según el error (2/12: «resbaló» a las 09:11 y «levantado» de 15:30 a 19:21, los dos en el jardín sin que nadie lo supiera)
-  const HINT = {slipped_mower_has_slipped: 'Suele ser césped mojado o una cuesta blanda: mira si una rueda patina.', lifted: 'Mira si se apoyó en una piedra, un bordillo o un hueco que le levanta la carcasa.', collision_sensor_problem_front: 'Mira que la carcasa delantera se mueva libre y vuelva sola a su sitio.', outside_working_area: 'Se salió del cable: mira por dónde cruzó.'};
+  const HINT = {slipped_mower_has_slipped: 'Suele ser césped mojado o una cuesta blanda: mira si una rueda patina.', lifted: 'Mira si se apoyó en una piedra, un bordillo o un hueco que le levanta la carcasa.', collision_sensor_problem_front: 'Mira que la carcasa delantera se mueva libre y vuelva sola a su sitio.', outside_working_area: 'Se salió del cable: mira por dónde cruzó.',
+    mower_tilted: 'Está muy inclinado: ponlo en llano y mira si ahí hay un hoyo, un bordillo o demasiada cuesta.', upside_down: 'Dale la vuelta con cuidado: puede tener las cuchillas al aire.', trapped: 'Está encajado: sácalo a un sitio despejado y mira con qué se enganchó.', no_loop_signal: 'No le llega la señal del cable: mira la luz de la base y si el cable está cortado.', cutting_system_blocked: 'Apágalo antes de tocar: puede tener hierba o una rama en las cuchillas.', wheel_motor_blocked_left: 'Apágalo y quita la hierba o el barro de la rueda izquierda.', wheel_motor_blocked_right: 'Apágalo y quita la hierba o el barro de la rueda derecha.', charging_station_blocked: 'Quita lo que tape la entrada de la base.', empty_battery: 'Se quedó sin batería: llévalo a la base a mano.', no_drive: 'No avanza: mira si las ruedas patinan o están embarradas.'};
   if (on('binary_sensor','averia')) al.push(`<div class="alert"><span><b>⚠ ${esc(errText(val('sensor','error')))}</b><br><small>${HINT[val('sensor','error')] ? esc(HINT[val('sensor','error')]) + ' ' : ''}Revisa el robot y confírmalo en su teclado; luego pulsa Cortar o Base.</small></span></div>`);
   // levantado CON error (p. ej. carcasa atascada = «sensor de choque»): no sigue solo, hay que confirmarlo en el robot
   if (on('binary_sensor','levantado') && !on('binary_sensor','averia')) al.push(`<div class="alert warn"><span><b>El robot está levantado</b><br><small>Déjalo en el césped: sigue solo.</small></span></div>`);
@@ -1656,6 +1696,7 @@ function nowText(f, run, nx, unknownSched){
   const ld = KIND === 'landroid';
   if (f.offline && f.away) return {v: 'Fuera de alcance', d: 'Seguramente cortando lejos del receptor' + (f.lastSeen ? ' · último dato ' + f.lastSeen : ''), main: 'start', mainLabel: 'Cortar'};
   // McCulloch con más de 30 min sin datos: el robot rechaza el Bluetooth y la app no puede despertarlo
+  if (f.offline && KIND !== 'landroid' && rxInfo()?.off) return {v: 'Receptor sin wifi', d: 'El receptor Bluetooth no responde: mira que esté enchufado' + (f.lastSeen ? ' · último dato ' + f.lastSeen : ''), main: 'start', mainLabel: 'Cortar'};
   if (f.offline && KIND !== 'landroid' && f.offMin != null && f.offMin > 30) return {v: 'Sin Bluetooth', d: 'El robot no acepta la conexión: despiértalo con el PIN y activa su Bluetooth. La app vuelve sola · último dato ' + f.lastSeen, main: 'start', mainLabel: 'Cortar'};
   if (f.offline) return {v: 'Sin conexión', d: f.lastSeen ? 'Último dato ' + f.lastSeen : next, main: 'start', mainLabel: 'Cortar'};
   // parado con el botón STOP: no acepta nada por Bluetooth (ni horario, ni órdenes, ni ajustes) hasta que alguien pulse START en él
@@ -1745,6 +1786,12 @@ function validate(t){
   if (!t.days.length) return 'Elige al menos un día';
   return '';
 }
+// dos franjas del mismo día que se pisan: el robot las guarda, pero casi siempre es un despiste (solo avisa)
+function solape(i){
+  const t = draft[i]; if (validate(t)) return '';
+  const d = DAYS.findIndex(x => t.days.includes(x) && draft.some((o, j) => j !== i && !validate(o) && o.days.includes(x) && toMin(o.start) < endMin(t.end) && toMin(t.start) < endMin(o.end)));
+  return d < 0 ? '' : `Se pisa con otra franja el ${DLONG[d]}`;
+}
 function drawEditor(){
   const dirty = JSON.stringify(draft) !== original;
   $('#dirty').hidden = !dirty; $('#discard').hidden = !dirty;
@@ -1765,7 +1812,7 @@ function drawEditor(){
         <button class="del" data-del aria-label="Quitar franja"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       </div>
       <div class="days">${DAYS.map((dd, j) => `<button class="${t.days.includes(dd) ? 'on' : ''}" data-day="${dd}" aria-label="${DLONG[j]}">${DN[j]}</button>`).join('')}</div>
-      ${errs[i] ? `<div class="err">${errs[i]}</div>` : ''}
+      ${errs[i] ? `<div class="err">${errs[i]}</div>` : solape(i) ? `<div class="muted" style="font-size:13px;margin-top:8px">${solape(i)}</div>` : ''}
       ${t.split ? '<div class="muted" style="font-size:12px;margin-top:8px">Cruza la medianoche: se ve partida en dos franjas (hasta las 24:00 y desde las 00:00 del día siguiente) que juntas hacen lo mismo.</div>' : ''}
     </div>`;
   }).join('') + (draft.length > 15 ? '<div class="err">Son más de 15 franjas (el robot admite 15): quita alguna.</div>' : '')
@@ -1781,16 +1828,19 @@ $('#tasks').addEventListener('click', e => {
 $('#add').onclick = () => { draft.push({start:'09:00', end:'18:00', days:DAYS.slice(0,5)}); editing = true; drawEditor(); };
 $('#discard').onclick = () => { editing = false; render(); };
 $('#save').onclick = async () => {
-  $('#save').disabled = true; toast('Grabando el horario en el robot…');
+  const me = P;
+  $('#save').disabled = true; toast('Grabando el horario en el robot…', true);
   try {
     const tasks = draft.map(t => ({start: t.start, end: endMin(t.end) === 1440 ? '24:00' : t.end, days: t.days}));
     const r = await api('api/programacion', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({r: P, tasks})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || r.statusText);
-    toast('Horario guardado en el robot ✓'); editing = false;
+    toast('Horario guardado en el robot ✓');
+    if (me !== P) return;  // se cambió de robot mientras grababa: su editor es otro
+    editing = false;
     await poll();
-    if (j.tasks) loadEditor(j.tasks);
-  } catch(e) { if (!locked) toast('No se pudo guardar: ' + humanErr(e.message)); drawEditor(); }
+    if (j.tasks && me === P) loadEditor(j.tasks);
+  } catch(e) { if (!locked) toast('No se pudo guardar: ' + humanErr(e.message)); else $('#toast').classList.remove('show'); drawEditor(); }
 };
 
 /* ---------- datos ---------- */
@@ -1847,7 +1897,8 @@ function renderDatos(){
   const yn = k => val('binary_sensor', k) != null ? (on('binary_sensor', k) ? 'sí' : 'no') : null;
   const row = (k, v) => v != null && v !== '' ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
   const temp = val('sensor','temperatura_interna_crudo');
-  $('#sensors').innerHTML = (val('sensor','estado') == null ? row('Estado', 'Sin conexión') : '')
+  // sin conexión HA conserva los últimos valores: se dice que son viejos
+  $('#sensors').innerHTML = (val('sensor','estado') == null ? row('Estado', 'Sin conexión') : OFFLINE ? row('Conexión', 'Sin conexión' + (val('sensor','ultima_conexion') ? ' · datos de ' + ago(val('sensor','ultima_conexion')) : '')) : '')
     + row('Estado', STATE[val('sensor','estado')] || val('sensor','estado'))
     + row('Actividad', ACTIVITY[val('sensor','actividad')] || val('sensor','actividad'))
     + row('Error', val('binary_sensor','averia') == null ? null : on('binary_sensor','averia') ? errText(val('sensor','error')) : 'Sin errores')  // igual que el Landroid
@@ -1903,7 +1954,7 @@ function healthItems(){
   const rxItem = () => { if (!rx) return;
     if (rx.off) add('bad', 'Receptor Bluetooth sin wifi', 'Desde ' + fmtDate(rx.since) + '. Sin él no se llega al robot.');
     else add(rx.dbm < -75 ? 'warn' : 'ok', 'Receptor Bluetooth conectado', 'Wifi ' + rx.dbm + ' dBm' + (rx.up != null ? ' · encendido hace ' + durMin(rx.up / 60) : '')); };
-  if (val('sensor','estado') == null) {
+  if (val('sensor','estado') == null || OFFLINE) {  // OFFLINE: los sensores guardan su último valor y salía «sin averías» y «reloj en hora» sin saberlo
     const seen = val('sensor','ultima_conexion');
     add('warn', 'Sin conexión con el robot', (seen ? 'Último contacto ' + ago(seen) + '. ' : '') + 'No hay datos nuevos hasta que responda por Bluetooth.');
     rxItem(); bleItem(add); autoItems(add); return it;
@@ -1932,7 +1983,7 @@ function healthItems(){
   if (run > 0 && seek / run > 0.05) add('warn', 'Pasa el ' + Math.round(seek / run * 100) + ' % del tiempo buscando la base', 'Revisa el cable guía y que la base esté plana y con 2 m libres delante.');
   if (num('sensor','tiempo_total_cortando') > 100 && num('sensor','uso_de_las_cuchillas') === 0) add('info', 'Cuchillas a 0 h', 'El contador está a cero: se reseteó o no se lee. Cambia las cuchillas si hace tiempo.');
   const av = st('sensor','ultimo_aviso')?.attributes?.avisos || [];
-  if (av.length) { const d = (Date.now() - new Date(av[0].fecha)) / 864e5; add(d < 14 ? 'warn' : 'ok', 'Último aviso: ' + errText(av[0].texto), 'Hace ' + Math.round(d) + ' días.'); }
+  if (av.length) { const d = (Date.now() - new Date(av[0].fecha)) / 864e5; add(d < 14 ? 'warn' : 'ok', 'Último aviso: ' + errText(av[0].texto), cap(ago(av[0].fecha)) + '.'); }
   if (!on('binary_sensor','cargando') && on('binary_sensor','en_la_base') && num('sensor','bateria') < 90) add('bad', 'En la base y sin cargar con ' + num('sensor','bateria') + ' %', 'Posible fallo de la base o de los contactos.');
   return it;
 }
@@ -1941,7 +1992,8 @@ function renderHealth(){
   const lmS = st('lawn_mower'), conectado = lmS && !['unavailable', 'unknown'].includes(lmS.state);
   const sn = $('#stopnote'); if (sn) sn.hidden = !(KIND !== 'landroid' && conectado && val('sensor','estado') === 'stopped');
   if (KIND === 'landroid') return;
-  $('#health').innerHTML = healthItems().map(x => `<div class="hl ${x.lv}"><i></i><div><b>${esc(x.t)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}${x.act === 'resume' ? '<button class="chip" data-resume style="margin-top:6px">Volver a su horario</button>' : ''}</div></div>`).join('');
+  const ord = {bad: 0, warn: 1, info: 2, ok: 3};  // lo que hay que mirar, arriba
+  $('#health').innerHTML = healthItems().sort((a, b) => ord[a.lv] - ord[b.lv]).map(x => `<div class="hl ${x.lv}"><i></i><div><b>${esc(x.t)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}${x.act === 'resume' ? '<button class="chip" data-resume style="margin-top:6px">Volver a su horario</button>' : ''}</div></div>`).join('');
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-resume]')) svc('button', 'press', `button.${P}_volver_a_la_programacion`, 'Vuelve a su horario'); });
 function buildReport(){
@@ -2095,7 +2147,8 @@ $('#toggles').addEventListener('click', e => {
   const v = Math.min(max, Math.max(min, cur + Number(b.dataset.d) * step));
   w.querySelector('output').textContent = v + ' ' + w.dataset.u;
   if (stepPend[k]) clearTimeout(stepPend[k].t);
-  stepPend[k] = {v, t: setTimeout(async () => { delete stepPend[k]; await svc('number', 'set_value', `number.${P}_${k}`, 'Ajuste guardado', {value: v}); }, 700)};
+  const ent = `number.${P}_${k}`;  // el robot de ahora, aunque se cambie a otro antes de mandarlo
+  stepPend[k] = {v, t: setTimeout(async () => { delete stepPend[k]; await svc('number', 'set_value', ent, 'Ajuste guardado', {value: v}); }, 700)};
 });
 // poner a cero un contador (cuchillas o batería nuevas): pide confirmación, no se puede deshacer
 document.addEventListener('click', async e => {
@@ -2253,7 +2306,7 @@ async function loadWeekMow(){
     WS.conn = pts.length && lenW ? (Math.min(100, knW / lenW * 100)).toLocaleString('es-ES', {maximumFractionDigits: 1}) + ' % del tiempo' : null;
     WS.mow = mowTxt(tot, knownWeek, ctrWeek); WS.drops = drops ? veces(drops) : 'ninguno'; renderWeekSum();
     $('#weekmowtot').textContent = mowTxt(tot, knownWeek, ctrWeek) +(weekMin ? ' de ' + Math.round(weekMin / 60) + ' h' : '');  // corto: no cabía en una línea
-  } catch(e) {}
+  } catch(e) { if (e.message !== 'otro robot' && !ACT7.length) $('#diary').innerHTML = '<li class="empty"><small>No se pudo leer el historial. Se reintenta solo.</small></li>'; }
 }
 // paradas por avería cada día de los últimos 7: cuenta cada vez que el robot pasa a un error (no el tiempo que dura)
 async function loadErrors(){
@@ -2299,7 +2352,9 @@ async function loadWeekSum(){
   WS.vue = vue == null ? null : vue ? veces(vue) : 'ninguna';
   renderWeekSum();
 }
+let lastHist = 0;
 async function loadHistory(){
+  lastHist = Date.now();
   loadActivity(); loadWeekMow(); loadErrors(); loadWeekSum();
   if (locked) return;
   try {
@@ -2321,9 +2376,11 @@ else if (/iphone|ipad/i.test(navigator.userAgent)) $('#installtxt').textContent 
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 // tocar un aviso con la app ya abierta: el service worker avisa de qué robot era
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
-  const r = e.data && e.data.robot; if (r && r !== P && ROBOTS.some(x => x.id === r)) pickRobot(r);
+  const r = e.data && e.data.robot; if (!r || !ROBOTS.some(x => x.id === r)) return;
+  if (r !== P) pickRobot(r);
+  show('inicio'); poll();  // el aviso habla de lo que pasa ahora
 });
-$('#logout').onclick = async () => { await fetch('api/logout', {method:'POST'}); try { localStorage.removeItem('ultimaLectura'); } catch(e) {} showLock(); };
+$('#logout').onclick = async () => { try { if (!(await fetch('api/logout', {method:'POST'})).ok) throw 0; } catch(e) { return toast('No se pudo bloquear: sin conexión'); } try { localStorage.removeItem('ultimaLectura'); } catch(e) {} showLock(); };
 
 (async () => {
   try { const v = localStorage.getItem('vista'); if (v && $('#v-' + v)) show(v); } catch(e) {}
@@ -2361,7 +2418,14 @@ async function loadRobots(keep){
 }
 addEventListener('robot3d-ready', () => { window.robot3d.load(KIND); if (Object.keys(states).length) render(); });
 setInterval(() => { if (!document.hidden) poll(); }, 5000);
-setInterval(loadHistory, 10 * 60 * 1000);
+setInterval(() => { if (!document.hidden) loadHistory(); }, 10 * 60 * 1000);
+// al volver a la app tras un rato, las gráficas y el diario también se ponen al día
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !locked && Date.now() - lastHist > 5 * 60e3) loadHistory(); });
+// Escape cierra lo que esté abierto encima
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('#dlg').hidden) $('#dlgc').click(); else if (!$('#sheet').hidden) $('#sheet').hidden = true; else if (!$('#reportview').hidden) $('#reportview').hidden = true;
+});
 // tirar hacia abajo desde arriba del todo: actualiza datos, robots, historial y versión de la app
 (() => {
   let y0 = null, pulled = 0, busy = false;

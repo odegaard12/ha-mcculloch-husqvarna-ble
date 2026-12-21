@@ -188,8 +188,7 @@ def setup_push(app: web.Application, here: Path, ha: str, token: str, robots: li
         res = await asyncio.gather(*(loop.run_in_executor(None, _send, s, data) for s in targets))
         dead = [s for s, r in zip(targets, res) if r == "muerta"]
         if dead:
-            for s in dead:
-                subs.remove(s)
+            subs[:] = [s for s in subs if s not in dead]  # la lista pudo cambiar mientras se enviaba
             _save(subs_file, subs)
             await replicate()
         # solo cuentan los entregados: si falló la red, el aviso no gasta el enfriamiento y se reintenta
@@ -327,10 +326,11 @@ def setup_push(app: web.Application, here: Path, ha: str, token: str, robots: li
                 vivo = g("lm") not in (None, "unavailable", "unknown")
                 on = lambda k: vivo and g(k) == "on"  # noqa: E731
                 rule = {
-                    "averia": (on("averia"), 60, f"⚠️ {name}: {err_text('mcculloch', g('error'))}. Revísalo y confírmalo en su teclado."),
+                    # un solo aviso por cosa: levantado CON error ya va en la avería (salían dos y gastaban el tope diario)
+                    "averia": (on("averia") and not on("volcado"), 60, f"⚠️ {name}: {err_text('mcculloch', g('error'))}. Revísalo y confírmalo en su teclado."),
                     "volcado": (on("volcado"), 30, f"⚠️ {name} está volcado. Dale la vuelta y confirma en el robot."),
-                    "levantado": (on("levantado"), 120, f"{name} lleva un rato levantado. Déjalo en el césped para que siga."),
-                    "parado": (vivo and g("actividad") == "stopped_in_garden", 600, f"{name} se ha parado en el jardín y espera que alguien lo atienda."),
+                    "levantado": (on("levantado") and not on("averia") and not on("volcado"), 120, f"{name} lleva un rato levantado. Déjalo en el césped para que siga."),
+                    "parado": (vivo and g("actividad") == "stopped_in_garden" and not on("averia") and not on("volcado"), 600, f"{name} se ha parado en el jardín y espera que alguien lo atienda."),
                     # perdió la señal cortando (fuera del alcance del receptor): si en 40 min no vuelve a hablar, se avisa
                     "lejos_cortando": (not vivo and seen is not None and g("actividad") in ("mowing", "going_out", "going_home"), 2400 - lejos,
                                        f"📡 {name} lleva 40 min sin dar señal desde que salió a cortar (último contacto {cuando}). Puede estar lejos del receptor; si no vuelve a la base, mira el jardín."),

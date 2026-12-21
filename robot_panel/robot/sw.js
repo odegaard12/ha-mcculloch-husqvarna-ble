@@ -1,7 +1,7 @@
 // Service worker de «Mi robot»: guarda la carcasa de la app para que abra al instante y
 // sin red; los datos (api/) van siempre a la red y nunca se sirven de caché.
 // Rutas relativas al ámbito del worker: funciona en la raíz (Pi) y bajo el ingress de HA.
-const CACHE = 'mi-robot-v84';
+const CACHE = 'mi-robot-v85';
 // las vistas del robot (animaciones) también: sin red, un robot que no se ha mirado antes no se quedaba sin dibujo
 const vistas = (dir, vFrames, vBase) => [
   ...Array.from({length: 24}, (_, k) => `static/${dir}/turn_${String(k).padStart(2, '0')}.webp?v=${vFrames}`),
@@ -47,11 +47,16 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   const rel = url.pathname.startsWith(SCOPE) ? url.pathname.slice(SCOPE.length) : url.pathname;
   if (e.request.method !== 'GET' || url.origin !== location.origin || rel.startsWith('api/')) return;
-  // Red primero (para recibir siempre la última versión) y caché si no hay red.
-  e.respondWith(
-    fetch(e.request).then(r => {
-      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
-      return r;
-    }).catch(() => caches.match(e.request).then(r => r || caches.match(SCOPE)))
-  );
+  const red = () => fetch(e.request).then(r => {
+    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
+    return r;
+  });
+  // Dibujos con versión (?v=): no cambian nunca con la misma versión, así que de la caché (abre mucho antes).
+  if (url.searchParams.has('v')) { e.respondWith(caches.match(e.request).then(r => r || red())); return; }
+  // Lo demás, red primero (para recibir siempre la última versión) y caché si no hay red.
+  if (e.request.mode !== 'navigate') { e.respondWith(red().catch(() => caches.match(e.request).then(r => r || Response.error()))); return; }
+  // La página: si el servidor está caído (5xx) o tarda más de 6 s, la copia guardada, que enseña los últimos datos.
+  const copia = () => caches.match(e.request, {ignoreSearch: true}).then(r => r || caches.match(SCOPE));
+  const pagina = red().then(async r => r.status >= 500 ? (await copia()) || r : r, async () => (await copia()) || Response.error());
+  e.respondWith(Promise.race([pagina, new Promise(ok => setTimeout(ok, 6000)).then(copia).then(r => r || pagina)]));
 });
