@@ -194,11 +194,11 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .r3d .campo{opacity:1}
 .r3d:not(.slip) .campo .tira{display:block}
 .slip .campo .barro{display:block}
-.golden .campo{filter:sepia(.28) saturate(1.15) brightness(.86) hue-rotate(-8deg)}
+.golden .campo,.golden .bush{filter:sepia(.28) saturate(1.15) brightness(.86) hue-rotate(-8deg)}
 .golden .bot,.golden .dockw{filter:sepia(.14) brightness(.94)}
-.night .campo{filter:brightness(.34) saturate(.7) hue-rotate(12deg)}
-.s-offline .campo{filter:grayscale(.9) brightness(.62)}
-.night.s-offline .campo{filter:grayscale(.85) brightness(.45)}
+.night .campo,.night .bush{filter:brightness(.34) saturate(.7) hue-rotate(12deg)}
+.s-offline .campo,.s-offline .bush{filter:grayscale(.9) brightness(.62)}
+.night.s-offline .campo,.night.s-offline .bush{filter:grayscale(.85) brightness(.45)}
 .dockw{z-index:1}.bot{z-index:2}
 .bush{position:absolute;left:20%;bottom:11%;width:64%;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
 .bush img{filter:brightness(1.12) saturate(.8);display:block;width:100%;height:auto}

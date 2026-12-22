@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.77
+
+- App y tarjeta: con el robot atascado, la mata de hierba sigue la luz de la escena (de noche salía iluminada como de día).
+- App: los avisos de «no acepta la conexión Bluetooth», «parado con STOP» y «aplicando» del Landroid ya no salen partidos en trozos.
+- Capturas del README con luz de día.
+
 ## 0.3.76
 
 - Robot 3D del McCulloch rehecho a partir de fotos del S800: guardabarros, aro, tapa, llantas, morro con sus contactos y base de carga. Vale para S400, S600 y S800.

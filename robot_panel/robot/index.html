@@ -575,12 +575,12 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 .stage.r3d:not(.slip) .campo .tira{display:block}   /* fuera de la siega, el carril va cortado (base, vuelta a la base, parado...) */
 .stage.r3d .campo{opacity:1;transition:opacity .6s,filter .8s}
 /* de noche y sin conexión el jardín se apaga con la escena (mismo render, otra luz) */
-.stage.night .campo,.stage.night .brisa{filter:brightness(.46) saturate(.7) hue-rotate(14deg)}
-.stage.golden .campo,.stage.golden .brisa{filter:sepia(.28) saturate(1.15) brightness(.86) hue-rotate(-8deg)}   /* primera y última hora: luz cálida */
+.stage.night .campo,.stage.night .brisa,.stage.night .bush{filter:brightness(.46) saturate(.7) hue-rotate(14deg)}
+.stage.golden .campo,.stage.golden .brisa,.stage.golden .bush{filter:sepia(.28) saturate(1.15) brightness(.86) hue-rotate(-8deg)}   /* primera y última hora: luz cálida */
 .stage.night .bot,.stage.night .dockw{filter:brightness(.78) saturate(.9)}
 .stage.golden .bot,.stage.golden .dockw{filter:sepia(.14) brightness(.94)}
-.stage.offline .campo,.stage.offline .brisa{filter:grayscale(.9) brightness(.62)}
-.stage.night.offline .campo,.stage.night.offline .brisa{filter:grayscale(.85) brightness(.45)}
+.stage.offline .campo,.stage.offline .brisa,.stage.offline .bush{filter:grayscale(.9) brightness(.62)}
+.stage.night.offline .campo,.stage.night.offline .brisa,.stage.night.offline .bush{filter:grayscale(.85) brightness(.45)}
 .stage.offline .bot{filter:grayscale(1) brightness(.85) contrast(.9)}
 .stage.night.offline .bot{filter:grayscale(1) brightness(.5)}
 .stage.r3d .ground{opacity:0}   /* con el jardín 3D el suelo viejo sobra en todos los estados */
@@ -747,7 +747,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
 
   <!-- HORARIO -->
   <section class="view" id="v-horario">
-    <div class="alert warn" id="stopnote" hidden style="margin-bottom:12px"><b>El robot está parado (STOP).</b> Mientras esté así no acepta cambios desde la app, ni el horario ni los ajustes. Pulsa START en el robot (te pedirá su PIN) y vuelve a intentarlo.</div>
+    <div class="alert warn" id="stopnote" hidden style="margin-bottom:12px"><span><b>El robot está parado (STOP)</b><br><small>Mientras esté así no acepta cambios desde la app, ni el horario ni los ajustes. Pulsa START en el robot (te pedirá su PIN) y vuelve a intentarlo.</small></span></div>
     <div class="cols">
       <div class="card">
         <h2>Programado <span class="muted" id="weekhours"></span></h2>
@@ -1545,9 +1545,9 @@ function readMcCulloch(){
   const al = [], rx = rxInfo(), oa = ordenAlert(flags);
   if (oa) al.push(oa);
   // con el receptor a la vista se sabe cuál de los dos falla: el ESP32 sin wifi o el robot fuera de alcance
-  if (offline && st('lawn_mower')) al.push(`<div class="alert warn">${rx && rx.off
-    ? `El receptor Bluetooth (ESP32) está sin wifi desde ${esc(fmtDate(rx.since))}: sin él no se llega al robot. Mira que esté enchufado y cerca del router.`
-    : `El robot no responde por Bluetooth${rx ? ` (el receptor está bien, wifi ${rx.dbm} dBm)` : ''}${val('sensor','ultima_conexion') ? `, último contacto ${ago(val('sensor','ultima_conexion'))}` : ''}: o está lejos del receptor, o sin batería, o <b>no acepta la conexión Bluetooth</b> (lo más habitual si lo ves en la base): despiértalo con el PIN y activa su Bluetooth en el propio robot, que solo deja conectar un rato. Se reconecta solo en cuanto responda, y mientras tanto sigue cortando con su horario.`}</div>`);
+  if (offline && st('lawn_mower')) al.push(`<div class="alert warn"><span>${rx && rx.off
+    ? `<b>El receptor Bluetooth (ESP32) está sin wifi</b><br><small>Desde ${esc(fmtDate(rx.since))}. Sin él no se llega al robot: mira que esté enchufado y cerca del router.</small>`
+    : `<b>El robot no acepta la conexión Bluetooth</b><br><small>${val('sensor','ultima_conexion') ? `Último contacto ${ago(val('sensor','ultima_conexion'))}. ` : ''}${rx ? `El receptor está bien (wifi ${rx.dbm} dBm). ` : ''}Si lo ves en la base, despiértalo con el PIN y activa su Bluetooth en el propio robot, que solo deja conectar un rato. Si no, está lejos del receptor o sin batería. Se reconecta solo y mientras tanto sigue con su horario.</small>`}</span></div>`);
   // qué mirar según el error (2/12: «resbaló» a las 09:11 y «levantado» de 15:30 a 19:21, los dos en el jardín sin que nadie lo supiera)
   const HINT = {slipped_mower_has_slipped: 'Suele ser césped mojado o una cuesta blanda: mira si una rueda patina.', lifted: 'Mira si se apoyó en una piedra, un bordillo o un hueco que le levanta la carcasa.', collision_sensor_problem_front: 'Mira que la carcasa delantera se mueva libre y vuelva sola a su sitio.', outside_working_area: 'Se salió del cable: mira por dónde cruzó.',
     mower_tilted: 'Está muy inclinado: ponlo en llano y mira si ahí hay un hoyo, un bordillo o demasiada cuesta.', upside_down: 'Dale la vuelta con cuidado: puede tener las cuchillas al aire.', trapped: 'Está encajado: sácalo a un sitio despejado y mira con qué se enganchó.', no_loop_signal: 'No le llega la señal del cable: mira la luz de la base y si el cable está cortado.', cutting_system_blocked: 'Apágalo antes de tocar: puede tener hierba o una rama en las cuchillas.', wheel_motor_blocked_left: 'Apágalo y quita la hierba o el barro de la rueda izquierda.', wheel_motor_blocked_right: 'Apágalo y quita la hierba o el barro de la rueda derecha.', charging_station_blocked: 'Quita lo que tape la entrada de la base.', empty_battery: 'Se quedó sin batería: llévalo a la base a mano.', no_drive: 'No avanza: mira si las ruedas patinan o están embarradas.'};
@@ -1620,7 +1620,7 @@ function renderLdSched(){
   const busy = !!(ldPend && ldPend.r === P), blocked = busy || OFFLINE || list == null;
   $('#ldpend').hidden = !busy;
   if (busy) { const m = Math.floor((Date.now() - ldPend.t0) / 6e4);
-    $('#ldpend').innerHTML = `⏳ <b>Aplicando:</b> ${esc(ldPend.label)}. La nube de Worx tarda unos minutos${m ? ` (van ${m} min)` : ''}; hasta entonces no se puede hacer otro cambio.`; }
+    $('#ldpend').innerHTML = `<span>⏳ <b>Aplicando:</b> ${esc(ldPend.label)}. La nube de Worx tarda unos minutos${m ? ` (van ${m} min)` : ''}; hasta entonces no se puede hacer otro cambio.</span>`; }
   $('#ldcount').textContent = list ? list.length + ' de 14' : '';
   $('#ldadd').disabled = blocked || (list || []).length >= 14;
   const dis = blocked ? ' disabled' : '';
