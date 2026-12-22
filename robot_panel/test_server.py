@@ -45,6 +45,13 @@ async def main():
             h = (await c.get(path)).headers
             assert "frame-ancestors 'self'" in h.get("Content-Security-Policy", ""), path
             assert h.get("X-Content-Type-Options") == "nosniff", path
+            assert "unsafe-inline" not in h["Content-Security-Policy"].split("style-src")[0], path
+            assert h.get("X-Robots-Tag") == "noindex, nofollow", path
+        # la página de verdad: cada script lleva su huella y no queda ninguno en atributos (no arrancaría)
+        import re
+        real = (Path(__file__).parent / "robot" / "index.html").read_text(encoding="utf-8")
+        assert server.csp(real).count("'sha256-") == real.count("<script>") == 2
+        assert not re.search(r"<[^>]*\son(click|error|load|input|change|submit)=", real)
         r = await c.get("/api/historial?d=999")
         assert r.status == 401  # sin sesión ni con parámetros raros
         # versión: sin sesión (la app la mira para recargarse); avisos: con sesión, y la copia entre Pis firmada

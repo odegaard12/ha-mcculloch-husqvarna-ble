@@ -6,12 +6,12 @@ Piezas (todas con la cámara lateral del robot, salvo el césped que es una bald
   hierba_delante.png  mata de hierba alta, parte que tapa el morro y la rueda por delante
   barro_charco.png    charco de barro con roderas, para el suelo bajo las ruedas
   grumos.png          tira con 6 grumos de barro distintos (la web los lanza al patinar)
-  campo_corto.png     el jardín entero ya cortado, visto con la cámara del robot pero más abierta (cubre la escena)
-  campo_alto.png      el mismo jardín con la hierba alta (detrás del carril del robot y el suelo)
-  campo_delante.png   la hierba alta de delante del carril: tapa la parte baja de las ruedas
+  siega_*.png         el jardín visto con la cámara del robot, con el carril cortado paso a paso
+  reposo.png          el mismo jardín todo segado (en la base, parado...)
+  brisa_*_N.png       la hierba de delante meciéndose (alta al cortar, segada en reposo): tapa el pie de las ruedas
 
 Uso:
-  blender -b -P tools/blender/entorno.py -- <carpeta_salida> [cesped|hierba|barro|campo|siega|barro_campo|all]
+  blender -b -P tools/blender/entorno.py -- <carpeta_salida> [cesped|hierba|barro|siega|barro_campo|all] [siega: solo estas imágenes, con comas]
 Luego: python tools/blender/entorno_web.py <carpeta_salida> robot_panel/robot/escenas
 """
 import math
@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Vector, noise
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -41,11 +42,12 @@ def lerp(a, b, t):
 def link_mesh(name, verts, faces, cols, rough=0.5, extra=None):
     """Una malla con color por vértice y un material que lo lee."""
     me = bpy.data.meshes.new(name)
-    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.from_pydata(verts if isinstance(verts, np.ndarray) else [tuple(v) for v in verts], [], faces)
     me.update()
     ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-    for i, c in enumerate(cols):
-        ca.data[i].color = (*c, 1)
+    rgba = np.ones((len(verts), 4), "f")
+    rgba[:, :3] = cols
+    ca.data.foreach_set("color", rgba.ravel())
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     m = bpy.data.materials.new(name)
@@ -67,28 +69,34 @@ class Ribbons:
     """Briznas de hierba: cintas curvadas, más anchas en la base, con degradado base-punta."""
 
     def __init__(self):
-        self.v, self.f, self.c = [], [], []
+        self.b = {}      # nº de tramos -> datos de cada brizna (se montan todas de golpe: una a una eran minutos)
 
     def blade(self, base, height, width, lean, curl, c0, c1, seg=5):
         # lean: dirección horizontal hacia la que se dobla; curl: cuánto se dobla (0 recta)
-        n0 = len(self.v)
-        side = Vector((-lean.y, lean.x, 0)).normalized() if lean.length > 1e-6 else Vector((1, 0, 0))
-        for i in range(seg + 1):
-            t = i / seg
-            w = width * (1.0 - t ** 1.4)
-            drop = curl * t * t
-            p = base + Vector((0, 0, 1)) * (height * t * (1 - 0.35 * drop)) + lean * (height * drop * 0.9)
-            col = lerp(c0, c1, t)
-            self.v.append(p - side * w / 2)
-            self.v.append(p + side * w / 2)
-            self.c += [col, col]
-        for i in range(seg):
-            a = n0 + 2 * i
-            self.f.append((a, a + 1, a + 3))
-            self.f.append((a, a + 3, a + 2))
+        self.b.setdefault(seg, []).append((*base, height, width, lean[0], lean[1], curl, *c0, *c1))
 
     def build(self, name, rough=0.5):
-        return link_mesh(name, self.v, self.f, self.c, rough, {"Subsurface Weight": 0.3, "Specular IOR Level": 0.25})
+        V, F, C, n0 = [np.empty((0, 3))], [np.empty((0, 3), int)], [np.empty((0, 3))], 0
+        for seg, filas in self.b.items():
+            d = np.array(filas, float)[:, None, :]                       # (brizna, 1, dato)
+            t = np.linspace(0, 1, seg + 1)[None, :]
+            h, w, lx, ly, curl = (d[:, :, i] for i in range(3, 8))
+            ln = np.hypot(lx, ly)
+            ok = ln > 1e-6
+            q = np.where(ok, ln, 1)
+            side = np.stack([np.where(ok, -ly / q, 1), np.where(ok, lx / q, 0), np.zeros_like(lx)], -1)
+            drop = curl * t * t
+            p = d[:, :, 0:3] + np.stack([lx * h * drop * .9, ly * h * drop * .9, h * t * (1 - .35 * drop)], -1)
+            half = side * (w * (1 - t ** 1.4) / 2)[..., None]
+            col = d[:, :, 8:11] + (d[:, :, 11:14] - d[:, :, 8:11]) * t[..., None]
+            n = len(filas)
+            V.append(np.stack([p - half, p + half], 2).reshape(-1, 3))
+            C.append(np.repeat(col, 2, 1).reshape(-1, 3))
+            a = (n0 + np.arange(n)[:, None] * 2 * (seg + 1) + 2 * np.arange(seg)[None, :]).reshape(-1, 1)
+            F.append(np.concatenate([a + [0, 1, 3], a + [0, 3, 2]]))
+            n0 += n * 2 * (seg + 1)
+        return link_mesh(name, np.concatenate(V), np.concatenate(F), np.concatenate(C), rough,
+                         {"Subsurface Weight": 0.3, "Specular IOR Level": 0.25})
 
 
 def area(scn, name, loc, energy, size, color=(1, 1, 1), target=(0, 0, 0.1)):
@@ -352,102 +360,144 @@ def grumos():
     shot(scn, "grumos.png")
 
 
-# ---------------------------------------------------------------- campo (alto / cortado)
-LANE_FRONT = -0.20   # borde del carril más cercano a la cámara: lo de delante va en su propia capa
+def mancha(x, y, f, k):
+    """Ruido suave 0..1: matas más altas, zonas más claras... (el césped de verdad no es una alfombra)."""
+    return 0.5 + 0.5 * max(-1.0, min(1.0, 1.6 * noise.noise(Vector((x * f, y * f, k)))))
 
 
-def campo():
-    import bpy_extras
-    scn = fresh()
-    cam = side_camera(scn)
-    cam.data.lens = 46          # la vuelta del robot (lens 70) ocupa el 68 % del ancho de la escena
-    alto, delante, corto = Ribbons(), Ribbons(), Ribbons()
-    cpos = Vector(cam.location)
-    n = 0
-    while n < 300000:
-        y = -0.95 + 3.6 * rnd.random() ** 1.6
-        hw = 0.75 + 0.45 * (y + 0.95)   # algo más ancho que el encuadre: sin bordes a la vista
-        x = 0.15 + rnd.uniform(-hw, hw)
-        d = (Vector((x, y, 0)) - cpos).length
-        if rnd.random() > (1.1 / d) ** 2:     # menos briznas a lo lejos: allí se ven diminutas
-            continue
-        n += 1
-        base = Vector((x, y, 0))
-        lean = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), 0))
-        lean = lean.normalized() if lean.length > 1e-6 else Vector((1, 0, 0))
-        j = rnd.uniform(-0.15, 0.15)
-        straw = rnd.random() < 0.06
-        c0 = (0.02, 0.06, 0.015)
-        c1 = (0.30, 0.30, 0.10) if straw else (0.17 * (1 + j), 0.36 * (1 + j), 0.06)
-        (delante if y < LANE_FRONT else alto).blade(base, rnd.uniform(0.07, 0.14), rnd.uniform(0.004, 0.007),
-                                                     lean, rnd.uniform(0.3, 1.1), c0, c1, 4)
-        if rnd.random() < 0.8:                 # el mismo sitio cortado: tallo corto con la punta clara del corte
-            corto.blade(base, rnd.uniform(0.015, 0.03), rnd.uniform(0.004, 0.007), lean, rnd.uniform(0.0, 0.3),
-                        (0.03, 0.08, 0.02), (0.30 * (1 + j), 0.45 * (1 + j), 0.12), 2)
-        if rnd.random() < 0.05:                # recortes tirados encima
-            corto.blade(base + Vector((0, 0, 0.012)), 0.025, 0.004, lean, 3.0, (0.22, 0.36, 0.08), (0.32, 0.42, 0.12), 2)
-    obs = {"alto": alto.build("alto", 0.5), "delante": delante.build("delante", 0.5), "corto": corto.build("corto", 0.55)}
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(0.15, 0.85, -0.001))
-    soil = bpy.context.object
-    soil.scale = (4.0, 3.7, 1)
-    sm = bpy.data.materials.new("tierra")
-    sm.use_nodes = True
-    sm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.03, 0.045, 0.015, 1)
-    sm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.95
-    soil.data.materials.append(sm)
-    world(scn)
-    area(scn, "principal", (1.0, -1.2, 1.4), 45, 1.2, (1.0, 0.97, 0.9))
-    area(scn, "relleno", (-1.4, -0.6, 0.7), 14, 1.5, (0.85, 0.9, 1.0))
-    area(scn, "contra", (-0.6, 1.4, 1.0), 40, 1.0)
-    area(scn, "cenital", (0, 0, 2.0), 30, 3.0)
-    render_setup(scn, 1500, 1000, 24)
-    # filas de la imagen (0 arriba, 1 abajo) donde caen el carril del robot y el centro: la web las usa para la máscara
-    for yy in (-0.45, 0.0, 0.35):
-        v = bpy_extras.object_utils.world_to_camera_view(scn, cam, Vector((0.15, yy, 0)))
-        print("FILA y=%.2f -> %.3f" % (yy, 1 - v.y))
-    for nm, vis, soil_vis in (("corto", ("corto",), True), ("alto", ("alto",), True), ("delante", ("delante",), False)):
-        for k, ob in obs.items():
-            ob.hide_render = k not in vis      # oculto del todo: si no, la hierba alta invisible sigue dando sombra
-        soil.visible_camera = soil_vis
-        shot(scn, f"campo_{nm}.png")
-
-
-def pradera(cam, n_max=300000, skip=None):
+def pradera(cam, n_max=340000, skip=None):
     """Briznas de hierba alta repartidas por lo que ve la cámara (menos a lo lejos). skip(x, y) -> True las quita."""
     cpos = Vector(cam.location)
     n = 0
     while n < n_max:
-        y = -0.95 + 3.6 * rnd.random() ** 1.6
-        hw = 0.75 + 0.45 * (y + 0.95)
+        y = -1.35 + 4.0 * rnd.random() ** 1.5
+        hw = 0.62 + 0.45 * (y + 1.35)
         x = 0.15 + rnd.uniform(-hw, hw)
-        if rnd.random() > (1.1 / (Vector((x, y, 0)) - cpos).length) ** 2:
+        if rnd.random() > min(1.0, (1.1 / (Vector((x, y, 0)) - cpos).length) ** 2):
             continue
         n += 1
         if skip and skip(x, y):
             continue
-        lean = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), 0))
+        lean = Vector((rnd.gauss(0.35, 1), rnd.gauss(0, 1), 0))
         lean = lean.normalized() if lean.length > 1e-6 else Vector((1, 0, 0))
-        j = rnd.uniform(-0.15, 0.15)
-        c1 = (0.27, 0.27, 0.09) if rnd.random() < 0.05 else (0.15 * (1 + j), 0.33 * (1 + j), 0.055)
-        yield (x, y, Vector((x, y, 0)), lean, j, (0.02, 0.06, 0.015), c1,
-               rnd.uniform(0.08, 0.15), rnd.uniform(0.004, 0.007), rnd.uniform(0.3, 1.1))
+        j = rnd.uniform(-0.18, 0.18)
+        seco, mata = mancha(x, y, 1.7, 3.0), mancha(x, y, 5.0, 9.0)
+        c1 = lerp((0.085, 0.27, 0.030), (0.24, 0.40, 0.055), seco)
+        if rnd.random() < 0.035:
+            c1 = (0.42, 0.36, 0.14)
+        c1 = tuple(c * (1 + j) for c in c1)
+        yield (x, y, Vector((x, y, 0)), lean, j, (0.018, 0.060, 0.012), c1,
+               rnd.uniform(0.070, 0.125) * (0.72 + 0.62 * mata), rnd.uniform(0.004, 0.0075), rnd.uniform(0.3, 1.1))
+
+
+def hoja_de_hierba(ob):
+    """La luz atraviesa las briznas: a contraluz las puntas se encienden."""
+    nt = ob.data.materials[0].node_tree
+    p, out = nt.nodes["Principled BSDF"], nt.nodes["Material Output"]
+    p.inputs["Subsurface Weight"].default_value = 0.0
+    tr, mx = nt.nodes.new("ShaderNodeBsdfTranslucent"), nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(nt.nodes["Attribute"].outputs["Color"], tr.inputs["Color"])
+    mx.inputs[0].default_value = 0.38
+    nt.links.new(p.outputs[0], mx.inputs[1])
+    nt.links.new(tr.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs[0])
+    return ob
 
 
 def suelo_y_luz(scn):
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0.15, 0.85, -0.001))
     soil = bpy.context.object
-    soil.scale = (4.0, 3.7, 1)
+    soil.scale = (5.0, 5.0, 1)
     sm = bpy.data.materials.new("tierra")
     sm.use_nodes = True
-    sm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.03, 0.045, 0.015, 1)
+    sm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.045, 0.105, 0.018, 1)   # verde: a lo lejos hay menos briznas y asoma
     sm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.95
     soil.data.materials.append(sm)
-    world(scn)
-    area(scn, "principal", (1.0, -1.2, 1.4), 40, 1.2, (1.0, 0.97, 0.9))
-    area(scn, "relleno", (-1.4, -0.6, 0.7), 14, 1.5, (0.85, 0.9, 1.0))
-    area(scn, "contra", (-0.6, 1.4, 1.0), 40, 1.0)
-    area(scn, "cenital", (0, 0, 2.0), 30, 3.0)
+    # sol de media tarde desde el mismo lado que la luz principal del robot (sus sombras caen igual) y cielo azulado
+    w = bpy.data.worlds.new("mundo")
+    scn.world = w
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.50, 0.66, 0.90, 1)
+    w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.85
+    scn.view_settings.exposure = 0.35
+    d = bpy.data.lights.new("sol", "SUN")
+    d.energy, d.angle, d.color = 5.6, math.radians(5), (1.0, 0.90, 0.72)
+    o = bpy.data.objects.new("sol", d)
+    scn.collection.objects.link(o)
+    o.rotation_euler = (-Vector((1.0, -0.9, 1.0))).to_track_quat("-Z", "Y").to_euler()
     return soil
+
+
+def margaritas(n, donde):
+    """Florecillas sueltas: disco blanco de pétalos y botón amarillo, mirando al sol."""
+    v, f, c = [], [], []
+    while n:
+        x, y, z = donde()
+        n -= 1
+        r = rnd.uniform(0.009, 0.013)
+        up = Vector((rnd.gauss(0.25, .15), rnd.gauss(-0.45, .15), 1)).normalized()
+        a1 = up.cross(Vector((1, 0, 0))).normalized()
+        a2 = up.cross(a1)
+        o = Vector((x, y, z))
+        for k in range(9):
+            t = math.tau * k / 9
+            i = len(v)
+            d, q = a1 * math.cos(t) + a2 * math.sin(t), a1 * -math.sin(t) + a2 * math.cos(t)
+            v += [o + d * r * .3, o + d * r * .8 + q * r * .26, o + d * r * 1.1, o + d * r * .8 - q * r * .26]
+            c += [(0.80, 0.80, 0.74)] * 4
+            f.append((i, i + 1, i + 2, i + 3))
+        i = len(v)
+        for k in range(8):
+            t = math.tau * k / 8
+            v.append(o + up * r * .14 + (a1 * math.cos(t) + a2 * math.sin(t)) * r * .38)
+            c.append((0.80, 0.42, 0.02))
+        f.append(tuple(range(i, i + 8)))
+        i = len(v)                                  # tallo
+        s = Vector((0.0012, 0, 0))
+        v += [Vector((x, y, 0)) - s, Vector((x, y, 0)) + s, o + s, o - s]
+        c += [(0.05, 0.14, 0.03)] * 4
+        f.append((i, i + 1, i + 2, i + 3))
+    return link_mesh("margaritas", v, f, c, 0.6)
+
+
+def seto():
+    """Seto y arbustos del fondo: hojas sueltas sobre bultos, más oscuras por abajo y por dentro."""
+    v, f, c = [], [], []
+    bultos, rellenos = [], []
+    for k in range(34):
+        x = -2.9 + 6.1 * k / 33 + rnd.uniform(-.06, .06)
+        bultos.append((Vector((x, 3.05 + rnd.uniform(-.1, .1), 0.14)), rnd.uniform(.17, .25), rnd.uniform(.24, .33), rnd.random()))
+    for k in range(6):                               # arbustos sueltos más altos y de otro verde
+        bultos.append((Vector((-2.3 + k * 0.95 + rnd.uniform(-.2, .2), 3.3, 0.22)), rnd.uniform(.26, .36), rnd.uniform(.36, .48), 1.4 + rnd.random() * .5))
+    for o, r, h, tono in bultos:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, location=o)   # relleno oscuro: que no se vea a través
+        rel = bpy.context.object
+        rel.scale = (r * .88, r * .88, h * .88)
+        rm = bpy.data.materials.get("seto_dentro") or bpy.data.materials.new("seto_dentro")
+        rm.use_nodes = True
+        rm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.012, 0.035, 0.008, 1)
+        rm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.0
+        rel.data.materials.append(rm)
+        rellenos.append(rel)
+        for _ in range(5200):
+            d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
+            if d.y > 0.5:
+                continue
+            q = rnd.uniform(0.86, 1.05) * (1 + 0.22 * noise.noise(d * 3 + o * 5))
+            p = o + Vector((d.x * r * q, d.y * r * q, d.z * h * q))
+            if p.z < 0:
+                continue
+            n = (d + Vector((rnd.gauss(0, .5), rnd.gauss(0, .5), rnd.gauss(0, .5)))).normalized()
+            a1 = n.orthogonal().normalized()
+            a2 = n.cross(a1)
+            s = rnd.uniform(0.009, 0.016)
+            luz = (0.45 + 0.55 * max(0.0, d.z)) * rnd.uniform(.75, 1.2)
+            col = tuple(z * luz for z in (lerp((0.05, 0.15, 0.03), (0.10, 0.22, 0.04), tono) if tono <= 1 else lerp((0.16, 0.24, 0.06), (0.20, 0.26, 0.09), tono - 1.4)))
+            i = len(v)
+            v += [p - a1 * s, p + a2 * s * .5, p + a1 * s, p - a2 * s * .5]
+            c += [col] * 4
+            f.append((i, i + 1, i + 2, i + 3))
+    return [hoja_de_hierba(link_mesh("seto", v, f, c, 0.55)), *rellenos]
 
 
 # ---------------------------------------------------------------- barro en el jardín (patina)
@@ -512,67 +562,114 @@ P1 = [54 - 32 * i / 11 for i in range(12)]   # ida: cortado [a, 78]
 P2 = [46 + 32 * i / 11 for i in range(12)]   # vuelta: cortado [22, b]
 
 
-def siega():
-    import bpy_extras
+BRISA = 8                            # fotogramas del vaivén de la hierba de delante (bucle cerrado)
+
+
+def siega(solo=None):
+    """solo: nombres de imagen a sacar (para probar una sin esperar a todas)."""
     scn = fresh()
     cam = side_camera(scn)
     cam.data.lens = 46
-    x_of = lambda pct: 0.15 + (pct - 50) / 100 * STAGE_W
     bins = list(range(14, 86, 2))
-    fondo, delante = Ribbons(), Ribbons()
+    fondo, delante, fondo_c, delante_c = Ribbons(), Ribbons(), Ribbons(), Ribbons()
     alto = {b: Ribbons() for b in bins}
     corto = {b: Ribbons() for b in bins}
+
+    def corta(R, x, y, base, lean, j, w):
+        # recién cortado: franjas de pasadas anteriores (la hierba peinada a un lado u otro refleja distinto)
+        fr = 1.0 if math.sin((y + 0.05) * math.pi / 0.40) > 0 else 0.72
+        R.blade(base, rnd.uniform(0.020, 0.036), w * (1.05 + 0.9 * max(0.0, y)), Vector((1 if fr == 1 else -1, 0, 0)) * 0.7 + lean * 0.5, rnd.uniform(0.2, 0.7),
+                (0.028, 0.085, 0.016), tuple(q * fr * (1 + j) for q in (0.17, 0.36, 0.055)), 2)
+        if rnd.random() < 0.035:             # recortes caídos encima
+            R.blade(base + Vector((0, 0, 0.02)), 0.03, 0.004, lean, 3.0, (0.16, 0.30, 0.06), (0.26, 0.40, 0.09), 2)
+
     for x, y, base, lean, j, c0, c1, h, w, curl in pradera(cam):
         pct = 50 + (x - 0.15) / STAGE_W * 100
         b = next((b for b in bins if b <= pct < b + 2), None)
-        if LANE[0] <= y <= LANE[1] and b is not None:
-            alto[b].blade(base, h, w, lean, curl, c0, c1, 4)
-            corto[b].blade(base, rnd.uniform(0.018, 0.03), w * 1.1, lean, rnd.uniform(0, 0.25),
-                           (0.03, 0.08, 0.02), (0.20 * (1 + j), 0.36 * (1 + j), 0.07), 2)
-            if rnd.random() < 0.06:          # recortes caídos encima de lo segado
-                corto[b].blade(base + Vector((0, 0, 0.02)), 0.03, 0.004, lean, 3.0, (0.16, 0.30, 0.06), (0.24, 0.38, 0.09), 2)
+        if LANE[0] <= y <= LANE[1]:
+            if b is not None:
+                alto[b].blade(base, h, w, lean, curl, c0, c1, 4)
+                corta(corto[b], x, y, base, lean, j, w)
+            else:
+                fondo.blade(base, h, w, lean, curl, c0, c1, 4)
+            corta(fondo_c, x, y, base, lean, j, w)
         elif y < LANE[0]:
-            delante.blade(base, h, w, lean, curl, c0, c1, 4)
+            delante.blade(base, h * (0.60 if y > -0.62 else 0.85), w,   # junto al robot, más baja: que se vean las ruedas
+                          lean, curl, c0, c1, 4)
+            if y < -0.80 and mancha(x, y, 3.2, 21.0) > 0.42:   # en primer plano queda un borde sin segar que se mece
+                delante_c.blade(base, h * 0.85, w, lean, curl, c0, c1, 4)
+            else:
+                corta(delante_c, x, y, base, lean, j, w)
         else:
             fondo.blade(base, h, w, lean, curl, c0, c1, 4)
-    ob_fondo, ob_del = fondo.build("fondo", 0.6), delante.build("delante", 0.6)
-    ob_alto = {b: r.build("alto%d" % b, 0.6) for b, r in alto.items()}
-    ob_corto = {b: r.build("corto%d" % b, 0.6) for b, r in corto.items()}
+            corta(fondo_c, x, y, base, lean, j, w)
+    mk = lambda n, R: hoja_de_hierba(R.build(n, 0.5))
+    ob_fondo, ob_del, ob_fondo_c, ob_del_c = mk("fondo", fondo), mk("delante", delante), mk("fondo_c", fondo_c), mk("delante_c", delante_c)
+    ob_alto = {b: mk("alto%d" % b, r) for b, r in alto.items()}
+    ob_corto = {b: mk("corto%d" % b, r) for b, r in corto.items()}
+    fl_fondo = margaritas(70, lambda: (0.15 + rnd.uniform(-1.6, 1.6), rnd.uniform(0.45, 2.3), rnd.uniform(0.105, 0.15)))
+    fl_del = margaritas(16, lambda: (0.15 + rnd.uniform(-.62, .62), rnd.uniform(-0.90, -0.62), rnd.uniform(0.10, 0.135)))
+    ob_seto = seto()
     soil = suelo_y_luz(scn)
-    render_setup(scn, 1050, 700, 16)
-    for yy in LANE:
-        v = bpy_extras.object_utils.world_to_camera_view(scn, cam, Vector((0.15, yy, 0)))
-        print("FILA y=%.2f -> %.3f" % (yy, 1 - v.y))
+    render_setup(scn, 1200, 800, 14)
+    print("MONTADO", flush=True)
+    todo = [ob_fondo, ob_del, ob_fondo_c, ob_del_c, fl_fondo, fl_del, *ob_seto, soil, *ob_alto.values(), *ob_corto.values()]
 
-    def state(a, b, front=False):
-        ob_del.hide_render = not front
-        soil.hide_render = ob_fondo.hide_render = front
-        for k in bins:
-            cut = a <= k + 1 <= b
-            ob_alto[k].hide_render = front or cut
-            ob_corto[k].hide_render = front or not cut
-    state(0, 0, front=True)
-    shot(scn, "siega_delante.png")
+    def ver(*obs):
+        for o in todo:
+            o.hide_render = o not in obs
+
+    def saca(nombre):
+        if solo is None or nombre in solo:
+            shot(scn, nombre + ".png")
+
+    def carril(a, b):
+        ver(ob_fondo, fl_fondo, *ob_seto, soil, *(ob_corto[k] if a <= k + 1 <= b else ob_alto[k] for k in bins))
+
+    def franja(y0, y1):
+        """Pinta solo las filas y0..y1 (0 arriba): el resto no cambia de un fotograma a otro y entorno_web lo recorta."""
+        r = scn.render
+        r.use_border, r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = True, 0, 1, 1 - y1, 1 - y0
+
+    carril(200, 200)
+    saca("siega_alto")                       # todo alto (atascado, y fondo de la siega)
+    franja(0.39, 0.86)
     for i, a in enumerate(P1):
-        state(a, 78)
-        shot(scn, "siega_ida_%02d.png" % i)
+        carril(a, 78)
+        saca("siega_ida_%02d" % i)
     for i, b in enumerate(P2):
-        state(22, b)
-        shot(scn, "siega_vuelta_%02d.png" % i)
-    state(200, 200)
-    shot(scn, "siega_alto.png")      # todo alto (atascado)
+        carril(22, b)
+        saca("siega_vuelta_%02d" % i)
+    scn.render.use_border = False
+    ver(ob_fondo_c, *ob_seto, soil)
+    saca("reposo")                           # todo segado (base, vuelta, parado)
+    # brisa: una ola que cruza la hierba; cada brizna se dobla más cuanto más arriba (altura al cuadrado)
+    franja(0.50, 1.0)
+    for nombre, ob, extra in (("brisa_alto", ob_del, (fl_del,)), ("brisa_corto", ob_del_c, ())):
+        ver(ob, *extra)
+        quieto = {}
+        for o in (ob, *extra):
+            q = np.empty(len(o.data.vertices) * 3, "f")
+            o.data.vertices.foreach_get("co", q)
+            quieto[o] = q.reshape(-1, 3)
+        for k in range(4):                   # media ola: la web va y vuelve por ella
+            for o, q in quieto.items():
+                m = q.copy()
+                fase = math.tau * (k / BRISA - q[:, 0] * 0.75 - q[:, 1] * 0.5)
+                m[:, 0] += (q[:, 2] / 0.13) ** 2 * (0.010 * np.sin(fase) + 0.004 * np.sin(2 * fase + q[:, 1] * 40))
+                o.data.vertices.foreach_set("co", m.ravel())
+                o.data.update()
+            saca("%s_%d" % (nombre, k))
 
 
 if MODE == "siega":
-    siega()
+    siega(argv[2].split(",") if len(argv) > 2 else None)
 if MODE == "barro_campo":
     barro_campo()
 if MODE == "grumos":
     grumos()
 if MODE == "recortes":
     recortes()
-if MODE in ("campo", "all"):
-    campo()
 if MODE in ("cesped", "all"):
     cesped()
 if MODE in ("hierba", "all"):

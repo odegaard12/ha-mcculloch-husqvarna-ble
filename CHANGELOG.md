@@ -2,6 +2,27 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.76
+
+- Robot 3D del McCulloch rehecho a partir de fotos del S800: guardabarros, aro, tapa, llantas, morro con sus contactos y base de carga. Vale para S400, S600 y S800.
+- Jardín nuevo: hierba brizna a brizna que se mueve con la brisa, césped segado y sin segar, seto y luz natural; en la app, cielo de día, de atardecer y de noche.
+- Animaciones: las ruedas giran lo que el robot avanza de verdad en pantalla, y entra y sale de la base encajando en ella.
+- Averías: atascado, levantado, volcado y fuera del cable se dibujan también por el código de la avería, no solo por el sensor.
+- Tarjeta: el cielo sigue al sol de Home Assistant (día, atardecer y noche) y, si falla la carga del robot 3D, lo reintenta.
+- Quitado el giro con el dedo.
+- «Pasar el cable» se puede cambiar (20 a 40 cm) desde Home Assistant y desde la app.
+- Botón para poner a cero las horas de cuchillas del McCulloch.
+- Caja negra: cada vez que el robot se para por una avería se guarda cómo estaba (batería, inclinación, señal del cable, minutos desde que salió). Sensor «Último incidente» y apartado en Datos; si una avería se repite, Salud lo avisa.
+- Privacidad: apartado nuevo en Ajustes que dice qué se guarda y dónde, y botón para borrar los datos de este móvil (avisos, sesión y copia guardada). El informe en PDF ya no lleva el nº de serie entero.
+- Seguridad: la app solo ejecuta sus propios scripts (por huella), no sale en buscadores y al bloquear no deja datos a la vista ni guardados.
+- App: con «Aparcar» o «Cortar N horas» dice hasta cuándo dura esa orden; antes seguía hablando del horario.
+- App: sin servidor, lo guardado ya no sale como «en directo»; y parado con STOP, las órdenes explican qué hacer en vez de fallar.
+- App: los ajustes no vuelven atrás mientras el robot contesta, y las franjas del Landroid se bloquean desde que se manda un cambio.
+- App: las averías del Landroid se ven también en su icono mirando el otro robot; un corte de conexión ya no cuenta como otra parada.
+- App en el móvil: botones más grandes, PIN completo en pantallas bajas y en horizontal, ficha legible en móviles estrechos, todos los datos en castellano y mejor uso con lector de pantalla y teclado.
+- Corregido dentro de Home Assistant: al actualizarse, la app borraba también la caché del navegador de HA.
+- Corregido: «Pasar el cable» y «Marcha atrás al salir» salían en milímetros con el letrero de centímetros (300 en vez de 30).
+
 ## 0.3.75
 
 - App: «Cortar» comprueba que el robot sale de verdad. Si acepta la orden pero a los 4 minutos sigue en la base, lo dice y explica qué mirar; antes ponía «Cortando» sin saberlo.

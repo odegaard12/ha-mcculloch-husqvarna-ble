@@ -18,13 +18,14 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .automower_ble.mower import Mower
-from .automower_ble.protocol import ResponseResult, TaskInformation
+from .automower_ble.protocol import MowerActivity, ResponseResult, TaskInformation
 from .const import (
     DOMAIN,
     FAST_COMMANDS,
     FAST_INTERVAL,
     HUNT_INTERVAL,
     LOGGER,
+    MAX_INCIDENTS,
     MAX_MESSAGES,
     PARAM_PROBES,
     SLOW_SECONDS,
@@ -65,6 +66,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.op_lock = asyncio.Lock()
         # Último contacto con el robot: se guarda en disco para que «lleva X días sin conexión» sobreviva a reinicios.
         self.last_seen: datetime | None = None
+        self._out_since: datetime | None = None  # cuándo salió de la base (si se le vio salir)
 
     async def async_load(self) -> None:
         """Carga el resultado del ultimo sondeo para crear entidades aunque falle la conexion."""
@@ -254,6 +256,34 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.async_set_updated_data(self.data)
         return written
 
+    def force_slow(self) -> None:
+        """La próxima lectura incluye también estadísticas, ajustes y horario."""
+        self._last_slow = None
+
+    def _note_incident(self, old: dict[str, Any], data: dict[str, Any]) -> None:
+        """Caja negra: al aparecer una avería nueva guarda lo que medía el robot en ese momento. Con varias se ve si
+        siempre es en cuesta (inclinación), lejos del cable (señales) o al poco de salir. Valores tal cual los da él."""
+        now = dt_util.utcnow()
+        base = (MowerActivity.CHARGING, MowerActivity.PARKED)
+        if data.get("GetActivity") in base:
+            self._out_since = None
+        elif old.get("GetActivity") in base:
+            self._out_since = now
+        code = data.get("GetError")
+        if not code or code == old.get("GetError"):
+            return
+        placa, cable = data.get("GetComboardSensorData") or {}, data.get("GetSignalQuality") or {}
+        nuevo = {
+            "fecha": now.isoformat(), "codigo": code, "bateria": data.get("GetBatteryLevel"),
+            "minutos_fuera": round((now - self._out_since).total_seconds() / 60) if self._out_since else None,
+            "inclinacion": placa.get("pitch", data.get("GetOrientationPitch")),
+            "balanceo": placa.get("roll", data.get("GetOrientationRoll")),
+            "levantado": placa.get("lift"), "choque": placa.get("collision"), "volcado": placa.get("upsideDown"),
+            "cable": cable or None,
+        }
+        data["incidents"] = [nuevo, *(old.get("incidents") or [])][:MAX_INCIDENTS]
+        self._store.async_delay_save(self._stored, 5)  # con esto no se espera a los 5 min
+
     async def _async_update_data(self) -> dict[str, Any]:
         async with self.op_lock:
             try:
@@ -300,4 +330,5 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed(f"Error BLE: {err or type(err).__name__}") from err
         self.last_seen = dt_util.utcnow()
         self._store.async_delay_save(self._stored, 300)  # a disco como mucho cada 5 min
+        self._note_incident(self.data or {}, data)
         return data

@@ -19,26 +19,32 @@ for n, im in ims.items():
     c = c.resize((700, round(c.height * 700 / c.width)), Image.LANCZOS)
     c.save(DST / f"{n}.webp", "WEBP", quality=84, method=4)
     print(n, c.size, (DST / f"{n}.webp").stat().st_size // 1024, "KB")
-# jardín entero (alto / cortado / hierba de delante): mismo tamaño las tres para que encajen al superponerlas
-for n in ("campo_corto", "campo_alto", "campo_delante"):
-    f = SRC / f"{n}.png"
-    if f.exists():
-        im = Image.open(f).convert("RGBA").resize((1050, 700), Image.LANCZOS)
-        im.save(DST / f"{n}.webp", "WEBP", quality=80, method=4)
-        print(n, (DST / f"{n}.webp").stat().st_size // 1024, "KB")
-# siega: fondo entero y capa de delante, y de cada fotograma solo la tira del carril (filas 40-85 %, lo único que cambia)
-if (SRC / "siega_alto.png").exists():
-    W, H = 1050, 700
-    for n in ("siega_alto", "siega_delante"):
-        Image.open(SRC / f"{n}.png").convert("RGBA").resize((W, H), Image.LANCZOS).save(DST / f"{n}.webp", "WEBP", quality=80, method=4)
-    (DST / "siega").mkdir(exist_ok=True)
-    for f in sorted(SRC.glob("siega_ida_*.png")) + sorted(SRC.glob("siega_vuelta_*.png")):
-        im = Image.open(f).convert("RGBA").resize((W, H), Image.LANCZOS).crop((0, int(H * .40), W, int(H * .85)))
-        im.save(DST / "siega" / (f.stem.replace("siega_", "") + ".webp"), "WEBP", quality=78, method=4)
-    print("siega", sum(p.stat().st_size for p in (DST / "siega").glob("*.webp")) // 1024, "KB")
-if (SRC / "barro_fondo.png").exists():   # charco de barro en el jardín (patina)
-    Image.open(SRC / "barro_fondo.png").convert("RGBA").resize((1050, 700), Image.LANCZOS).save(DST / "barro_fondo.webp", "WEBP", quality=80, method=4)
-    print("barro_fondo", (DST / "barro_fondo.webp").stat().st_size // 1024, "KB")
+W, H = 1200, 800
+CORTE = int(H * .40), int(H * .85)      # filas del carril: lo único que cambia entre fotogramas de la siega
+FRENTE = int(H * .55)                   # la hierba de delante empieza por debajo de esta fila
+
+
+def webp(im, dst, q=78):
+    dst.parent.mkdir(exist_ok=True)
+    im.save(dst, "WEBP", quality=q, method=4)
+    return dst.stat().st_size // 1024
+
+
+def abre(f):
+    return Image.open(f).convert("RGBA").resize((W, H), Image.LANCZOS)
+
+
+for n in ("siega_alto", "reposo", "barro_fondo"):
+    if (SRC / f"{n}.png").exists():
+        print(n, webp(abre(SRC / f"{n}.png"), DST / f"{n}.webp"), "KB")
+print("siega", sum(webp(abre(f).crop((0, CORTE[0], W, CORTE[1])), DST / "siega" / (f.stem.replace("siega_", "") + ".webp"), 74)
+                   for f in sorted(SRC.glob("siega_ida_*.png")) + sorted(SRC.glob("siega_vuelta_*.png"))), "KB")
+for f in sorted(SRC.glob("brisa_*.png")):
+    im = abre(f)
+    assert im.getchannel("A").crop((0, 0, W, FRENTE)).getextrema()[1] < 40, f"{f.name}: hay hierba por encima del recorte"
+    print(f.stem, webp(im.crop((0, FRENTE, W, H)), DST / "brisa" / (f.stem.replace("brisa_", "") + ".webp"), 72), "KB")
+    if f.stem.endswith("_0"):           # quieta y a tamaño completo: la usa la tarjeta de HA
+        webp(im, DST / ("siega_delante.webp" if "alto" in f.stem else "reposo_delante.webp"))
 if (SRC / "grumos.png").exists():   # 8 grumos de barro en tira (celdas iguales): la web elige uno por grumo
     Image.open(SRC / "grumos.png").convert("RGBA").resize((512, 64), Image.LANCZOS).save(DST / "grumos.webp", "WEBP", quality=85, method=4)
 if (SRC / "recortes.png").exists():   # 8 recortes de hierba en tira: los que saltan de la cuchilla al cortar

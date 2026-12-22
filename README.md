@@ -8,7 +8,7 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 
 - **McCulloch ROB, Husqvarna Automower, Gardena SILENO y Flymo Easilife** por **Bluetooth**, sin nube y sin cuenta, con su propia integración (`mcculloch_rob`): unas 50 entidades, horario editable, cortar o aparcar X horas.
 - **Worx Landroid**, con la integración [Landroid Cloud](https://github.com/MTrab/landroid_cloud), en la **misma tarjeta y la misma app**: estado, horario, averías, lluvia, sus órdenes y sus avisos.
-- **Modelos 3D propios** de los dos robots (hechos en Blender), animados según lo que hacen y que **se giran con el dedo**.
+- **Modelos 3D propios** hechos en Blender —McCulloch serie S (S400/S600/S800) y Worx Landroid—, animados según lo que hacen.
 - **Averías en español**: los 161 códigos del protocolo, en HA, en la tarjeta, en la app y en los avisos.
 - **App instalable** (PWA) con avisos push, **nombre y contraseña por robot** y actualización automática.
 
@@ -47,7 +47,7 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 
 | | |
 |---|---|
-| **Versión** | 0.3.75 (integración, tarjeta y app) |
+| **Versión** | 0.3.76 (integración, tarjeta y app) |
 | **Probado en** | McCulloch ROB S800 y Worx Landroid L |
 | **Bluetooth** | se reconecta solo; sin conexión reintenta cada 10 s y, si el robot rechaza el emparejamiento, borra el viejo en el receptor y empareja de nuevo |
 | **Punto débil conocido** | el robot solo deja emparejar un rato tras activar su Bluetooth; si lo olvida hay que despertarlo con el PIN y activárselo (la app lo avisa como «Sin Bluetooth») |
@@ -64,7 +64,7 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 | Integración | `mcculloch_rob` (este repo) | la oficial de la comunidad, [Landroid Cloud](https://github.com/MTrab/landroid_cloud) |
 | Tarjeta de Lovelace | ✅ | ✅ (como segundo robot o solo) |
 | App para el móvil | ✅ | ✅ |
-| Modelo 3D que se gira con el dedo | ✅ amarillo y negro | ✅ naranja con su base |
+| Modelo 3D animado | ✅ serie S, con su base | ✅ naranja con su base |
 | Horario | ver y **editar** | ver (se edita en la app de Worx) |
 | Órdenes | cortar, pausa, a la base, 1 h / 3 h, aparcar hasta el próximo turno, volver al horario | cortar, pausa, a la base, **cortar solo los bordes** |
 | Averías en español | ✅ los 161 códigos | ✅ |
@@ -80,6 +80,8 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 | Editar el horario desde HA | ❌ | ✅ `mcculloch_rob.set_schedule` |
 | Cortar o aparcar durante X horas | ❌ | ✅ |
 | Estadísticas, ajustes (ECO, heladas, radar, garaje...) | ❌ | ✅ |
+| Cambiar cuánto pasa el cable (20–40 cm) y poner a cero las cuchillas | ❌ | ✅ |
+| Caja negra: cómo estaba el robot en cada avería | ❌ | ✅ |
 | Averías traducidas | ❌ | ✅ |
 | Tarjeta y app | ❌ | ✅ |
 | Arreglos de la librería: espera de 1 s antes de abrir el canal (con 5 s el S800 no contesta) y respuestas de un solo campo | — | ✅ |
@@ -120,7 +122,6 @@ image: /local/robot.webp     # opcional: foto propia del primer robot
 ```
 
 - Con dos robots sale arriba una barra con el estado y la batería de cada uno para cambiar de uno a otro.
-- El robot **se gira con el dedo**: arrástralo a los lados y, a los 3 segundos, vuelve solo a lo que estaba haciendo.
 - **Dice qué le pasa y qué hacer**, igual que la app: «Con error» con el error concreto, «Levantado» o «Volcado», «Sin conexión» con el último dato, y dos diagnósticos que el robot no da como error: el Landroid **«Error al cargar»** (en la base sin cargar) y **«Parado por atasco»** (parado fuera de la base sin ningún error), y el McCulloch **«Parado en el jardín»**.
 - Textos en español e inglés (con Home Assistant en gallego, catalán o euskera salen en español).
 - Cada robot enseña solo sus botones: el McCulloch "1 h", "3 h", "aparcar hasta el próximo turno" y "volver al horario"; el Landroid "cortar solo los bordes".
@@ -212,9 +213,11 @@ El sensor **Error** sale traducido en HA y lleva el atributo `descripcion` con e
 
 ## Modelos 3D
 
-`tools/blender/rob_model.py` (McCulloch) y `tools/blender/landroid_model.py` (Landroid) crean los robots por código en Blender, sin logotipos, y los renderizan desde 24 ángulos con su base de carga. `tools/blender/to_web.py` los recorta y los pasa a WebP.
+`tools/blender/rob_model.py` (McCulloch) y `tools/blender/landroid_model.py` (Landroid) crean los robots por código en Blender (el nombre solo sale con la opción `marca`) y los renderizan desde 24 ángulos con su base de carga. `tools/blender/to_web.py` los recorta y los pasa a WebP.
 
 ```bash
+blender -b -P tools/blender/rob_model.py -- salida ensayo            # tres vistas rápidas para retocar la forma
+blender -b -P tools/blender/rob_model.py -- salida all marca serie_r # R600/R800/R1000 (sin serie_r: S400/S600/S800)
 blender -b -P tools/blender/landroid_model.py -- salida all
 python tools/blender/to_web.py salida custom_components/mcculloch_rob/www/rob3d_landroid
 ```
@@ -234,6 +237,15 @@ python tools/blender/to_web.py salida custom_components/mcculloch_rob/www/rob3d_
 
 Proyecto independiente, sin relación con Husqvarna Group, McCulloch, Gardena, Flymo ni Worx/Positec. Las marcas son de sus dueños. Úsalo bajo tu responsabilidad: un cortacésped es una máquina con cuchillas.
 
+## Privacidad
+
+- Sin publicidad, estadísticas ni servicios de terceros en la app: todo se carga desde tu propio servidor.
+- **Cookies:** solo las técnicas (sesión y robots desbloqueados, 30 días, `HttpOnly` y `SameSite=Strict`), por eso no hay aviso de cookies.
+- **En el móvil:** la última lectura del robot, la pestaña que mirabas y los dibujos. Se borra en Ajustes → Privacidad → «Borrar los datos de este móvil», que también quita los avisos y la sesión.
+- **En tu servidor:** los nombres de los robots, sus contraseñas (solo su huella PBKDF2) y las direcciones de los avisos. El token de Home Assistant nunca llega al navegador.
+- **Fuera de casa:** los avisos van cifrados por el servicio del móvil (Apple, Google, Mozilla o Microsoft). El Landroid funciona por la nube de Worx. El McCulloch va por Bluetooth, sin nube.
+- Si das acceso a personas que no son de tu casa, la responsabilidad de informarlas es tuya.
+
 ## Licencia
 
 GPL-3.0, la misma que AutoMower-BLE.
@@ -245,7 +257,7 @@ GPL-3.0, la misma que AutoMower-BLE.
 **Robot mowers in Home Assistant: McCulloch ROB / Husqvarna Automower / Gardena SILENO / Flymo Easilife over local Bluetooth, plus Worx Landroid.**
 
 - Bluetooth integration (`mcculloch_rob`), no cloud: 98 protocol commands, schedule editing, mow/park for N hours, ~50 entities. An extended alternative to the core *Husqvarna Automower BLE* integration.
-- Lovelace card (`custom:mcculloch-rob-card`) for one or two mowers. The second one can be a Worx Landroid from the Landroid Cloud integration. It has custom Blender 3D models you can spin with your finger.
+- Lovelace card (`custom:mcculloch-rob-card`) for one or two mowers. The second one can be a Worx Landroid from the Landroid Cloud integration. It has custom Blender 3D models (McCulloch S series and Landroid).
 - Installable web app (HA add-on, Docker or plain Python):
   - push notifications (tapping one opens the mower it is about);
   - a name and a password per mower;

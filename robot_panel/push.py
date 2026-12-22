@@ -219,6 +219,8 @@ def setup_push(app: web.Application, here: Path, ha: str, token: str, robots: li
         if not _valid_sub(sub):
             return web.json_response({"error": "suscripción no válida"}, status=400)
         sub = {"endpoint": sub["endpoint"], "keys": {k: sub["keys"][k] for k in ("p256dh", "auth")}, "robots": visible(req)}
+        if sub in subs:  # la app lo repite cada vez que se abre: sin cambios no se graba ni se copia a la otra Pi
+            return web.json_response({"ok": True, "robots": sub["robots"]})
         subs[:] = [s for s in subs if s["endpoint"] != sub["endpoint"]] + [sub]
         del subs[:-20]  # como mucho 20 móviles
         _save(subs_file, subs)

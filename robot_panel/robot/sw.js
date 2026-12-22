@@ -1,25 +1,28 @@
 // Service worker de «Mi robot»: guarda la carcasa de la app para que abra al instante y
 // sin red; los datos (api/) van siempre a la red y nunca se sirven de caché.
 // Rutas relativas al ámbito del worker: funciona en la raíz (Pi) y bajo el ingress de HA.
-const CACHE = 'mi-robot-v85';
+const CACHE = 'mi-robot-v88';
 // las vistas del robot (animaciones) también: sin red, un robot que no se ha mirado antes no se quedaba sin dibujo
-const vistas = (dir, vFrames, vBase) => [
+const vistas = (dir, vFrames, vBase, pasos) => [
   ...Array.from({length: 24}, (_, k) => `static/${dir}/turn_${String(k).padStart(2, '0')}.webp?v=${vFrames}`),
-  ...['00', '12'].flatMap(t => [1, 2, 3, 4, 5].map(r => `static/${dir}/turn_${t}_r${r}.webp?v=${vFrames}`)),   // ruedas girando
-  `static/${dir}/base_side.webp?v=${vBase}`, `static/${dir}/icono.webp?v=1`, `static/${dir}/meta.json?v=${vBase}`];
+  ...['00', '12'].flatMap(t => Array.from({length: pasos - 1}, (_, i) => i + 1).map(r => `static/${dir}/turn_${t}_r${r}.webp?v=${vFrames}`)),   // ruedas girando
+  `static/${dir}/base_side.webp?v=${vBase}`, `static/${dir}/icono.webp?v=2`, `static/${dir}/meta.json?v=${vBase}`];
 const SHELL = ['./', 'static/manifest.webmanifest', 'static/icon-192.png?v=7', 'static/icon-512.png?v=7',
-               'static/robot_generico.webp?v=1', 'static/robot.webp?v=6', 'static/errores_es.json?v=1', 'static/escenas/hierba_atras.webp?v=1', 'static/escenas/hierba_delante.webp?v=1', 'static/escenas/cesped.webp?v=1', 'static/escenas/siega_alto.webp?v=1', 'static/escenas/siega_delante.webp?v=1', 'static/escenas/barro_fondo.webp?v=1', 'static/escenas/grumos.webp?v=1', 'static/escenas/recortes.webp?v=1', ...['ida', 'vuelta'].flatMap(k => Array.from({length: 12}, (_, i) => `static/escenas/siega/${k}_${String(i).padStart(2, '0')}.webp?v=1`)),
-               ...vistas('rob3d', 2, 3), ...vistas('rob3d_landroid', 3, 1)];
+               'static/robot_generico.webp?v=1', 'static/robot.webp?v=6', 'static/errores_es.json?v=1', 'static/escenas/hierba_atras.webp?v=1', 'static/escenas/hierba_delante.webp?v=1', 'static/escenas/cesped.webp?v=1', 'static/escenas/siega_alto.webp?v=2', 'static/escenas/reposo.webp?v=1', 'static/escenas/barro_fondo.webp?v=2', 'static/escenas/grumos.webp?v=1', 'static/escenas/recortes.webp?v=1', ...['ida', 'vuelta'].flatMap(k => Array.from({length: 12}, (_, i) => `static/escenas/siega/${k}_${String(i).padStart(2, '0')}.webp?v=2`)),
+               ...['alto', 'corto'].flatMap(k => Array.from({length: 4}, (_, i) => `static/escenas/brisa/${k}_${i}.webp?v=1`)),
+               ...vistas('rob3d', 3, 4, 12), ...vistas('rob3d_landroid', 3, 1, 6)];
 const SCOPE = new URL(self.registration.scope).pathname;
 
 self.addEventListener('install', e => {
+  // dentro de HA las cachés del navegador se comparten con las suyas: solo se tocan las «mi-robot-»
   // de uno en uno: si falta alguno (p. ej. la foto, que no va en el repo) el resto se guarda igual
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {}))))
+  // la página es obligatoria: si no se pudo guardar, se queda la versión anterior entera
+  e.waitUntil(caches.open(CACHE).then(c => c.add('./').then(() => Promise.all(SHELL.slice(1).map(u => c.add(u).catch(() => {})))))
     .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('mi-robot-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

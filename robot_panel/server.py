@@ -20,6 +20,7 @@ Como complemento de HA (ingress) no hace falta nada: el supervisor da la URL y e
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import hmac
 import json
@@ -101,9 +102,18 @@ def load_env() -> None:
 
 # El panel no carga nada de fuera: todo «solo de este sitio». frame-ancestors 'self' deja que HA lo
 # muestre en su barra lateral (el ingress es el mismo origen) pero no que otra web lo meta en un iframe.
+def csp(html: str = "") -> str:
+    """Solo se ejecutan los scripts que trae la propia página, por su huella: uno colado en un texto no arranca."""
+    hashes = "".join(f" 'sha256-{base64.b64encode(hashlib.sha256(s.encode()).digest()).decode()}'"
+                     for s in re.findall(r"<script>(.*?)</script>", html, re.S))
+    return (f"default-src 'self'; script-src 'self'{hashes}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+            "connect-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'")
+
+
 SECURITY_HEADERS = {
-    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-                               "img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
+    "X-Robots-Tag": "noindex, nofollow",  # es la app de una casa: fuera de los buscadores
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
@@ -455,7 +465,8 @@ def make_app() -> web.Application:
             html = (HERE / "robot" / "index.html").read_text(encoding="utf-8").replace("__APP_VERSION__", version)
         except OSError:  # (devuelto, no lanzado: así también lleva las cabeceras de seguridad)
             return web.Response(status=404, text="No encontrado")
-        return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-cache"})
+        return web.Response(text=html, content_type="text/html",
+                            headers={"Cache-Control": "no-cache", "Content-Security-Policy": csp(html)})
 
     async def estado(req):
         if not token:
@@ -485,7 +496,8 @@ def make_app() -> web.Application:
         return web.json_response({"ok": True, "ha": ha_ok}, status=200 if ha_ok else 503)
 
     def unreachable(e: Exception):
-        return web.json_response({"error": f"No llego a Home Assistant: {type(e).__name__}"}, status=502)
+        LOG.warning("No llego a Home Assistant: %s", type(e).__name__)
+        return web.json_response({"error": "No llego a Home Assistant"}, status=502)
 
     async def body_of(req) -> dict:
         try:
@@ -538,7 +550,8 @@ def make_app() -> web.Application:
                 j = await ha_json(r)
                 return False, (j.get("message") if isinstance(j, dict) else None) or f"HA respondió {r.status}"
         except (ClientError, TimeoutError) as e:
-            return False, f"No llego a Home Assistant: {type(e).__name__}"
+            LOG.warning("No llego a Home Assistant: %s", type(e).__name__)
+            return False, "No llego a Home Assistant"
 
     def robot_of_body(body: dict) -> str | None:
         """Robot de la orden: el que pide la app (campo r) o, en apps viejas que no lo mandan, el primero."""
@@ -712,6 +725,7 @@ def make_app() -> web.Application:
         else:  # nada de datos del robot en cachés (de Cloudflare, del navegador ni de un proxy)
             resp.headers.setdefault("Cache-Control", "no-store")
         resp.headers.update(SECURITY_HEADERS)
+        resp.headers.setdefault("Content-Security-Policy", csp())
         return resp
 
     app = web.Application(middlewares=[no_cache, auth])

@@ -88,7 +88,7 @@ class FakeMower:
         self.sent.append((name, kwargs))
         if name == "GetMessage":
             return ResponseResult.OK, {"time": NEXT_START - 86400 * kwargs["messageId"], "code": 13, "severity": 2}
-        if name.startswith("Set"):
+        if name.startswith(("Set", "Reset")):
             if "enabled" in kwargs:
                 ANSWERS[name.replace("Set", "Get", 1)] = int(kwargs["enabled"])
             return ResponseResult.OK, None
@@ -251,3 +251,49 @@ async def test_mow_for_and_park_for(hass: HomeAssistant, fake) -> None:
     assert ("SetOverridePark", {"duration": 43200}) in sent
     with pytest.raises(vol.Invalid):
         await hass.services.async_call(DOMAIN, "mow_for", {"hours": 30}, blocking=True)
+
+
+async def test_wire_distance_in_cm_and_blades(hass: HomeAssistant, fake) -> None:
+    """El robot da milímetros: 300 son 30 cm. Y poner a cero las cuchillas manda la orden y relee el contador."""
+    from homeassistant.exceptions import ServiceValidationError
+    with patch.dict(ANSWERS, {"GetDrivePastWire": 300, "GetReversingDistance": 490}):
+        await _setup(hass)
+        sent = FakeMower.instances[-1].sent
+        assert float(hass.states.get("sensor.robot_cortacesped_pasar_el_cable_cm").state) == 30
+        assert float(hass.states.get("sensor.robot_cortacesped_marcha_atras_al_salir_cm").state) == 49
+        num = "number.robot_cortacesped_pasar_el_cable"
+        assert float(hass.states.get(num).state) == 30
+        await hass.services.async_call("number", "set_value", {"entity_id": num, "value": 25}, blocking=True)
+        assert ("SetDrivePastWire", {"distance": 250}) in sent
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call("number", "set_value", {"entity_id": num, "value": 60}, blocking=True)
+        sent.clear()
+        await hass.services.async_call(
+            "button", "press", {"entity_id": "button.robot_cortacesped_restablecer_tiempo_de_cuchillas"}, blocking=True)
+        await hass.async_block_till_done()
+        assert ("ResetCuttingBladeUsageTime", {}) in sent
+
+
+async def test_incident_black_box(hass: HomeAssistant, fake) -> None:
+    """Al pararse por una avería se guarda cómo estaba; la misma avería no se repite en cada lectura."""
+    board = {"collision": 0, "lift": 0, "pitch": 210, "roll": -35, "zAcceleration": 900, "upsideDown": 0, "mowerTemperature": 233}
+    with patch.dict(ANSWERS, {"GetComboardSensorData": board, "GetActivity": 5}):
+        entry = await _setup(hass)
+        c, sid = entry.runtime_data, "sensor.robot_cortacesped_ultimo_incidente"
+        assert hass.states.get(sid).state == "ninguno"
+        ANSWERS["GetActivity"] = 3
+        await c.async_refresh()
+        ANSWERS["GetError"] = 33  # mower_tilted
+        for _ in range(3):
+            await c.async_refresh()
+        await hass.async_block_till_done()
+        st = hass.states.get(sid)
+        assert st.state == "mower_tilted"
+        (one,) = st.attributes["incidentes"]
+        assert one["inclinacion"] == 210 and one["balanceo"] == -35 and one["bateria"] == 87 and one["minutos_fuera"] == 0
+        ANSWERS["GetError"] = 0
+        await c.async_refresh()
+        ANSWERS["GetError"] = 33
+        await c.async_refresh()
+        await hass.async_block_till_done()
+        assert len(hass.states.get(sid).attributes["incidentes"]) == 2

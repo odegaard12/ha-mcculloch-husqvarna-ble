@@ -47,7 +47,7 @@ def srgb(h):
     return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
 
 
-M_ORANGE = mat("naranja", srgb("#f38a12"), 0.42, coat=0.25)
+M_ORANGE = mat("naranja", srgb("#f07c08"), 0.55, coat=0.05)
 M_BLACK = mat("chasis", srgb("#1d1f21"), 0.5, coat=0.1)
 M_DECK = mat("cubierta", srgb("#26292c"), 0.62)
 M_SKIRT = mat("faldon", srgb("#141516"), 0.8)
@@ -319,7 +319,7 @@ def label(text, loc, rot, size, material, depth=0.0008):
 
 
 if BRAND:
-    top = SHELL_Z1 + 0.0008
+    top = SHELL_Z1 + 0.0022
     label("LANDROID", (-0.255, 0, top), (0, 0, -math.pi / 2), 0.034, M_WHITE)
     label("WORX", (-0.06, 0.168, top), (0, 0, math.pi), 0.022, M_WHITE)
     for side in (1, -1):
@@ -377,10 +377,10 @@ def area(name, loc, energy, size, color=(1, 1, 1)):
     o.rotation_euler = (Vector((0, 0, 0.1)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
 
 
-area("principal", (1.0, -1.2, 1.4), 42, 1.2)
-area("relleno", (-1.4, -0.6, 0.7), 14, 1.5, (0.85, 0.9, 1.0))
-area("contra", (-0.6, 1.4, 1.0), 40, 1.0)
-area("cenital", (0, 0, 2.0), 12, 2.0)
+area("principal", (1.0, -1.2, 1.4), 46, 0.9, (1.0, 0.93, 0.80))   # como el sol del jardín
+area("relleno", (-1.4, -0.9, 0.7), 16, 1.5, (0.78, 0.88, 1.0))
+area("contra", (-0.6, 1.4, 1.0), 24, 1.0)
+area("cenital", (0, 0, 2.0), 16, 2.5, (0.85, 0.92, 1.0))
 
 bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 0, 0))
 bpy.context.object.is_shadow_catcher = True
@@ -420,9 +420,12 @@ scn.render.resolution_x, scn.render.resolution_y = 960, 675
 scn.render.image_settings.file_format = "PNG"
 scn.render.image_settings.color_mode = "RGBA"
 scn.view_settings.view_transform = "AgX"
+scn.view_settings.look = "AgX - Medium High Contrast"   # sin esto el amarillo y el naranja salen apagados
 
 
 def shot(path):
+    if Path(path).exists():      # tanda cortada: sigue donde iba (para repintar, borrar la carpeta)
+        return
     scn.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
 
@@ -430,33 +433,33 @@ def shot(path):
 aim((-1.05, -1.25, 0.72))  # tres cuartos desde delante-izquierda, como la foto de producto
 if MODE in ("still", "all"):
     shot(OUT / "still_34.png")
-if MODE in ("turn", "all", "ruedas"):
-    scn.render.resolution_x, scn.render.resolution_y = 640, 450
-    scn.cycles.samples = 48
+if MODE in ("turn", "all", "ruedas", "muestra"):
+    scn.render.resolution_x, scn.render.resolution_y = 960, 675
+    scn.cycles.samples = 16
     aim((0.15, -1.9, 0.55))
-    for k in range(24):
+    for k in (0, 3, 12) if MODE == "muestra" else range(24):   # muestra: tres vistas para mirar un cambio
         root.rotation_euler = (0, 0, 2 * math.pi * k / 24)
         shot(OUT / f"turn_{k:02d}.png")
     root.rotation_euler = (0, 0, 0)
 if MODE in ("ruedas", "all"):
     # ruedas girando: las dos vistas de lado (ida y vuelta al cortar) con la rueda en 5 posiciones más; con la 0 son
-    # 6 pasos de 20°, y 120° es lo que tarda la llanta en volver a verse igual (3 radios)
-    scn.render.resolution_x, scn.render.resolution_y = 640, 450
-    scn.cycles.samples = 48
+    # 12 pasos de 10°, y 120° es lo que tarda la llanta en volver a verse igual (3 radios)
+    scn.render.resolution_x, scn.render.resolution_y = 960, 675
+    scn.cycles.samples = 16
     aim((0.15, -1.9, 0.55))
     ejes = [bpy.data.objects["eje_izq"], bpy.data.objects["eje_der"]]
     for k in (0, 12):
         root.rotation_euler = (0, 0, 2 * math.pi * k / 24)
-        for ph in range(1, 6):
+        for ph in range(1, 12):
             for e in ejes:
-                e.rotation_euler = (0, -math.radians(120 * ph / 6), 0)   # negativo: rueda hacia el morro
+                e.rotation_euler = (0, -math.radians(120 * ph / 12), 0)   # negativo: rueda hacia el morro
             shot(OUT / f"turn_{k:02d}_r{ph}.png")
     for e in ejes:
         e.rotation_euler = (0, 0, 0)
     root.rotation_euler = (0, 0, 0)
 if MODE in ("base", "all"):
-    scn.render.resolution_x, scn.render.resolution_y = 640, 450
-    scn.cycles.samples = 48
+    scn.render.resolution_x, scn.render.resolution_y = 960, 675
+    scn.cycles.samples = 16
     aim((0.15, -1.9, 0.55))
     for ob in root.children_recursive:
         ob.hide_render = True

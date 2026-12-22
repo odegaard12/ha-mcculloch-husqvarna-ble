@@ -20,6 +20,7 @@ from homeassistant.const import (
     PERCENTAGE,
     EntityCategory,
     UnitOfElectricCurrent,
+    UnitOfLength,
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
@@ -62,6 +63,10 @@ def _local_ts(value: int | None) -> datetime | None:
 
 def _field(command: str, field: str) -> Callable[[dict], Any]:
     return lambda d: (d.get(command) or {}).get(field)
+
+
+def _cm(command: str) -> Callable[[dict], Any]:
+    return lambda d: None if d.get(command) is None else d[command] / 10
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -147,8 +152,11 @@ SENSORS: tuple[RobSensorDescription, ...] = (
     _d("GetCuttingHeight", "cutting_height", "Altura de corte", state_class=MEAS),
     _d("GetSensorControlSensitivity", "sensor_control_sensitivity", "Sensibilidad SensorControl",
        entity_category=DIAG),
-    _d("GetDrivePastWire", "drive_past_wire", "Pasar el cable (cm)", entity_category=DIAG),
-    _d("GetReversingDistance", "reversing_distance", "Marcha atrás al salir (cm)", entity_category=DIAG),
+    # el robot los da en milímetros (300 = 30 cm; el menú de estos chasis va de 20 a 40 cm)
+    _d("GetDrivePastWire", "drive_past_wire", "Pasar el cable (cm)", entity_category=DIAG,
+       native_unit_of_measurement=UnitOfLength.CENTIMETERS, value_fn=_cm("GetDrivePastWire")),
+    _d("GetReversingDistance", "reversing_distance", "Marcha atrás al salir (cm)", entity_category=DIAG,
+       native_unit_of_measurement=UnitOfLength.CENTIMETERS, value_fn=_cm("GetReversingDistance")),
     # Cable perimetral y sensores
     _d("GetSignalQuality", "loop_quality", "Calidad señal del cable", state_class=MEAS,
        value_fn=_field("GetSignalQuality", "signalQuality"), entity_category=DIAG),
@@ -201,7 +209,7 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     async_add_entities(
         [RobSensor(coordinator, desc) for desc in SENSORS if desc.command in coordinator.supported]
-        + [LastSeenSensor(coordinator), BleSignalSensor(coordinator)]
+        + [LastSeenSensor(coordinator), BleSignalSensor(coordinator), IncidentSensor(coordinator)]
     )
 
 
@@ -280,6 +288,30 @@ class BleSignalSensor(RobEntity, RestoreEntity, SensorEntity):
         if vals:  # peor/mejor de las últimas 24 h: el peor es el rincón del jardín donde más se corta
             attrs.update(peor_24h=min(vals), mejor_24h=max(vals), muestras_24h=len(vals))
         return attrs
+
+
+class IncidentSensor(RobEntity, SensorEntity):
+    """Caja negra: cómo estaba el robot cada vez que se paró por una avería (ver RobCoordinator._note_incident)."""
+
+    _attr_icon = "mdi:airplane-search"
+    _attr_entity_category = DIAG
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "last_incident", "Último incidente")
+
+    def _list(self) -> list[dict[str, Any]]:
+        return (self.coordinator.data or {}).get("incidents") or []
+
+    @property
+    def native_value(self) -> str:
+        return _enum(ErrorCodes, self._list()[0]["codigo"], strict=False) if self._list() else "ninguno"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"incidentes": [
+            {**i, "texto": (t := _enum(ErrorCodes, i["codigo"], strict=False)), "descripcion": texto(t)}
+            for i in self._list()
+        ]}
 
 
 class LastSeenSensor(RobEntity, SensorEntity):

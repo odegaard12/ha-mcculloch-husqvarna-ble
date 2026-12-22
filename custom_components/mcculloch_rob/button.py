@@ -40,9 +40,18 @@ BUTTONS: tuple[RobButtonDescription, ...] = (
                          press_fn=lambda c: c.mower.mower_override(3.0)),
     RobButtonDescription(key="sync_clock", name="Poner en hora", icon="mdi:clock-check",
                          entity_category=EntityCategory.CONFIG, press_fn=lambda c: _sync_clock(c)),
+    RobButtonDescription(key="reset_blades", name="Restablecer tiempo de cuchillas", icon="mdi:saw-blade",
+                         entity_category=EntityCategory.CONFIG, press_fn=lambda c: _reset_blades(c)),
     RobButtonDescription(key="probe", name="Sondear comandos", icon="mdi:magnify-scan",
                          entity_category=EntityCategory.DIAGNOSTIC, press_fn=lambda c: c.async_probe()),
 )
+
+
+async def _reset_blades(c: RobCoordinator) -> ResponseResult:
+    result = await _cmd(c, "ResetCuttingBladeUsageTime")
+    if result is ResponseResult.OK:
+        c.force_slow()  # el contador va en las lecturas lentas: que se vea ya a cero
+    return result
 
 
 async def _sync_clock(c: RobCoordinator) -> ResponseResult:

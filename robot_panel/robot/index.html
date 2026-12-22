@@ -42,7 +42,7 @@ button,input{font:inherit;color:inherit}
    debajo lo duplicaba y lo hacía más marcado. La hora queda sobre el color de fondo de la página. */
 html{background:var(--bg)}
 header.top{display:flex;align-items:center;gap:10px;margin:2px 2px 12px}
-header.top img{width:38px;height:38px;border-radius:11px;object-fit:contain;background:radial-gradient(90% 80% at 50% 35%,#3a3d40,#17191a);padding:2px;transition:opacity .25s}
+header.top img{width:38px;height:38px;border-radius:11px;object-fit:contain;background:radial-gradient(90% 80% at 50% 35%,#a9c99a,#4f7a42);padding:2px;transition:opacity .25s}
 header.top h1{font-size:18px;margin:0;font-weight:750;flex:1}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 10px;border-radius:99px;background:var(--ok-soft);color:var(--ok);font-weight:650}
 .live i{width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -56,7 +56,7 @@ header.top h1{font-size:18px;margin:0;font-weight:750;flex:1}
 .rbar{display:flex;gap:9px;flex:none}
 .rbar[hidden]{display:none}
 .rbar button{--k:#ffc20e;position:relative;width:44px;height:44px;flex:none;border:0;border-radius:50%;padding:0;cursor:pointer;display:grid;place-items:center;
-  background:radial-gradient(90% 80% at 50% 35%,#3a3d40,#17191a);box-shadow:0 0 0 2px var(--bg),0 0 0 4px transparent;transition:box-shadow .25s,transform .15s;-webkit-touch-callout:none;user-select:none}
+  background:radial-gradient(90% 80% at 50% 35%,#a9c99a,#4f7a42);box-shadow:0 0 0 2px var(--bg),0 0 0 4px transparent;transition:box-shadow .25s,transform .15s;-webkit-touch-callout:none;user-select:none}
 .rbar button.ld{--k:#f38a12}
 .rbar button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--k)}
 .rbar button:active{transform:scale(.94)}
@@ -69,7 +69,7 @@ header.top h1{font-size:18px;margin:0;font-weight:750;flex:1}
 .sheet .panel{background:var(--bg);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto;animation:up .16s ease-out}
 @keyframes up{from{opacity:0}}
 .sheet h2{margin:4px 4px 12px;font-size:18px;display:flex;align-items:center}
-.sheet h2 button{margin-left:auto;border:0;background:var(--card);border-radius:99px;width:36px;height:36px;cursor:pointer;font-size:18px}
+.sheet h2 button{margin-left:auto;border:0;background:var(--card);border-radius:99px;width:44px;height:44px;cursor:pointer;font-size:18px}
 .rcard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:12px;cursor:pointer}
 .rcard + .rcard{margin-top:10px}
 .rcard.on{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
@@ -84,7 +84,7 @@ header.top h1{font-size:18px;margin:0;font-weight:750;flex:1}
 .stage.tint .tilt img,.stage.tint .dock3d,.rcard img.ld{filter:hue-rotate(-24deg) saturate(1.35)}
 .rwrap + .rwrap{margin-top:12px}
 .racts{margin-top:8px;padding:0 4px}
-.racts .chip{min-height:36px;padding:6px 12px;font-size:13px}
+.racts .chip{min-height:44px;padding:6px 12px;font-size:13px}
 .fld{display:block;margin:0 4px 12px}
 .fld span{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
 .fld input,.fld select{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);color:inherit;font:inherit;font-size:16px}
@@ -93,7 +93,7 @@ header.top h1{font-size:18px;margin:0;font-weight:750;flex:1}
 .ldrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
 .ldrow:first-child{border-top:0}
 .ldrow .tx{flex:1;min-width:0}.ldrow .tx small{display:block;color:var(--muted);font-size:13px}
-.ldrow button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font:inherit;font-size:13px;font-weight:650;color:inherit;cursor:pointer}
+.ldrow button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font:inherit;font-size:13px;font-weight:650;color:inherit;cursor:pointer}
 .ldrow button:disabled{opacity:.4;cursor:not-allowed}
 .dlgm{min-height:22px;margin:0 4px 8px;font-size:13px;color:var(--muted)}
 .sheet .panel{overscroll-behavior:contain}
@@ -120,14 +120,10 @@ body.stale .hero .nowb,body.stale .batchip,body.stale #alerts,body.stale .view:n
 .sstate{transition:border-color .4s}
 @media (prefers-reduced-motion:reduce){.view.on,.sstate.bump,.app.swap .hero,.app.swap .view.on,.sheet .panel{animation:none}}
 /* el 3D se gira con el dedo (el desplazamiento vertical sigue siendo de la página) */
-.scene{touch-action:pan-y;cursor:grab}
-.scene.grab{cursor:grabbing}
 .tilt img{transition:opacity .25s}
 .stage.loading .tilt img,.stage.loading .dock3d{opacity:0}
 .stage.r3d .blades,.stage.r3d .trail{display:none}   /* brizna SVG y estela de CSS: el jardín de Blender ya trae la hierba y el carril segado */
 .stage.r3d .shine{display:none}  /* el brillo era para la foto plana; el render ya trae su luz */
-.spinhint{position:absolute;right:12px;bottom:50px;z-index:6;font-size:12px;font-weight:650;color:#fff;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:99px;opacity:0;transition:opacity .4s;pointer-events:none}
-.spinhint.show{opacity:1}
 /* tirar hacia abajo para recargar */
 .ptr{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));z-index:35;transform:translate(-50%,-160px);opacity:0;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;font-weight:650;padding:8px 14px;border-radius:99px;transition:transform .2s,opacity .2s}  /* escondido del todo: con la muesca del iPhone -60 px asomaba debajo de la hora */
 .ptr.on{transform:translate(-50%,0);opacity:1}
@@ -266,7 +262,7 @@ button:disabled{opacity:.5;cursor:wait}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{background:var(--bg);border-radius:16px;padding:12px}
 .stat b{display:block;font-size:21px}.stat small{color:var(--muted)}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;margin:0}
+.kv{display:grid;grid-template-columns:minmax(0,max-content) minmax(55%,1fr);gap:9px 14px;margin:0}
 .kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right;font-weight:560;overflow-wrap:anywhere}
 .spark{width:100%;height:90px;display:block}
 .muted{color:var(--muted)}
@@ -278,7 +274,7 @@ button:disabled{opacity:.5;cursor:wait}
 .task{border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px;background:var(--bg)}
 .task .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .task input[type=time]{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;min-height:42px;font-size:16px}
-.task .dur{color:var(--muted);font-size:13px;margin-left:auto}
+.task .dur{color:var(--muted);font-size:13px;order:1;flex-basis:100%}.task .del{margin-left:auto}  /* la papelera, siempre en la línea de las horas */
 /* los 7 días siempre en una fila (antes el domingo bajaba solo a otra línea en móviles estrechos) */
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,40px));gap:6px;margin-top:10px;justify-content:space-between}
 .days button{width:100%;aspect-ratio:1;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
@@ -304,9 +300,9 @@ body[data-kind="landroid"] .group>.mc-only+*{border-top:0}
 .srow .tx small,details.fold>summary .tx small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
 .srow:has(:disabled) .tx small:first-of-type::after{content:" · se sabrá al conectar";font-style:italic}
 .stp{display:flex;align-items:center;gap:2px;background:var(--bg);border-radius:12px;padding:3px;flex:none}
-.stp button{width:34px;height:34px;border:0;border-radius:9px;background:var(--card);font-size:19px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.1);color:var(--ink);transition:transform .12s}
+.stp button{width:44px;height:44px;border:0;border-radius:9px;background:var(--card);font-size:19px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.1);color:var(--ink);transition:transform .12s}
 .stp button:active{transform:scale(.9)}
-.stp output{min-width:58px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.stp output{min-width:54px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .stp :disabled,.srow select:disabled{opacity:.4;cursor:not-allowed}
 .srow select{border:0;background:var(--bg);border-radius:12px;padding:9px 10px;font-weight:650;font-size:16px;color:inherit;flex:none}
 details.fold>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px;cursor:pointer}
@@ -317,7 +313,7 @@ details.fold[open]>summary::after{transform:translateY(3px) rotate(-135deg)}
 .fold .inner p{margin:0 0 8px;font-size:13.5px;color:var(--muted)}
 .chip.danger{border-color:rgba(192,54,44,.35);color:var(--bad);background:var(--bad-soft)}
 .srow.note{min-height:0;color:var(--muted);font-size:14px}
-.del{border:0;background:none;color:var(--bad);cursor:pointer;padding:6px;border-radius:10px}
+.del{border:0;background:none;color:var(--bad);cursor:pointer;padding:6px;border-radius:10px;min-width:44px;min-height:44px}
 .del:hover{background:var(--bad-soft)}
 .err{color:var(--bad);font-size:13px;margin-top:6px}
 .bar-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
@@ -338,7 +334,7 @@ details.fold[open]>summary::after{transform:translateY(3px) rotate(-135deg)}
 /* sin conexión el ajuste no se sabe: atenuado y dicho, no un «apagado» que engaña */
 .sw input:disabled{cursor:not-allowed}.sw input:disabled+span{opacity:.35}
 .toggle:has(.sw input:disabled) small::after{content:" · se sabrá al conectar";font-style:italic}
-details.all summary{cursor:pointer;font-weight:650;list-style:none;display:flex;justify-content:space-between}
+details.all summary{gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:650;list-style:none;display:flex;justify-content:space-between}
 details.all summary::after{content:"▾";color:var(--muted)} details.all[open] summary::after{content:"▴"}
 details.all table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px;table-layout:fixed}
 details.all td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
@@ -380,6 +376,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 /* móvil estrecho (SE) con varios robots: avatares más pequeños y la conexión solo con su puntito de color,
    para que el nombre quepa por palabras (antes se partía letra a letra: «Sant / abai / a») */
 @media (max-width:380px){
+  .days{gap:3px}.task{padding-inline:8px}.task .row{gap:6px}.task input::-webkit-calendar-picker-indicator{display:none}
   .rbar{gap:7px}.rbar button{width:38px;height:38px}.rbar img{width:31px;height:23px}
   header.top:has(.rbar:not([hidden])) .live{padding:7px}
   header.top:has(.rbar:not([hidden])) .live span{display:none}
@@ -394,7 +391,9 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 /* escena con la foto oficial: cada estado es una clase en .stage */
 /* jardín: cielo (de noche, más oscuro y con estrellas), setos al fondo y césped con franjas de corte */
 .stage{position:absolute;inset:0;overflow:hidden;perspective:900px;transition:background .8s;
-  background:linear-gradient(to bottom,#26323d 0%,#2f3b41 34%,#3a4636 52%,#1c2617 78%,#141b11 100%)}
+  background:linear-gradient(to bottom,#4f86b8 0%,#8fb6d2 22%,#c9dbe0 36%,#3a4636 52%,#1c2617 78%,#141b11 100%)}
+.stage.golden{background:linear-gradient(to bottom,#46597f 0%,#a5828a 16%,#e0a06c 28%,#f1c58a 38%,#3a3a2c 52%,#1c2017 78%,#141b11 100%)}
+.stage.r3d::before{display:none}   /* el seto ya viene en el jardín de Blender */
 .stage.night{background:linear-gradient(to bottom,#0a1120 0%,#131c2a 36%,#1c2a20 54%,#0f160d 80%,#0b100a 100%)}
 .stage::before{content:"";position:absolute;left:-4%;right:-4%;top:33%;height:22%;z-index:0;pointer-events:none;filter:blur(.6px);opacity:.95;
   background:
@@ -478,8 +477,10 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.r3d.mowing .bot{width:min(68%,350px)}
 /* volcado con render: al voltearlo la sombra quedaría arriba y el robot bajo la hierba; se sube y va delante de ella */
 .stage.r3d.upside .bot{bottom:24%;z-index:5;width:min(68%,350px)}
-.stage.r3d.upside .bot img{filter:none}
+.stage.r3d.upside .bot img{filter:none;-webkit-mask:linear-gradient(#000 87%,transparent 89.5%);mask:linear-gradient(#000 87%,transparent 89.5%)}   /* boca arriba no vale la sombra del suelo que trae el render */
+.stage.r3d.upside .glow{display:none}
 .stage.r3d .bot img{filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
+body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d .dockw{translate:0 23.7%}   /* sus imágenes traen más margen por debajo de las ruedas */
 .dockw{z-index:1;position:absolute;left:50%;bottom:16%;width:min(58%,300px);transform:translateX(-50%);opacity:0;transition:opacity .6s;pointer-events:none}
 .dock3d{display:block;width:100%}
 .stage.r3d.docked .dockw,.stage.r3d.homing .dockw,.stage.r3d.leaving .dockw,.stage.r3d.charging .dockw{opacity:1}
@@ -493,10 +494,10 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.r3d.homing .bot,.stage.r3d.leaving .bot{bottom:16.5%;width:min(58%,300px)}
 /* llegar: se acerca rodando y se queda a medio entrar (medio en la placa, medio fuera): nunca parece ya
    aparcado, que eso solo lo dice «En la base»; salir: arranca marcha atrás y acelera */
-.stage.r3d.homing .bot{animation:home3d 6s cubic-bezier(.3,.1,.25,1) infinite}
-.stage.r3d.leaving .bot{animation:leave3d 6s cubic-bezier(.5,0,.7,.9) infinite}
-@keyframes home3d{0%{left:98%;opacity:0}14%{opacity:1}78%{left:64%;opacity:1}92%{left:63%;opacity:1}100%{left:63%;opacity:0}}
-@keyframes leave3d{0%,15%{left:50%;opacity:1}88%{opacity:1}100%{left:95%;opacity:0}}
+.stage.r3d.homing .bot{animation:home3d 9s cubic-bezier(.25,.35,.45,1) infinite}
+.stage.r3d.leaving .bot{animation:leave3d 8s cubic-bezier(.55,.05,.75,.75) infinite}
+@keyframes home3d{0%{left:112%;opacity:1}72%{left:52%}80%,96%{left:50%;opacity:1}100%{left:50%;opacity:0}}
+@keyframes leave3d{0%{left:50%;opacity:0}5%,14%{left:50%;opacity:1}100%{left:114%;opacity:1}}
 @keyframes bump{50%{transform:translateY(-1.5px) rotate(-.5deg)}}
 .stage.homing .bot{animation:home 5s ease-in-out infinite}
 @keyframes home{0%{left:64%}100%{left:40%}}
@@ -553,7 +554,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 @keyframes wobble{50%{transform:rotate(1.1deg)}}
 /* arbusto en 3D: hojas sueltas ordenadas de atrás a delante y de oscuro a claro según de dónde le da la luz, sombra en el suelo */
 .bush{position:absolute;left:20%;bottom:11%;width:64%;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
-.bush img{filter:brightness(1.9) saturate(1.25) contrast(.95);display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.bush img{filter:brightness(1.12) saturate(.8);display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
 .bush.back{z-index:1}.bush.front{z-index:4}
 .stage.stuckl .bush{opacity:1;transform:none}
 /* jardín en Blender con la cámara del robot. Al cortar, la tira del carril cambia de fotograma según dónde va el robot:
@@ -561,19 +562,27 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .campo{position:absolute;left:50%;bottom:-3%;height:100%;aspect-ratio:3/2;transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .6s;z-index:0}
 /* en pantallas anchas (tablet, panel de HA) el jardín no se estira: se centra a la altura de la escena y a los lados
    se repite su espejo, así no se corta ni el robot ni el horizonte */
-.campo.back::before,.campo.back::after,.campo.front::before,.campo.front::after{content:"";position:absolute;top:0;width:100%;height:100%;background-size:100% 100%}
-.campo.back::before,.campo.back::after{background-image:url(static/escenas/siega_alto.webp?v=1)}
-.campo.front::before,.campo.front::after{background-image:url(static/escenas/siega_delante.webp?v=1)}
+.campo.back::before,.campo.back::after{content:"";position:absolute;top:0;width:100%;height:100%;background-size:100% 100%}
+.campo.back::before,.campo.back::after{background-image:url(static/escenas/siega_alto.webp?v=2)}
+.stage:not(.mowing):not(.slip):not(.stuckl) .campo.back::before,.stage:not(.mowing):not(.slip):not(.stuckl) .campo.back::after{background-image:url(static/escenas/reposo.webp?v=1)}
 .campo::before{left:calc(-100% + 1px);transform:scaleX(-1)}.campo::after{left:calc(100% - 1px);transform:scaleX(-1)}
-.campo.front{z-index:4}
+.brisa{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;opacity:0;transition:opacity .6s,filter .8s}
+.stage.r3d .brisa{opacity:1}
+.campo .reposo{opacity:1;transition:opacity 1s}
+.stage.mowing .campo .reposo,.stage.slip .campo .reposo,.stage.stuckl .campo .reposo{opacity:0}   /* al cortar, la hierba está crecida y el robot va abriendo el carril */
 .campo img{position:absolute;left:0;top:0;width:100%;height:100%;user-select:none}
 .campo .tira{top:40%;height:45%;display:none}
 .stage.r3d:not(.slip) .campo .tira{display:block}   /* fuera de la siega, el carril va cortado (base, vuelta a la base, parado...) */
 .stage.r3d .campo{opacity:1;transition:opacity .6s,filter .8s}
 /* de noche y sin conexión el jardín se apaga con la escena (mismo render, otra luz) */
-.stage.night .campo{filter:brightness(.34) saturate(.7) hue-rotate(12deg)}
-.stage.offline .campo{filter:grayscale(.9) brightness(.62)}
-.stage.night.offline .campo{filter:grayscale(.85) brightness(.45)}
+.stage.night .campo,.stage.night .brisa{filter:brightness(.46) saturate(.7) hue-rotate(14deg)}
+.stage.golden .campo,.stage.golden .brisa{filter:sepia(.28) saturate(1.15) brightness(.86) hue-rotate(-8deg)}   /* primera y última hora: luz cálida */
+.stage.night .bot,.stage.night .dockw{filter:brightness(.78) saturate(.9)}
+.stage.golden .bot,.stage.golden .dockw{filter:sepia(.14) brightness(.94)}
+.stage.offline .campo,.stage.offline .brisa{filter:grayscale(.9) brightness(.62)}
+.stage.night.offline .campo,.stage.night.offline .brisa{filter:grayscale(.85) brightness(.45)}
+.stage.offline .bot{filter:grayscale(1) brightness(.85) contrast(.9)}
+.stage.night.offline .bot{filter:grayscale(1) brightness(.5)}
 .stage.r3d .ground{opacity:0}   /* con el jardín 3D el suelo viejo sobra en todos los estados */
 /* patina: el mismo jardín con un charco de barro con roderas (Blender) bajo las ruedas, que giran a lo loco */
 .campo .barro{display:none}
@@ -582,11 +591,9 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.slip .campo .barro{display:block}
 .stage.slip .mudpool{display:none}
 .stage.r3d.slip .bot{width:min(54%,280px)}   /* algo más pequeño: que se vea el charco alrededor */
-/* fuera del cable: el cable amarillo en el suelo, y el robot ya al otro lado */
-.stage.outwire .bot{bottom:6%}
 /* Diario: lista del día con horas */
 .dnav{margin-left:auto;display:inline-flex;gap:6px}
-.dnav .chip{min-width:34px;padding:4px 10px;font-size:16px;line-height:1}
+.dnav .chip{min-width:44px;min-height:44px;padding:4px 10px;font-size:16px;line-height:1}
 .dnav .chip:disabled{opacity:.35}
 .dsum{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 6px;color:var(--muted);font-size:13px}
 .dsum b{color:var(--fg,inherit)}
@@ -602,7 +609,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 @media (prefers-reduced-motion:reduce){.stage *{animation:none!important}}
 footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
 /* PIN */
-.lock{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 50% 0%,#2b2e31,#0f1011);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
+.lock{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 50% 0%,#2b2e31,#0f1011);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:18px;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
 .lock[hidden]{display:none}
 .lock img{width:72px;height:72px;border-radius:20px}
 .lock h2{margin:0;font-size:20px}
@@ -615,6 +622,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
 .pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
 .pad button{width:72px;height:72px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:26px;font-weight:600;cursor:pointer}
 .pad button:active{background:var(--brand);color:#111}
+@media (max-height:660px){.lock{gap:10px}.lock img{width:44px;height:44px;border-radius:12px}.lock .pad{grid-template-columns:repeat(3,60px);gap:8px 14px}.lock .pad button{width:60px;height:56px;border-radius:28px}}
+@media (max-height:440px){.lock img{display:none}.lock .pad{grid-template-columns:repeat(6,52px);gap:8px}.lock .pad button{width:52px;height:48px}}
 .lock .msgpin{min-height:20px;color:#ffb4a8;font-size:14px}
 .lock [hidden]{display:none!important}
 .lock .clave{display:flex;flex-direction:column;gap:12px;width:min(280px,80vw)}
@@ -646,11 +655,11 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
   <header class="top">
     <img id="ricon" src="static/icon-192.png?v=7" alt="">
     <div class="rbar" id="rbar" hidden></div>
-    <button class="pick" id="pick" aria-label="Mis robots"><span class="rtt"><h1 id="rname">Mi robot</h1><small id="rsub"></small></span><span class="cnt" id="rcnt" hidden></span></button>
+    <button class="pick" id="pick" title="Mis robots" aria-haspopup="dialog"><span class="rtt"><h1 id="rname">Mi robot</h1><small id="rsub"></small></span><span class="cnt" id="rcnt" hidden></span></button>
     <span class="live off" id="live"><i></i><span>conectando</span></span>
   </header>
-  <div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-label="Mis robots"><h2>Mis robots<button id="sheetx" aria-label="Cerrar">✕</button></h2><div id="rlist"></div></div></div>
-  <div class="sheet" id="dlg" hidden><div class="panel" role="dialog" aria-labelledby="dlgt"><h2 id="dlgt"></h2><p class="muted" id="dlgp" style="margin:-4px 4px 12px;font-size:14px"></p><div id="dlgf"></div><div class="dlgm" id="dlgm"></div><div class="bar-actions"><button class="btn ghost" id="dlgc">Cancelar</button><span style="flex:1"></span><button class="btn" id="dlgo">Aceptar</button></div></div></div>
+  <div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="Mis robots"><h2>Mis robots<button id="sheetx" aria-label="Cerrar">✕</button></h2><div id="rlist"></div></div></div>
+  <div class="sheet" id="dlg" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="dlgt"><h2 id="dlgt"></h2><p class="muted" id="dlgp" style="margin:-4px 4px 12px;font-size:14px"></p><div id="dlgf"></div><div class="dlgm" id="dlgm"></div><div class="bar-actions"><button class="btn ghost" id="dlgc">Cancelar</button><span style="flex:1"></span><button class="btn" id="dlgo">Aceptar</button></div></div></div>
   <!-- robot con contraseña y sin desbloquear en este móvil -->
   <section class="lockview" id="lockview">
     <div class="card">
@@ -685,7 +694,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
               <div class="caption" id="caption"><span class="ic" id="capic"></span><span id="captxt"></span></div>
               <!-- base de carga renderizada en Blender: misma cámara y encuadre que el robot, así encaja debajo -->
               <div class="dockw"><img class="dock3d" id="dock3d" alt="" draggable="false"><i class="led" id="led"></i></div>
-              <div class="campo back"><img src="static/escenas/siega_alto.webp?v=1" alt="" draggable="false"><img class="tira" id="tira" src="static/escenas/siega/vuelta_11.webp?v=1" alt="" draggable="false"><img class="barro" src="static/escenas/barro_fondo.webp?v=1" alt="" draggable="false" loading="lazy"></div>
+              <div class="campo back"><img src="static/escenas/siega_alto.webp?v=2" alt="" draggable="false"><img class="tira" id="tira" src="static/escenas/siega/vuelta_11.webp?v=2" alt="" draggable="false"><img class="reposo" src="static/escenas/reposo.webp?v=1" alt="" draggable="false"><img class="barro" src="static/escenas/barro_fondo.webp?v=2" alt="" draggable="false" loading="lazy"></div>
               <div class="bush back"><img src="static/escenas/hierba_atras.webp?v=1" alt="" draggable="false"></div>
               <div class="bot">
                 <div class="shadow"></div>
@@ -693,16 +702,15 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
                 <!-- body3d gira en 3D (vueltas al cortar, vuelco...); la estela y los recortes van dentro para salir siempre por detrás -->
                 <div class="body3d" id="body3d">
                   <div class="rear"><div class="trail"></div><div class="fx" id="fx"></div><div class="mudfx" id="mudfx"></div></div>
-                  <div class="tilt" id="tilt"><img src="static/robot.webp?v=6" onerror="this.onerror=null;this.src='static/robot_generico.webp?v=1'" alt="Robot cortacésped" draggable="false"><span class="shine"></span><span class="mudcoat"></span></div>
+                  <div class="tilt" id="tilt"><img src="static/robot.webp?v=6" data-alt="static/robot_generico.webp?v=1" alt="Robot cortacésped" draggable="false"><span class="shine"></span><span class="mudcoat"></span></div>
                 </div>
                 <span class="glow"></span>
               </div>
               <div class="bush front"><img src="static/escenas/hierba_delante.webp?v=1" alt="" draggable="false"></div>
-              <div class="campo front"><img src="static/escenas/siega_delante.webp?v=1" alt="" draggable="false"></div>
+              <canvas class="brisa" id="brisa" aria-hidden="true"></canvas>
               <div class="blades" id="blades"></div>
             </div>
             <span class="sstate" id="sstate"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span>—</span></span>
-            <span class="spinhint" id="hint">↔ Desliza para girarlo</span>
             <!-- batería arriba a la derecha: siempre a la vista sin bajar -->
             <span class="batchip" id="batchip"><i id="batbar"></i><b id="bat">–</b><small id="batsub"></small></span>
           </div>
@@ -813,6 +821,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
           <div id="health"></div>
         </div>
         <div class="card"><h2>Avisos <span class="muted" id="msgcount"></span></h2><div id="msgs"></div></div>
+        <div class="card mc-only" id="incbox" hidden><h2>Cómo estaba al pararse</h2><div id="incs"></div></div>
         <div class="card"><details class="all"><summary>Todos los datos del robot <span class="muted" id="allcount"></span></summary><table id="all"></table></details></div>
       </div>
     </div>
@@ -827,22 +836,35 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
         <div class="group">
           <div class="srow">
             <div class="sic"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg></div>
-            <div class="tx"><b>Avisos</b><small>Avería, vuelco, parado o sin conexión</small><small id="pushmsg" style="color:var(--ink)"></small></div>
+            <div class="tx"><b>Avisos</b><small>Averías, paradas o sin conexión</small><small id="pushmsg" style="color:var(--ink)"></small></div>
             <div id="pushctl"></div>
           </div>
           <div class="inner" id="pushrow" style="padding:0 14px 14px" hidden><div id="pushbox" class="chips"></div></div>
           <details class="fold"><summary><div class="sic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg></div><div class="tx"><b>¿Qué avisa exactamente?</b></div></summary>
-            <div class="inner"><p>Te avisa si el robot tiene una avería, se vuelca, se queda levantado o parado, o lleva días sin conexión. No repite el mismo aviso en 6 horas y manda como mucho 6 al día.</p><p>Vale para los robots que ves en este móvil: si uno tiene contraseña, desbloquéalo antes de activarlos.</p></div></details>
+            <div class="inner"><p>Averías y más de un día sin conexión. Con el McCulloch, además: si se vuelca, se queda levantado o parado, o pasa 40 minutos sin señal después de salir a cortar. No repite el mismo aviso en 6 horas y manda como mucho 6 al día.</p><p>Vale para los robots que ves en este móvil: si uno tiene contraseña, desbloquéalo antes de activarlos.</p></div></details>
+        </div>
+        <h2 class="gt">Privacidad</h2>
+        <div class="group">
+          <details class="fold"><summary><div class="sic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg></div><div class="tx"><b>Qué datos se guardan</b><small>Sin publicidad ni estadísticas</small></div></summary>
+            <div class="inner">
+              <p><b>Cookies:</b> solo las necesarias para no pedirte el PIN o la contraseña de un robot cada vez. Duran 30 días. Al no haber otras, no hace falta pedirte permiso.</p>
+              <p><b>En este móvil:</b> la última lectura del robot, el robot y la pestaña que mirabas, y los dibujos para abrir sin conexión.</p>
+              <p><b>En tu servidor:</b> los nombres de los robots, sus contraseñas (cifradas, no se pueden leer) y, si activas los avisos, la dirección para mandarlos a este móvil. El historial lo guarda tu Home Assistant.</p>
+              <p><b>Fuera de casa:</b> los avisos van cifrados por el servicio de tu móvil (Apple, Google, Mozilla o Microsoft). El Landroid funciona por la nube de Worx, con sus propias condiciones. Si entras por internet, los datos pasan por el servicio que uses para llegar a casa.</p>
+              <p>La app no usa tu ubicación, la cámara ni el micrófono. Es un proyecto independiente, sin relación con McCulloch, Husqvarna ni Worx.</p>
+              <div class="chips"><button class="chip danger" id="wipe">Borrar los datos de este móvil</button></div>
+            </div></details>
         </div>
         <h2 class="gt">Avanzado</h2>
         <div class="group">
           <details class="fold mc-only"><summary><div class="sic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="tx"><b>Reloj del robot</b><small>Si va adelantado o atrasado</small></div></summary>
             <div class="inner"><div class="chips"><button class="chip" data-btn="poner_en_hora">Poner el reloj en hora</button></div></div></details>
-          <details class="fold ld-only"><summary><div class="sic"><svg viewBox="0 0 24 24"><path d="M14 7l3-3 3 3-3 3M3 21l9-9M12 12l-2-5-6 2 5 6z"/></svg></div><div class="tx"><b>Mantenimiento</b><small>Poner contadores a cero</small></div></summary>
-            <div class="inner"><div class="chips"><button class="chip danger" data-reset="restablecer_tiempo_de_cuchillas" data-q="¿Has cambiado las cuchillas? El contador de horas de cuchillas vuelve a cero.">Cuchillas nuevas</button><button class="chip danger" data-reset="restablecer_ciclos_de_bateria" data-q="¿Has cambiado la batería? El contador de ciclos de carga vuelve a cero.">Batería nueva</button></div>
+          <details class="fold"><summary><div class="sic"><svg viewBox="0 0 24 24"><path d="M14 7l3-3 3 3-3 3M3 21l9-9M12 12l-2-5-6 2 5 6z"/></svg></div><div class="tx"><b>Mantenimiento</b><small>Poner contadores a cero</small></div></summary>
+            <div class="inner"><div class="chips"><button class="chip danger" data-reset="restablecer_tiempo_de_cuchillas" data-q="¿Has cambiado las cuchillas? El contador de horas de cuchillas vuelve a cero.">Cuchillas nuevas</button><button class="chip danger ld-only" data-reset="restablecer_ciclos_de_bateria" data-q="¿Has cambiado la batería? El contador de ciclos de carga vuelve a cero.">Batería nueva</button></div>
             <p style="margin-top:10px">Solo al cambiar la pieza: piden confirmación y no se pueden deshacer.</p></div></details>
           <details class="fold" id="installcard"><summary><div class="sic"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg></div><div class="tx"><b>App y bloqueo</b><small>Instalar «Mi robot» · bloquear con PIN</small></div></summary>
             <div class="inner"><p id="installtxt">Añádela a la pantalla de inicio para abrirla como una app.</p>
+            <p>Al bloquear, los avisos siguen llegando a este móvil. Para quitarlos, apágalos en «Avisos».</p>
             <div class="chips"><button class="btn" id="install" hidden>Instalar «Mi robot»</button><button class="chip" id="logout" hidden>Bloquear con PIN</button></div></div></details>
         </div>
       </div>
@@ -856,7 +878,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
   <div class="rptbar"><button class="btn" id="rptpdf">Guardar PDF</button><button class="btn ghost" id="rptprint">Imprimir</button><button class="btn ghost" id="rptclose">Cerrar</button></div>
   <div id="rptbody"></div>
 </section>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 <div class="ptr" id="ptr">↓ Suelta para actualizar</div>
 
 <script>
@@ -876,8 +898,13 @@ try {
 } catch(e) {}
 document.body.dataset.kind = KIND;
 const $ = s => document.querySelector(s);
+// imagen que falta (la foto del robot no va en el repo): se pone la de respaldo
+const imgAlt = i => { const a = i.dataset?.alt; if (a) { delete i.dataset.alt; i.src = a; } };
+document.addEventListener('error', e => imgAlt(e.target), true);
+document.querySelectorAll('img[data-alt]').forEach(i => { if (i.complete && !i.naturalWidth) imgAlt(i); });
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const STATE = {off:'Apagado',wait_for_safetypin:'Esperando PIN',stopped:'Parado',fatal_error:'Error grave',pending_start:'Arrancando',paused:'En pausa',in_operation:'Trabajando',restricted:'En espera',error:'Error'};
+const ORDER = {none: 'Ninguna', forcedpark: 'Aparcado a la fuerza', forcedmow: 'Cortando a la fuerza'};
 const ACTIVITY = {none:'Sin actividad',charging:'Cargando',going_out:'Saliendo de la base',mowing:'Cortando el césped',going_home:'Volviendo a la base',parked:'Aparcado en la base',stopped_in_garden:'Parado en el jardín',
   // estados del cortacésped del Landroid (su historial de actividad sale de ahí)
   docked:'En la base',returning:'Volviendo a la base',paused:'En pausa',edgecut:'Cortando bordes',error:'Error',unavailable:'Sin conexión',idle:'Parado',starting:'Arrancando',escaped_digital_fence:'Salió de la zona permitida'};
@@ -939,7 +966,8 @@ async function pushRender(){
         if (!key) { msg.textContent = 'El servidor aún no tiene los avisos configurados.'; return; }
         const s = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u8(key)});
         const r = await api('api/push/subscribe', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({subscription: s.toJSON()})});
-        toast(r.ok ? 'Avisos activados' : 'No se pudo activar');
+        if (!r.ok) { await s.unsubscribe().catch(() => {}); throw new Error(await errorOf(r)); }  // si no, saldría «Activados» sin estarlo
+        toast('Avisos activados');
       } catch (e) { msg.textContent = 'No se pudo activar: ' + e.message; }
       pushRender();
     };
@@ -980,10 +1008,12 @@ function toast(m, sticky){ const t = $('#toast'); t.textContent = m; t.dataset.t
 const humanErr = m => {
   m = m || '';
   if (/failed to fetch|load failed|networkerror/i.test(m)) return 'este móvil se quedó sin conexión. La orden pudo no llegar: mira el estado antes de repetir.';
+  if (/No llego a Home Assistant/.test(m)) return 'Home Assistant no contesta. La orden pudo no llegar: mira el estado antes de repetir.';
+  if (KIND === 'landroid') return /timeout|timed? ?out/i.test(m) ? 'la nube de Worx no contestó a tiempo. Espera un minuto y mira el estado antes de repetir.' : m;
   let s = ''; try { const v = val('sensor','senal_bluetooth'); if (v && !isNaN(v)) s = ` (señal ${v} dBm${v <= -88 ? ', muy floja' : ''})`; } catch(e) {}
   if (/NOT_ALLOWED/.test(m)) return 'El robot no acepta cambios ahora: está parado (STOP) o con el teclado en uso. Pulsa START en el robot y vuelve a intentarlo.';
-  if (/UNKNOWN_ERROR/.test(m)) return `El robot recibió la orden pero no arrancó: no dice por qué. Casi siempre es el Bluetooth cortándose a mitad${s}. Espera a que ponga «conectado» y repite.`;
-  if (/cort[óo] la conexi|No se pudo hablar|No conecta|Timeout|timed? ?out|not connected|disconnect/i.test(m)) return `La orden no llegó al robot: se cortó el Bluetooth${s}. Espera a que ponga «conectado» y repite.`;
+  if (/UNKNOWN_ERROR/.test(m)) return `El robot recibió la orden pero no arrancó: no dice por qué. Casi siempre es el Bluetooth cortándose a mitad${s}. Espera a que ponga «en directo» y repite.`;
+  if (/cort[óo] la conexi|No se pudo hablar|No conecta|Timeout|timed? ?out|not connected|disconnect/i.test(m)) return `La orden no llegó al robot: se cortó el Bluetooth${s}. Espera a que ponga «en directo» y repite.`;
   return m;
 };
 
@@ -996,8 +1026,11 @@ async function api(url, opts){
   if (r.status === 401) { showLock(); throw new Error('bloqueado'); }
   return r;
 }
+const cierraInforme = () => { $('#reportview').hidden = true; $('#rptbody').innerHTML = ''; };
 function showLock(){
-  if (locked) return; locked = true; pinBuf = ''; drawPins(); $('#lock').hidden = false;
+  try { localStorage.removeItem('ultimaLectura'); } catch(e) {}  // cerrada la sesión, sin red tampoco se ven los datos
+  if (locked) return; locked = true; pinBuf = '';
+  cierraInforme(); $('#sheet').hidden = true; if (!$('#dlg').hidden) $('#dlgc').click(); drawPins(); $('#lock').hidden = false;
   // si al arrancar falló /api/sesion, pinLen seguiría en 4 y un PIN de 6 se mandaría a medias (y contaría como fallo)
   fetch('api/sesion', {cache:'no-store'}).then(r => r.json()).then(s => { if (s.pin_len > 0 && s.pin_len <= 12) { pinLen = s.pin_len; drawPins(); } lockModes(s); }).catch(() => {});
 }
@@ -1074,6 +1107,7 @@ let pollN = 0, polling = null;
 // una sola lectura a la vez: si llegan varias peticiones (cada 5 s, tras una orden, al tirar hacia abajo)
 // se espera a la que está en marcha; así una respuesta lenta y vieja nunca pisa una nueva
 function poll(){ if (!polling) polling = pollOnce().finally(() => { polling = null; }); return polling; }
+let serverOk = true;  // false: lo que se pinta es lo último guardado, no lo de ahora
 let lastOk = 0;  // última vez que llegaron datos del servidor
 // con Cloudflare Access delante, al caducar la sesión todo responde con un salto a su página de entrada: para la app era
 // «sin conexión» para siempre. Se distingue y se ofrece volver a entrar
@@ -1090,29 +1124,30 @@ async function pollOnce(){
     const j = await r.json().catch(() => null);  // un 502 de Cloudflare viene en HTML
     if (r.ok && Array.isArray(j)) {
       states = {}; for (const x of j) states[x.entity_id] = x;
-      lastOk = Date.now();
+      lastOk = Date.now(); serverOk = true;
       render(); renderRobots();
       document.body.classList.remove('stale');
-      try { localStorage.setItem('ultimaLectura', JSON.stringify({t: Date.now(), j})); } catch(e) {}  // para abrir sin red
+      if (!locked) try { localStorage.setItem('ultimaLectura', JSON.stringify({t: Date.now(), j})); } catch(e) {}  // para abrir sin red
       return true;  // al tirar para actualizar: «Actualizado ✓» solo si de verdad llegaron datos
     }
     motivo = (j && j.error) || 'El servidor de la app no responde';
   } catch(e) { if (locked) return false; }
+  serverOk = false;
   // sin datos nuevos: lo último que se supo (con su hora), no una pantalla vacía
   if (!Object.keys(states).length) try {
     const s = JSON.parse(localStorage.getItem('ultimaLectura') || 'null');
-    if (s && Array.isArray(s.j) && s.j.length) { for (const x of s.j) states[x.entity_id] = x; render(); renderRobots(); $('.actions').classList.add('na'); lastOk = t = s.t; }  // datos viejos: sin órdenes
+    if (s && Array.isArray(s.j) && s.j.length && Date.now() - s.t < 7 * 864e5) { for (const x of s.j) states[x.entity_id] = x; render(); renderRobots(); $('.actions').classList.add('na'); lastOk = t = s.t; }  // datos viejos: sin órdenes
   } catch(e) {}
   const cad = !motivo && await sesionCaducada(), de = t ? ` Lo que ves es de ${ago(t).replace('ahora', 'hace un momento')}.` : '';
   setLive(false, cad ? 'sesión caducada' : 'sin conexión');
-  if (cad) $('#alerts').innerHTML = `<div class="alert info"><span><b>La sesión ha caducado</b><br><small>Vuelve a entrar para seguir viendo el robot.${de}</small></span><button class="chip" data-relog>Entrar</button></div>`;
-  else if (motivo) $('#alerts').innerHTML = `<div class="alert warn"><span><b>${esc(motivo)}</b><br><small>Se reintenta solo.${de}</small></span></div>`;
-  else if (!t || Date.now() - t > 30e3) $('#alerts').innerHTML = `<div class="alert warn"><span><b>No llego al servidor de la app</b><br><small>Mira la conexión de este móvil; al robot no le pasa nada por esto.${de}</small></span></div>`;
+  if (cad) setHTML($('#alerts'), `<div class="alert info"><span><b>La sesión ha caducado</b><br><small>Vuelve a entrar para seguir viendo el robot.${de}</small></span><button class="chip" data-relog>Entrar</button></div>`);
+  else if (motivo) setHTML($('#alerts'), `<div class="alert warn"><span><b>${esc(motivo)}</b><br><small>Se reintenta solo.${de}</small></span></div>`);
+  else if (!t || Date.now() - t > 30e3) setHTML($('#alerts'), `<div class="alert warn"><span><b>No llego al servidor de la app</b><br><small>Mira la conexión de este móvil; al robot no le pasa nada por esto.${de}</small></span></div>`);
   return false;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-relog]')) location.reload(); });
 // al volver la red o al volver a la app no se espera a los 5 s del reloj
-addEventListener('online', () => poll());
+addEventListener('online', () => { poll(); loadHistory(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 // extra: {value} para un número o {option} para una lista (ajustes del Landroid)
 // devuelve si salió bien; quiet: sin el «No se pudo» (quien llama prueba otra cosa)
@@ -1122,10 +1157,21 @@ function talking(){
   const t = setTimeout(() => { let s = ''; try { const v = val('sensor','senal_bluetooth'); if (v && !isNaN(v)) s = ` (señal ${v} dBm)`; } catch(e) {} toast(`Sigue hablando con el robot${s}: con la señal floja puede tardar hasta un minuto`, true); }, 8000);
   return () => { clearTimeout(t); const el = $('#toast'); if (el.dataset.talk === '1') el.classList.remove('show'); };
 }
+// lo que se acaba de pedir se enseña hasta que HA lo confirma (si no, el refresco de cada 5 s volvía al valor viejo)
+const PEDIDO = {}; let svcBusy = 0;
+function pval(dom, k){
+  const e = `${dom}.${P}_${k}`, p = PEDIDO[e], v = val(dom, k);
+  if (!p) return v;
+  if (v != null && (dom === 'number' ? Number(v) === Number(p.v) : v === p.v) || Date.now() - p.t > 90e3) { delete PEDIDO[e]; return v; }
+  return p.v;
+}
+const apaga = ctl => { const l = [...document.querySelectorAll(ctl)].filter(b => !b.disabled); l.forEach(b => b.disabled = true); return () => l.forEach(b => b.disabled = false); };
 async function svc(domain, service, entity_id, label, extra = {}, quiet = false){
   const ctl = '.actions button,.chip,.sw input,.srow select,.stp button';
-  document.querySelectorAll(ctl).forEach(b => b.disabled = true);
-  const done = talking();
+  const enciende = apaga(ctl);
+  const done = talking(), nuevo = domain === 'switch' ? (service === 'turn_on' ? 'on' : 'off') : extra.value ?? extra.option;
+  if (nuevo != null) PEDIDO[entity_id] = {v: nuevo, t: Date.now()};
+  svcBusy++;
   try {
     const r = await api('api/servicio', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({domain, service, entity_id, ...extra})});
     if (r.status === 423) afterRobotsChange();  // le han puesto contraseña desde otro móvil
@@ -1133,8 +1179,8 @@ async function svc(domain, service, entity_id, label, extra = {}, quiet = false)
     if (domain === 'lawn_mower' || domain === 'button') ordPend = null;
     toast(label + ' ✓'); setTimeout(poll, 2500);
     return true;
-  } catch(e) { if (!locked && !quiet) toast('No se pudo: ' + humanErr(e.message)); return false; }
-  finally { done(); document.querySelectorAll(ctl).forEach(b => b.disabled = false); render(); }  // render: vuelve a apagar lo que no tiene conexión
+  } catch(e) { delete PEDIDO[entity_id]; if (!locked && !quiet) toast('No se pudo: ' + humanErr(e.message)); return false; }
+  finally { done(); svcBusy--; enciende(); $('#toggles')._html = null; render(); }  // render: vuelve a apagar lo que no tiene conexión
 }
 
 /* ---------- navegación ---------- */
@@ -1160,12 +1206,17 @@ function summary(r){
   const off = !lm || ['unavailable', 'unknown'].includes(lm.state) || !!(seen0 && Date.now() - new Date(seen0) > 180e3);
   let txt, col;
   if (off) { txt = r.kind !== 'landroid' && ['mowing','going_out','going_home'].includes(v('sensor','actividad')) && v('sensor','ultima_conexion') && Date.now() - new Date(v('sensor','ultima_conexion')) < 3 * 3600e3 ? 'Fuera de alcance' : 'Sin conexión'; col = '#8a8f92'; }
-  else if (r.kind === 'landroid') { txt = LMS[lm.state] || lm.state; col = {mowing:'#47d35a', edgecut:'#47d35a', returning:'#47d35a', error:'#ff3b30', escaped_digital_fence:'#ff3b30', idle:'#ff9f0a'}[lm.state] || '#ffc20e'; }
+  else if (r.kind === 'landroid') {
+    const [p0, k0] = [P, KIND]; let f; P = r.id; KIND = r.kind;  // la misma lectura que su pantalla, aunque se mire el otro
+    try { f = readLandroid().flags; } finally { P = p0; KIND = k0; }
+    const mal = f.upsideDown ? 'Volcado' : f.lifted ? 'Levantado' : f.error ? 'Con error' : f.chargeFail ? 'Error al cargar' : f.stuck ? 'Parado por atasco' : null;
+    if (mal) return {txt: mal, col: f.lifted || f.stuck ? '#ff9f0a' : '#ff3b30', bat: v('sensor','bateria'), seen: null};
+    txt = LMS[lm.state] || lm.state; col = {mowing:'#47d35a', edgecut:'#47d35a', returning:'#47d35a', error:'#ff3b30', escaped_digital_fence:'#ff3b30', idle:'#ff9f0a'}[lm.state] || '#ffc20e'; }
   else {
     const a = v('sensor','actividad'), bad = v('binary_sensor','averia') === 'on';
     const up = v('binary_sensor','volcado') === 'on', lift = v('binary_sensor','levantado') === 'on';  // igual de prioritarios que en la pantalla
     // «sin actividad» es su código; para quien lo mira es «Parado» (lo mismo que dice el «Ahora» de abajo)
-    txt = up ? 'Volcado' : lift ? 'Levantado' : bad ? 'Con error' : (a && a !== 'none' ? ACTIVITY[a] : null) || 'Parado';
+    txt = up ? 'Volcado' : lift ? 'Levantado' : bad ? 'Con error' : ({mowing: 'Cortando', parked: 'En la base', none: null}[a] ?? ACTIVITY[a]) || 'Parado';  // corto: en la cabecera va en una línea
     col = up || bad ? '#ff3b30' : lift ? '#ff9f0a' : ['mowing','going_out','going_home'].includes(a) ? '#47d35a' : a === 'charging' ? '#3fa9ff' : '#ffc20e';
   }
   const seen = v('sensor', r.kind === 'landroid' ? 'ultima_actualizacion' : 'ultima_conexion');
@@ -1176,10 +1227,10 @@ function renderRobots(){
   // arriba, el robot que se ve y cómo está en una frase (tocar el nombre abre «Mis robots»: nombre, contraseña…).
   // Con dos o más robots, delante van los avatares (uno por robot) y el nombre es el del que se ve
   $('#rname').textContent = me.name;
-  $('#rsub').textContent = isLocked(me) ? 'Con contraseña' : [ms.txt, ms.bat != null ? ms.bat + ' %' : null].filter(Boolean).join(' · ');
+  $('#rsub').textContent = isLocked(me) ? 'Con contraseña' : [ms.txt, ms.bat != null ? ms.bat + '\u00a0%' : null].filter(Boolean).join(' · ');
   $('#rsub').hidden = false;
   // el icono de arriba es el robot que se ve (su propio modelo), nunca el del otro
-  const icon = `static/${KIND === 'landroid' ? 'rob3d_landroid' : 'rob3d'}/icono.webp?v=1`;  // recorte justo del robot
+  const icon = `static/${KIND === 'landroid' ? 'rob3d_landroid' : 'rob3d'}/icono.webp?v=2`;  // recorte justo del robot
   if ($('#ricon').getAttribute('src') !== icon) $('#ricon').src = icon;
   $('#ricon').hidden = many;
   $('#rcnt').hidden = true;
@@ -1190,7 +1241,7 @@ function renderRobots(){
     const s = summary(r), on = r.id === P, ld = r.kind === 'landroid';
     const sub = isLocked(r) ? 'con contraseña' : [s.txt, s.bat != null ? s.bat + ' %' : null].filter(Boolean).join(' · ');
     const cls = [on ? 'on' : '', ld ? 'ld' : '', s.txt === 'Sin conexión' ? 'off' : ''].filter(Boolean).join(' ');
-    return `<button data-r="${esc(r.id)}" class="${cls}" aria-pressed="${on}" aria-label="${esc(r.name)}: ${esc(sub)}" title="${esc(r.name)} · ${esc(sub)} (mantén pulsado para cambiar el nombre)"><img src="static/${ld ? 'rob3d_landroid' : 'rob3d'}/icono.webp?v=1" alt=""><span class="dotc" style="--c:${s.col}"></span></button>`;
+    return `<button data-r="${esc(r.id)}" class="${cls}" aria-pressed="${on}" aria-label="${esc(r.name)}: ${esc(sub)}" title="${esc(r.name)} · ${esc(sub)} (mantén pulsado para cambiar el nombre)"><img src="static/${ld ? 'rob3d_landroid' : 'rob3d'}/icono.webp?v=2" alt=""><span class="dotc" style="--c:${s.col}"></span></button>`;
   }).join(''));
   if (!$('#sheet').hidden) drawSheet();
 }
@@ -1202,7 +1253,7 @@ function drawSheet(){
     const acts = lk ? `<button class="chip" data-open="${id}">🔓 Desbloquear</button>`
       : `<button class="chip" data-edit="${id}">✎ Nombre</button><button class="chip" data-pass="${id}">🔒 ${r.locked ? 'Cambiar o quitar contraseña' : 'Poner contraseña'}</button>${r.locked ? `<button class="chip" data-close="${id}">Bloquear ya</button>` : ''}`;
     return `<div class="rwrap"><button class="rcard${r.id === P ? ' on' : ''}" data-r="${id}">
-      <img src="static/${ld ? 'rob3d_landroid' : 'rob3d'}/turn_00.webp?v=2" alt="" onerror="this.onerror=null;this.src='static/rob3d/turn_00.webp?v=1';this.classList.add('ld')">
+      <img src="static/${ld ? 'rob3d_landroid' : 'rob3d'}/turn_00.webp?v=3" alt="">
       <span class="tx"><b>${esc(r.name)}${r.locked ? ' 🔒' : ''}</b><small>${ld ? 'Worx Landroid · Wi-Fi' : 'McCulloch ROB · Bluetooth'}</small>
       <span class="st"><span class="dotc" style="--c:${s.col}"></span>${esc(s.txt)}${s.seen ? ' · ' + esc(s.seen) : ''}</span></span>
       <span class="bt">${s.bat != null ? esc(s.bat) + '%' : '–'}</span></button>
@@ -1213,6 +1264,7 @@ function pickRobot(id){
   const r = ROBOTS.find(x => x.id === id) || ROBOTS[0];
   const changed = r.id !== P;
   P = r.id; KIND = r.kind; document.body.dataset.kind = KIND;
+  if (changed && !$('#dlg').hidden) $('#dlgc').click();  // una pregunta a medias era del otro robot
   if (changed) editing = false;  // un horario a medio editar es de su robot: no pasa al otro
   try { localStorage.setItem('robot', P); localStorage.setItem('robotKind', KIND); } catch(e) {}
   $('#sheet').hidden = true;
@@ -1235,6 +1287,7 @@ function applyLock(){
   const r = curRobot(), lk = isLocked(r);
   document.body.classList.toggle('rlocked', lk);
   if (!lk) return false;
+  cierraInforme();
   $('#lkname').textContent = r.name;
   const other = ROBOTS.find(x => x.id !== r.id && !isLocked(x));
   $('#lkother').hidden = !other;
@@ -1254,8 +1307,9 @@ function ask({title, text = '', fields, ok = 'Aceptar'}){
       ? `<label class="fld chk"><input data-k="${f.k}" type="checkbox"${f.value ? ' checked' : ''}><span>${esc(f.label)}</span></label>`
       : `<label class="fld"><span>${esc(f.label)}</span><input data-k="${f.k}" type="${f.type || 'text'}" ${f.num ? 'inputmode="numeric" pattern="[0-9]*" autocomplete="off"' : ''} maxlength="${f.max || 30}" value="${esc(f.value || '')}"></label>`).join('');
     $('#dlg').hidden = false;
-    setTimeout(() => $('#dlgf input')?.focus({preventScroll:true}), 180);
-    const done = v => { $('#dlg').hidden = true; $('#dlgo').onclick = $('#dlgc').onclick = $('#dlgf').onkeydown = null; res(v); };
+    const antes = document.activeElement;
+    setTimeout(() => ($('#dlgf input') || $('#dlgc')).focus({preventScroll:true}), 180);
+    const done = v => { $('#dlg').hidden = true; antes?.focus?.({preventScroll:true}); $('#dlgo').onclick = $('#dlgc').onclick = $('#dlgf').onkeydown = null; res(v); };
     $('#dlgc').onclick = () => done(null);
     $('#dlgo').onclick = () => done(Object.fromEntries([...$('#dlgf').querySelectorAll('input,select')].map(i => [i.dataset.k, i.type === 'checkbox' ? i.checked : i.value.trim()])));
     $('#dlgf').onkeydown = e => { if (e.key === 'Enter') $('#dlgo').click(); };
@@ -1303,7 +1357,7 @@ async function passRobot(id){
   if (r.locked && v.nueva && !/^\d{4,8}$/.test(v.nueva)) return toast('La nueva tiene que ser de 4 a 8 cifras');
   const res = await postJSON('api/robots/clave', {id, actual: v.actual || '', nueva: v.nueva || ''});
   if (!res.ok) return toast(await errorOf(res));
-  toast(v.nueva ? 'Contraseña guardada ✓ · si quieres sus avisos aquí, vuelve a activarlos en Ajustes' : 'Contraseña quitada ✓');
+  toast(v.nueva ? 'Contraseña guardada ✓' : 'Contraseña quitada ✓');
   afterRobotsChange();
 }
 async function openRobot(id){
@@ -1319,6 +1373,8 @@ async function closeRobot(id){
   const res = await postJSON('api/robots/cerrar', {id});
   if (!res.ok) return toast(await errorOf(res));
   toast('Bloqueado en este móvil');
+  for (const k of Object.keys(states)) { const o = k.split('.')[1]; if (o === id || o.startsWith(id + '_')) delete states[k]; }
+  try { localStorage.removeItem('ultimaLectura'); } catch(e) {}  // tampoco queda guardado
   afterRobotsChange();
 }
 // también con un solo robot: es donde se le cambia el nombre y se le pone contraseña
@@ -1395,7 +1451,7 @@ function ordenAlert(f){
 }
 async function durante(accion, horas){
   const ctl = '.actions button,.chip', r0 = P;
-  document.querySelectorAll(ctl).forEach(b => b.disabled = true);
+  const enciende = apaga(ctl);
   const done = talking();
   try {
     const r = await api('api/durante', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({r: P, accion, horas})});
@@ -1405,13 +1461,14 @@ async function durante(accion, horas){
     ordPend = accion === 'cortar' && KIND !== 'landroid' && !ya ? {r: r0, t0: Date.now()} : null;
     toast((accion === 'cortar' ? (ordPend ? 'Orden aceptada: cortar ' : 'Cortando ') : 'Aparcado ') + (horas < 1 ? Math.round(horas * 60) + ' min' : horas + ' h') + ' ✓'); setTimeout(poll, 2500);
   } catch(e) { if (!locked) toast('No se pudo: ' + humanErr(e.message)); }
-  finally { done(); document.querySelectorAll(ctl).forEach(b => b.disabled = false); if (Object.keys(states).length) render(); }
+  finally { done(); enciende(); if (Object.keys(states).length) render(); }
 }
 let OFFLINE = false;  // sin conexión: los botones avisan en vez de esperar a que falle la orden
 document.querySelector('.actions').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   // el McCulloch se conecta al mandarle una orden: con la señal floja HA lo marca «sin conexión» a ratos y aun así la orden suele llegar, así que se deja intentar
   if (OFFLINE && KIND === 'landroid') return toast('Sin conexión: el robot no llega a la nube de Worx');
+  if (parado()) return toast('Está parado con STOP y no acepta órdenes: pulsa START en el robot, con su PIN');
   const LM = `lawn_mower.${P}`;
   // el McCulloch rechaza a veces «cortar» estando en la base dentro de su horario (StartTrigger: UNKNOWN_ERROR);
   // «cortar 1 h» (orden manual con duración) sí lo acepta: se prueba esa antes de dar el error
@@ -1423,6 +1480,7 @@ document.querySelector('.actions').onclick = e => {
 document.addEventListener('click', e => {
   // órdenes rápidas apagadas sin conexión: se explica en vez de mandar algo que el robot no va a recibir
   if (OFFLINE && KIND === 'landroid' && e.target.closest('.quick [data-btn],.quick [data-mow],.quick [data-park]')) return toast('Sin conexión: se podrá cuando el robot conecte');
+  if (parado() && e.target.closest('.quick [data-btn],.quick [data-mow],.quick [data-park]')) return toast('Está parado con STOP y no acepta órdenes: pulsa START en el robot, con su PIN');
   const b = e.target.closest('[data-btn]'); if (b) svc('button','press',`button.${P}_${b.dataset.btn}`, b.textContent);
   const g = e.target.closest('[data-go]'); if (g) show(g.dataset.go);
   const mw = e.target.closest('[data-mow]'); if (mw) durante('cortar', Number(mw.dataset.mow));
@@ -1475,8 +1533,9 @@ function readMcCulloch(){
   const seen0 = val('sensor','ultima_conexion'), viejo = seen0 && Date.now() - new Date(seen0) > 180e3;
   const offline = !st('lawn_mower') || ['unavailable', 'unknown'].includes(st('lawn_mower').state) || !!viejo;
   const away = offline && ['mowing', 'going_out', 'going_home'].includes(a) && !!seen0 && Date.now() - new Date(seen0) < 3 * 3600e3;  // perdió la señal cortando: casi seguro lejos del receptor
+  const cod = on('binary_sensor','averia') ? val('sensor','error') : '';  // no todos los modelos dan el sensor de levantado/volcado: vale también el código de la avería
   const flags = {kind: 'mcculloch', battery: bat, activity: a, state: s, charging, offline, away,
-    lifted: on('binary_sensor','levantado'), upsideDown: on('binary_sensor','volcado'), collision: on('binary_sensor','choque'),
+    lifted: on('binary_sensor','levantado') || cod === 'lifted', upsideDown: on('binary_sensor','volcado') || cod === 'upside_down', collision: on('binary_sensor','choque'),
     error: on('binary_sensor','averia') || s === 'error' || s === 'fatal_error', inBase: on('binary_sensor','en_la_base')};
   flags.errorText = errText(val('sensor','error'));
   flags.errCode = val('sensor','error');  // la escena 3D dibuja lo que pasa (patina, atascado, fuera del cable)
@@ -1565,19 +1624,20 @@ function renderLdSched(){
   $('#ldcount').textContent = list ? list.length + ' de 14' : '';
   $('#ldadd').disabled = blocked || (list || []).length >= 14;
   const dis = blocked ? ' disabled' : '';
-  $('#ldlist').innerHTML = list == null ? '<p class="empty" style="margin:0">El horario se sabrá cuando el robot conecte.</p>'
+  setHTML($('#ldlist'), list == null ? '<p class="empty" style="margin:0">El horario se sabrá cuando el robot conecte.</p>'
     : list.length ? list.map((x, i) => `<div class="ldrow"><span class="tx"><b>${esc(slotLabel(x))}</b><small>${Math.floor(x.duration / 60)} h${x.duration % 60 ? ' ' + x.duration % 60 + ' min' : ''}${x.boundary ? ' · repasa los bordes' : ''}</small></span><button data-lde="${i}"${dis}>Cambiar</button><button data-ldd="${i}"${dis}>Quitar</button></div>`).join('')
-    : '<p class="empty" style="margin:0">Sin franjas: el robot solo corta cuando se lo mandas.</p>';
+    : '<p class="empty" style="margin:0">Sin franjas: el robot solo corta cuando se lo mandas.</p>');
 }
 async function ldSend(body, label, want, gone){
   if (OFFLINE) return toast('Sin conexión: el robot no llega a la nube de Worx');
+  // bloqueado desde ya: la nube tarda hasta un minuto en contestar y un segundo cambio pisaría a este
+  const mine = ldPend = {r: P, want, gone, label, t0: Date.now()}; savePend(); renderLdSched();
   toast('Mandando al robot…');
   try {
-    const r = await postJSON('api/franja', {r: P, ...body});
+    const r = await postJSON('api/franja', {r: mine.r, ...body});
     if (r.status === 423) afterRobotsChange();
     if (!r.ok) throw new Error(await errorOf(r));
-    ldPend = {r: P, want, gone, label, t0: Date.now()}; savePend(); renderLdSched();
-  } catch(e) { if (!locked) toast('No se pudo: ' + e.message); }
+  } catch(e) { if (ldPend === mine) { ldPend = null; savePend(); renderLdSched(); } if (!locked) toast('No se pudo: ' + e.message); }
 }
 async function ldDialog(x){  // x: franja a cambiar, o null para añadir
   const v = await ask({title: x ? 'Cambiar franja' : 'Añadir franja', ok: x ? 'Cambiar' : 'Añadir',
@@ -1648,23 +1708,26 @@ function render(){
   const d = KIND === 'landroid' ? readLandroid() : readMcCulloch(), flags = d.flags, bat = flags.battery, a = flags.activity;
   LINK = d.foot;  // «Bluetooth → ESP32 → Home Assistant»: se enseña en Ajustes, no al pie de cada pantalla
   // robot sin conexión: ya lo dicen la escena, «Ahora» y la cabecera; la píldora queda para cuando falla el servidor
-  setLive(!flags.offline, null); $('#live').hidden = !!flags.offline;
-  OFFLINE = !!flags.offline; $('.actions').classList.toggle('na', OFFLINE && flags.kind === 'landroid');
-  document.querySelectorAll('.quick').forEach(c => c.classList.toggle('na', OFFLINE && flags.kind === 'landroid'));  // órdenes rápidas, igual de apagadas
+  if (serverOk) { setLive(!flags.offline, null); $('#live').hidden = !!flags.offline; }
+  OFFLINE = !!flags.offline; if (serverOk) $('.actions').classList.toggle('na', (OFFLINE && flags.kind === 'landroid') || parado());
+  document.querySelectorAll('.quick').forEach(c => c.classList.toggle('na', (OFFLINE && flags.kind === 'landroid') || parado()));  // órdenes rápidas, igual de apagadas
   // batería arriba a la derecha de la escena: cifra, barrita de nivel, rayo si carga y roja si queda poca
   $('#bat').textContent = isNaN(bat) ? '–' : bat + ' %';
   $('#batsub').textContent = flags.charging ? '⚡' : '';
   $('#batbar').style.setProperty('--lvl', (isNaN(bat) ? 0 : bat) + '%');
   $('#batchip').classList.toggle('low', bat < 20 && !flags.charging);
   $('#batchip').classList.toggle('chg', !!flags.charging);
-  $('#alerts').innerHTML = d.alerts.join('');
+  if (serverOk) setHTML($('#alerts'), d.alerts.join(''));
 
   const unknownSched = d.tasks == null, tasks = d.tasks || [];
   // junto a la batería: lo que va a pasar (el estado ya lo dice la etiqueta de la foto)
-  const run = runningNow(tasks), nx = nextRun(tasks);
+  const man = flags.offline ? null : ordenManual(), siempre = KIND !== 'landroid' && !flags.offline && val('sensor','modo') === 'home';
+  flags.hold = siempre ? 'Aparcado hasta que lo mandes volver al horario' : man && !man.mow ? 'Aparcado hasta ' + man.txt : unknownSched ? (flags.offline ? 'El horario se sabrá al conectar' : 'Horario aún sin leer') : null;
+  flags.manual = man && man.mow ? man.txt : null;
+  const run = siempre || (man && !man.mow) ? null : runningNow(tasks), nx = nextRun(tasks);
   // datos para la indicación de la escena (qué está haciendo y qué viene)
-  flags.until = run ? endHM(run) : null;
-  flags.next = nx ? (nx.k === 0 ? 'hoy' : nx.k === 1 ? 'mañana' : 'el ' + DLONG[nx.d]) + ' a las ' + hm(nx.m) : null;
+  flags.until = flags.manual || (run ? 'las ' + endHM(run) : null);
+  flags.next = nx && !flags.hold ? (nx.k === 0 ? 'hoy' : nx.k === 1 ? 'mañana' : 'el ' + DLONG[nx.d]) + ' a las ' + hm(nx.m) : null;
   flags.lastSeen = d.seen && !isNaN(new Date(d.seen)) ? ago(d.seen) : null;  // sigue disponible sin robot
   flags.offMin = d.seen && !isNaN(new Date(d.seen)) ? (Date.now() - new Date(d.seen)) / 6e4 : null;
   window.robot3d && window.robot3d.update(flags);
@@ -1688,11 +1751,22 @@ function render(){
   if (st('lawn_mower')) document.body.classList.remove('stale');
 }
 
+// orden manual en marcha (cortar o aparcar N horas): hasta cuándo dura; manda sobre el horario
+function ordenManual(){
+  const o = st('sensor','orden_manual'), mow = o?.state === 'forcedmow';
+  if (KIND === 'landroid' || !(mow || o?.state === 'forcedpark')) return null;
+  const t = Date.parse(o.attributes?.inicio) + Number(o.attributes?.duracion_s) * 1e3;
+  if (!(t > Date.now())) return null;
+  const d = new Date(t), hoy = d.toDateString() === new Date().toDateString();
+  return {mow, txt: (hoy ? '' : 'el ' + DLONG[(d.getDay() + 6) % 7] + ' a ') + 'las ' + hm(d.getHours() * 60 + d.getMinutes())};
+}
+// parado con el botón STOP: el robot rechaza todo lo que llega por Bluetooth hasta que alguien pulse START en él
+const parado = () => KIND !== 'landroid' && !OFFLINE && val('sensor','estado') === 'stopped';
 // qué hace, por qué y qué viene, en una frase; y qué orden es la que toca (botón grande)
 function nowText(f, run, nx, unknownSched){
   const until = run ? endHM(run) : null;
-  const next = nx ? 'Próximo corte: ' + (nx.k === 0 ? 'hoy' : nx.k === 1 ? 'mañana' : 'el ' + DLONG[nx.d]) + ' a las ' + hm(nx.m)
-    : unknownSched || f.offline ? 'El horario se sabrá al conectar' : 'Sin horario: corta cuando se lo mandes';
+  const next = f.hold ? f.hold : nx ? 'Próximo corte: ' + (nx.k === 0 ? 'hoy' : nx.k === 1 ? 'mañana' : 'el ' + DLONG[nx.d]) + ' a las ' + hm(nx.m)
+    : f.offline ? 'El horario se sabrá al conectar' : 'Sin horario: corta cuando se lo mandes';
   const ld = KIND === 'landroid';
   if (f.offline && f.away) return {v: 'Fuera de alcance', d: 'Seguramente cortando lejos del receptor' + (f.lastSeen ? ' · último dato ' + f.lastSeen : ''), main: 'start', mainLabel: 'Cortar'};
   // McCulloch con más de 30 min sin datos: el robot rechaza el Bluetooth y la app no puede despertarlo
@@ -1708,15 +1782,16 @@ function nowText(f, run, nx, unknownSched){
   if (f.chargeFail) return {v: 'Error al cargar', d: 'Está en la base pero no carga: revisa los contactos', main: 'start', mainLabel: 'Cortar'};
   if (f.stuck) return {v: 'Parado por atasco', d: 'Fuera de la base y sin error: lo más probable es que esté atascado', main: 'start', mainLabel: 'Cortar'};
   const a = f.activity;
-  if (a === 'mowing' || a === 'going_out') return {v: a === 'going_out' ? 'Saliendo a cortar' : 'Cortando', d: until ? 'Hasta las ' + until : 'Hasta que termine o lo pares', main: 'pause', mainLabel: 'Pausa'};
+  if (a === 'mowing' || a === 'going_out') return {v: a === 'going_out' ? 'Saliendo a cortar' : 'Cortando', d: f.until ? 'Hasta ' + f.until : 'Hasta que termine o lo pares', main: 'pause', mainLabel: 'Pausa'};
   if (a === 'going_home') return {v: 'Volviendo a la base', d: next, main: 'start', mainLabel: 'Seguir'};  // «Seguir cortando» no cabía en el botón
   // con lluvia no sale: no se dice «en su franja, hasta las 14:00» como si fuera a cortar
   if (f.charging) return {v: 'Cargando en la base', d: f.rain ? 'Llueve: espera a que se seque' : run ? 'Sale a cortar al terminar de cargar' : next, main: 'start', mainLabel: 'Cortar'};
   // en la base dentro de su horario: decir por qué no sale (con SensorControl, el robot decide si el césped lo necesita)
   const sc = !ld && on('switch', 'sensorcontrol_ritmo_segun_crecimiento');
   if (f.inBase) return {v: 'En la base', d: f.rain ? 'Llueve: espera a que se seque' : run ? (sc ? `Descansa: SensorControl ve que el césped no lo necesita. Puede salir hasta las ${until}` : `Puede salir a cortar hasta las ${until}`) : next, main: 'start', mainLabel: 'Cortar'};
+  if (f.state === 'paused') return {v: 'En pausa', d: run ? `Su franja dura hasta las ${until}` : next, main: 'start', mainLabel: 'Seguir'};
   if (run) return {v: 'Parado en su franja', d: `Debería cortar hasta las ${until}. ¿Lo has pausado tú?`, main: 'start', mainLabel: 'Seguir'};
-  return {v: f.state === 'paused' ? 'En pausa' : 'Parado', d: next, main: 'start', mainLabel: 'Cortar'};
+  return {v: 'Parado', d: next, main: 'start', mainLabel: 'Cortar'};
 }
 // barra del día: las franjas de hoy en verde y una raya en la hora de ahora
 function drawDayBar(tasks){
@@ -1794,6 +1869,7 @@ function solape(i){
 }
 function drawEditor(){
   const dirty = JSON.stringify(draft) !== original;
+  editing = dirty;  // deshecho a mano = sin cambios: vuelve a seguir al robot
   $('#dirty').hidden = !dirty; $('#discard').hidden = !dirty;
   const errs = draft.map(validate);
   // horario del robot sin leer: no se deja grabar (sustituiría uno que no vemos)
@@ -1811,7 +1887,7 @@ function drawEditor(){
         <span class="dur">${d > 0 ? Math.floor(d / 60) + ' h' + (d % 60 ? ' ' + d % 60 + ' min' : '') : ''}</span>
         <button class="del" data-del aria-label="Quitar franja"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       </div>
-      <div class="days">${DAYS.map((dd, j) => `<button class="${t.days.includes(dd) ? 'on' : ''}" data-day="${dd}" aria-label="${DLONG[j]}">${DN[j]}</button>`).join('')}</div>
+      <div class="days">${DAYS.map((dd, j) => `<button class="${t.days.includes(dd) ? 'on' : ''}" aria-pressed="${t.days.includes(dd)}" data-day="${dd}" aria-label="${DLONG[j]}">${DN[j]}</button>`).join('')}</div>
       ${errs[i] ? `<div class="err">${errs[i]}</div>` : solape(i) ? `<div class="muted" style="font-size:13px;margin-top:8px">${solape(i)}</div>` : ''}
       ${t.split ? '<div class="muted" style="font-size:12px;margin-top:8px">Cruza la medianoche: se ve partida en dos franjas (hasta las 24:00 y desde las 00:00 del día siguiente) que juntas hacen lo mismo.</div>' : ''}
     </div>`;
@@ -1828,7 +1904,8 @@ $('#tasks').addEventListener('click', e => {
 $('#add').onclick = () => { draft.push({start:'09:00', end:'18:00', days:DAYS.slice(0,5)}); editing = true; drawEditor(); };
 $('#discard').onclick = () => { editing = false; render(); };
 $('#save').onclick = async () => {
-  const me = P;
+  const me = P, card = $('#tasks').closest('.card');
+  card.inert = true;  // lo que se tocara mientras graba se perdería
   $('#save').disabled = true; toast('Grabando el horario en el robot…', true);
   try {
     const tasks = draft.map(t => ({start: t.start, end: endMin(t.end) === 1440 ? '24:00' : t.end, days: t.days}));
@@ -1841,6 +1918,7 @@ $('#save').onclick = async () => {
     await poll();
     if (j.tasks && me === P) loadEditor(j.tasks);
   } catch(e) { if (!locked) toast('No se pudo guardar: ' + humanErr(e.message)); else $('#toast').classList.remove('show'); drawEditor(); }
+  finally { card.inert = false; }
 };
 
 /* ---------- datos ---------- */
@@ -1850,10 +1928,13 @@ function renderAll(){
   const all = Object.values(states).filter(x => { const [dom, obj] = x.entity_id.split('.'); return !['button', 'update'].includes(dom) && (obj === P || obj.startsWith(P + '_')); })
     .sort((a, b) => (a.attributes.friendly_name || '').localeCompare(b.attributes.friendly_name || '', 'es'));
   const name = x => { const n = x.attributes.friendly_name || x.entity_id; return (base && n.startsWith(base + ' ') ? n.slice(base.length + 1) : n.replace(/^Robot cortacésped\s*/i, '')) || n; };
-  $('#allcount').textContent = all.length + ' datos';
+  $('#allcount').textContent = all.length + (all.length === 1 ? ' dato' : ' datos');
   // sin dato: «—» y sin unidad (antes «unavailable %»); on/off en castellano; la fila del propio robot es su estado
   const self = x => x.entity_id.split('.')[1] === P;
-  const shown = x => ['unavailable', 'unknown'].includes(x.state) ? '—' : x.state === 'on' ? 'sí' : x.state === 'off' ? 'no'
+  const WORD = {estado: v => STATE[v], actividad: v => ACTIVITY[v], orden_manual: v => ORDER[v], modo: v => MODE[v], numero_de_serie: v => v,
+    error: v => ['ninguno', 'no_error'].includes(v) ? 'Sin errores' : errText(v), ultimo_aviso: errText, ultimo_incidente: errText};
+  const word = x => WORD[x.entity_id.split('.')[1].slice(P.length + 1)]?.(x.state);
+  const shown = x => ['unavailable', 'unknown', ''].includes(x.state) ? '—' : word(x) ? word(x) : x.state === 'on' ? 'sí' : x.state === 'off' ? 'no'
     : self(x) ? (LMS[x.state] || x.state)
     : /^\d{4}-\d\d-\d\dT/.test(x.state) ? fmtDate(x.state)  // fechas legibles, no «2026-11-13T08:00:00+00:00»
     : (x.state !== '' && !isNaN(x.state) ? Number(x.state).toLocaleString('es-ES', {maximumFractionDigits: 1}) : x.state)  // «524,6», no «524.583333333333»
@@ -1907,7 +1988,7 @@ function renderDatos(){
     + row('Señal del cable', val('sensor','calidad_senal_del_cable') != null ? val('sensor','calidad_senal_del_cable') + ' %' : null)
     + row('Temperatura interna', temp != null ? h1(Number(temp) / 10) + ' °C (estimada)' : null)
     + row('Levantado', yn('levantado')) + row('Choque ahora', yn('choque')) + row('Volcado', yn('volcado'))
-    + row('Orden manual', ({none: 'Ninguna', forcedpark: 'Aparcado a la fuerza', forcedmow: 'Cortando a la fuerza'})[val('sensor','orden_manual')] || val('sensor','orden_manual'));
+    + row('Orden manual', ORDER[val('sensor','orden_manual')] || val('sensor','orden_manual'));
   // casillas sin dato (el robot no lo da) no se pintan
   const num = k => val('sensor', k) == null ? null : Number(val('sensor', k)).toLocaleString('es-ES');  // sin dato: no se pinta (nunca un 0 falso)
   const cut = Number(val('sensor','tiempo_total_cortando')), cycles = Number(val('sensor','ciclos_de_carga'));
@@ -1919,12 +2000,22 @@ function renderDatos(){
   const msgs = st('sensor','ultimo_aviso')?.attributes?.avisos || [];
   const total = st('sensor','ultimo_aviso')?.attributes?.total;
   $('#msgcount').textContent = total ? total + ' en la memoria' : '';
-  $('#msgs').innerHTML = msgs.length ? msgs.map(x => `<div class="msg"><span class="dot s${x.gravedad}"></span><div><b>${esc(errText(x.texto))}</b><br><small>${fmtDate(x.fecha)} · código ${x.codigo}</small></div></div>`).join('') : '<div class="empty">Sin avisos.</div>';
+  $('#msgs').innerHTML = msgs.length ? msgs.map(x => `<div class="msg"><span class="dot s${esc(x.gravedad)}"></span><div><b>${esc(errText(x.texto))}</b><br><small>${fmtDate(x.fecha)} · código ${esc(x.codigo)}</small></div></div>`).join('') : '<div class="empty">Sin avisos.</div>';
+  renderIncidents();
   renderHealth();
   renderAll();
 }
 
 /* ---------- salud del robot e informe (McCulloch) ---------- */
+// caja negra de la integración: qué medía el robot en cada parada por avería (inclinación y balanceo, tal cual los da él)
+const incidents = () => st('sensor','ultimo_incidente')?.attributes?.incidentes || [];
+const incText = i => [i.bateria != null ? 'batería ' + i.bateria + ' %' : null, i.minutos_fuera != null ? i.minutos_fuera + ' min después de salir' : null,
+  i.inclinacion != null ? 'inclinación ' + i.inclinacion : null, i.balanceo != null ? 'balanceo ' + i.balanceo : null,
+  i.levantado ? 'levantado' : null, i.choque ? 'chocando' : null, i.volcado ? 'volcado' : null].filter(Boolean).join(' · ');
+function renderIncidents(){
+  const l = incidents(); $('#incbox').hidden = !l.length;
+  $('#incs').innerHTML = l.slice(0, 8).map(i => `<div class="msg"><span class="dot s2"></span><div><b>${esc(errText(i.texto))}</b><br><small>${esc([fmtDate(i.fecha), incText(i)].filter(Boolean).join(' · '))}</small></div></div>`).join('');
+}
 const durMin = m => m >= 1440 ? Math.round(m / 1440) + ' d' : m >= 90 ? Math.round(m / 60) + ' h' : Math.round(m) + ' min';
 // con qué fuerza oye el receptor al robot: por debajo de −85 dBm la conexión se corta a menudo
 function bleItem(add){
@@ -1941,11 +2032,13 @@ function bleItem(add){
   else add('ok', txt(0, 'Señal Bluetooth buena'), de.trim());
 }
 // lo que hicieron solas las automatizaciones de HA (contadores)
-// (solo lo de las últimas 24 h: lo de la semana ya está en su resumen)
+// (solo lo de hoy: lo de la semana ya está en su resumen)
+const SUBIO = {};  // contador -> cuándo subió por última vez
 const veces = n => n + (n === 1 ? ' vez' : ' veces');
 function autoItems(add){
-  const c = (k, t) => { const s = st('counter', k); if (!s || !(Number(s.state) > 0)) return;
-    if (Date.now() - new Date(s.last_changed) < 864e5) add('info', t, 'Hoy a las ' + new Date(s.last_changed).toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'}) + '. Total: ' + veces(Number(s.state)) + '.'); };
+  // la hora sale del historial: la fecha del contador también cambia al reiniciar HA
+  const c = (k, t) => { const s = st('counter', k), at = SUBIO[k]; if (!s || !at) return;
+    if (new Date(at).toDateString() === new Date().toDateString()) add('info', t, 'Hoy a las ' + new Date(at).toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'}) + '. Total: ' + veces(Number(s.state)) + '.'); };
   c('reinicios_receptor', 'Receptor reiniciado solo hoy');
   c('vueltas_programacion', 'Sacado de «aparcado» hoy');
 }
@@ -1982,6 +2075,10 @@ function healthItems(){
   const run = num('sensor','tiempo_total_en_marcha'), seek = num('sensor','tiempo_total_buscando_la_base');
   if (run > 0 && seek / run > 0.05) add('warn', 'Pasa el ' + Math.round(seek / run * 100) + ' % del tiempo buscando la base', 'Revisa el cable guía y que la base esté plana y con 2 m libres delante.');
   if (num('sensor','tiempo_total_cortando') > 100 && num('sensor','uso_de_las_cuchillas') === 0) add('info', 'Cuchillas a 0 h', 'El contador está a cero: se reseteó o no se lee. Cambia las cuchillas si hace tiempo.');
+  if (num('sensor','uso_de_las_cuchillas') >= 120) add('info', 'Cuchillas: ' + Math.round(num('sensor','uso_de_las_cuchillas')) + ' h de uso', 'Mira si siguen afiladas. Al cambiarlas: Ajustes → Mantenimiento → Cuchillas nuevas.');
+  const rep = incidents().filter(i => Date.now() - new Date(i.fecha) < 30 * 864e5).reduce((m, i) => (m[i.texto] = (m[i.texto] || 0) + 1, m), {});
+  const peor = Object.entries(rep).sort((a, b) => b[1] - a[1])[0];
+  if (peor && peor[1] >= 3) add('warn', errText(peor[0]) + ': ' + peor[1] + ' veces en 30 días', 'Se repite: mira dónde se queda. Más abajo tienes cómo estaba cada vez.');
   const av = st('sensor','ultimo_aviso')?.attributes?.avisos || [];
   if (av.length) { const d = (Date.now() - new Date(av[0].fecha)) / 864e5; add(d < 14 ? 'warn' : 'ok', 'Último aviso: ' + errText(av[0].texto), cap(ago(av[0].fecha)) + '.'); }
   if (!on('binary_sensor','cargando') && on('binary_sensor','en_la_base') && num('sensor','bateria') < 90) add('bad', 'En la base y sin cargar con ' + num('sensor','bateria') + ' %', 'Posible fallo de la base o de los contactos.');
@@ -1993,24 +2090,24 @@ function renderHealth(){
   const sn = $('#stopnote'); if (sn) sn.hidden = !(KIND !== 'landroid' && conectado && val('sensor','estado') === 'stopped');
   if (KIND === 'landroid') return;
   const ord = {bad: 0, warn: 1, info: 2, ok: 3};  // lo que hay que mirar, arriba
-  $('#health').innerHTML = healthItems().sort((a, b) => ord[a.lv] - ord[b.lv]).map(x => `<div class="hl ${x.lv}"><i></i><div><b>${esc(x.t)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}${x.act === 'resume' ? '<button class="chip" data-resume style="margin-top:6px">Volver a su horario</button>' : ''}</div></div>`).join('');
+  setHTML($('#health'), healthItems().sort((a, b) => ord[a.lv] - ord[b.lv]).map(x => `<div class="hl ${x.lv}"><i></i><div><b>${esc(x.t)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}${x.act === 'resume' ? '<button class="chip" data-resume style="margin-top:6px">Volver a su horario</button>' : ''}</div></div>`).join(''));
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-resume]')) svc('button', 'press', `button.${P}_volver_a_la_programacion`, 'Vuelve a su horario'); });
 function buildReport(){
   const tb = (head, rows) => `<table>${head ? `<tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` : ''}${rows.filter(r => r[1] != null && r[1] !== '').map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
   const n = k => val('sensor', k), hh = t => t == null ? null : Math.round(Number(t)).toLocaleString('es-ES') + ' h';
-  const mm = x => x >= 1440 ? '24:00' : String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
-  const tareas = st('sensor','programacion_tareas')?.attributes?.tareas || [];
-  const sched = tareas.map(t => [`${mm(t.start_time_in_minutes)} a ${mm(t.start_time_in_minutes + t.duration_in_minutes)}`, DAYS.map((d, i) => t['on_' + d] ? DLONG[i] : null).filter(Boolean).join(', ')]);
+  const leidas = st('sensor','programacion_tareas')?.attributes?.tareas, tareas = leidas || [];
+  const sched = tareas.map(t => [`${hm(t.start_time_in_minutes)} a ${endHM(t)}`, DAYS.map((d, i) => t['on_' + d] ? DLONG[i] : null).filter(Boolean).join(', ')]);
   const av = st('sensor','ultimo_aviso')?.attributes?.avisos || [];
   const lvl = {ok: 'Bien', warn: 'Vigilar', bad: 'Fallo', info: 'Nota'};
   return `<h1>${esc($('#rname').textContent)}</h1><p class="sub">Informe del ${new Date().toLocaleString('es-ES')} · datos leídos por ${esc(LINK || 'Bluetooth')}</p>`
     + `<h2>Resumen</h2>` + tb(['', 'Qué', 'Detalle'], healthItems().map(x => [lvl[x.lv], x.t, x.d]).map(r => [r[0], r[1], r[2] || '–']))
     + `<h2>Ahora mismo</h2>` + tb(null, [['Estado', STATE[n('estado')] || n('estado')], ['Actividad', ACTIVITY[n('actividad')] || n('actividad')], ['Batería', n('bateria') != null ? n('bateria') + ' %' : null], ['En la base', val('binary_sensor','en_la_base') != null ? (on('binary_sensor','en_la_base') ? 'sí' : 'no') : null], ['Cargando', val('binary_sensor','cargando') != null ? (on('binary_sensor','cargando') ? 'sí' : 'no') : null], ['Modo garaje', val('switch','modo_garaje') != null ? (on('switch','modo_garaje') ? 'activado' : 'apagado') : null]])
     + `<h2>Uso acumulado</h2>` + tb(null, [['En marcha', hh(n('tiempo_total_en_marcha'))], ['Cortando', hh(n('tiempo_total_cortando'))], ['Cargando', hh(n('tiempo_total_cargando'))], ['Buscando la base', hh(n('tiempo_total_buscando_la_base'))], ['Ciclos de carga', n('ciclos_de_carga')], ['Choques', n('choques')], ['Cuchillas desde el último cambio', hh(n('uso_de_las_cuchillas'))]])
-    + `<h2>Horario guardado en el robot</h2>` + (sched.length ? tb(['Horas', 'Días'], sched) : '<p>Sin franjas.</p>')
+    + `<h2>Horario guardado en el robot</h2>` + (sched.length ? tb(['Horas', 'Días'], sched) : leidas ? '<p>Sin franjas.</p>' : '<p>Sin leer todavía: el robot no ha conectado.</p>')
     + `<h2>Últimos avisos (${av.length} de ${st('sensor','ultimo_aviso')?.attributes?.total || '?'})</h2>` + (av.length ? tb(['Fecha', 'Aviso'], av.map(x => [fmtDate(x.fecha), errText(x.texto)])) : '<p>Sin avisos.</p>')
-    + `<h2>Ficha</h2>` + tb(null, [['Modelo', 'McCulloch ROB S800'], ['Nº de serie', n('numero_de_serie')], ['Software', n('version_software')], ['Firmware', n('firmware_aplicacion')], ['Reloj del robot', n('reloj_del_robot') ? fmtDate(n('reloj_del_robot')) : null]]);
+    + (incidents().length ? `<h2>Cómo estaba al pararse</h2>` + tb(['Fecha', 'Avería', 'Datos'], incidents().map(i => [fmtDate(i.fecha), errText(i.texto), incText(i) || '–'])) : '')
+    + `<h2>Ficha</h2>` + tb(null, [['Modelo', 'McCulloch ROB S800'], ['Nº de serie', n('numero_de_serie') && 'acaba en ' + String(n('numero_de_serie')).slice(-3)], ['Software', n('version_software')], ['Firmware', n('firmware_aplicacion')], ['Reloj del robot', n('reloj_del_robot') ? fmtDate(n('reloj_del_robot')) : null]]);
 }
 /* ---------- informe en PDF ----------
    iOS no deja imprimir desde una app web instalada (window.print() no hace nada), así que el PDF se genera aquí mismo,
@@ -2101,20 +2198,21 @@ function makePdf(blocks){
 async function savePdf(){
   let blob;
   try { blob = new Blob([makePdf(reportBlocks())], {type: 'application/pdf'}); } catch (e) { toast('No se pudo crear el PDF'); return; }
-  const name = 'informe-robot-' + new Date().toISOString().slice(0, 10) + '.pdf', file = new File([blob], name, {type: 'application/pdf'});
+  const name = 'informe-robot-' + new Date().toLocaleDateString('sv') + '.pdf', file = new File([blob], name, {type: 'application/pdf'});
   try { if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: 'Informe del robot'}); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }   // cerró la hoja de compartir: no es un fallo
   const url = URL.createObjectURL(blob), a = document.createElement('a');   // ordenador: se descarga
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 $('#rptopen').onclick = () => { $('#rptbody').innerHTML = buildReport(); $('#reportview').hidden = false; };
-$('#rptclose').onclick = () => { $('#reportview').hidden = true; };
+$('#rptclose').onclick = cierraInforme;
 $('#rptpdf').onclick = savePdf;
 $('#rptprint').onclick = () => window.print();
 if (navigator.standalone) $('#rptprint').style.display = 'none';   // en iPhone, app instalada: imprimir no existe, se hace desde «Guardar PDF»
 
 /* ---------- ajustes ---------- */
 const IC = {
+  pasar_el_cable: '<path d="M3 17c4-5 14-5 18 0M12 4v9M8 9l4 4 4-4"/>',
   modo_eco: '<path d="M3 19c3-9 9-12 18-13-1 9-4 15-13 15"/>',
   sensorcontrol_ritmo_segun_crecimiento: '<path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>',
   modo_garaje: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
@@ -2132,6 +2230,7 @@ const TOGGLES = [['modo_eco','Modo ECO','Gasta menos batería con el motor de co
 const TOGGLES_LD_A = [['modo_pausa','Modo fiesta','Se salta el horario hasta que lo quites']];
 const TOGGLES_LD_B = [['bloqueo','Bloqueo','Pide el PIN en el propio robot para moverlo'],['off_limits','Off Limits','Respeta las zonas prohibidas'],['accesos_directos_de_off_limits','Atajos de Off Limits','Cruza las zonas prohibidas por los pasos marcados'],['actualizacion_automatica_de_firmware','Actualizar solo','Instala las versiones nuevas del robot sin preguntar']];
 // [entidad, título, explicación, unidad] — número que se guarda al cambiarlo
+const NUMBERS = [['pasar_el_cable','Pasar el cable','Bájalo si se engancha en un bordillo','cm']];
 const NUMBERS_LD = [['retraso_por_lluvia','Espera tras la lluvia','Tiempo en la base después de llover','min'],['extension_de_tiempo','Extensión del horario','Alarga o acorta todas las franjas','%'],['par_motor','Fuerza de las ruedas','Más para cuestas o césped alto','%']];
 $('#toggles').onchange = e => {
   const k = e.target.dataset.tg; if (k) return svc('switch', e.target.checked ? 'turn_on' : 'turn_off', `switch.${P}_${k}`, 'Ajuste guardado');
@@ -2143,7 +2242,7 @@ $('#toggles').addEventListener('click', e => {
   const b = e.target.closest('.stp button'); if (!b || b.disabled) return;
   const w = b.closest('.stp'), k = w.dataset.nk;
   const step = Number(w.dataset.step) || 1, min = w.dataset.min === '' ? -Infinity : Number(w.dataset.min), max = w.dataset.max === '' ? Infinity : Number(w.dataset.max);
-  const cur = stepPend[k] ? stepPend[k].v : Number(val('number', k)); if (isNaN(cur)) return;
+  const cur = stepPend[k] ? stepPend[k].v : Number(pval('number', k)); if (isNaN(cur)) return;
   const v = Math.min(max, Math.max(min, cur + Number(b.dataset.d) * step));
   w.querySelector('output').textContent = v + ' ' + w.dataset.u;
   if (stepPend[k]) clearTimeout(stepPend[k].t);
@@ -2154,26 +2253,27 @@ $('#toggles').addEventListener('click', e => {
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-reset]'); if (!b) return;
   if (OFFLINE) return toast('Sin conexión: se podrá cuando el robot conecte');
-  if (await ask({title: b.textContent, text: b.dataset.q, fields: [], ok: 'Poner a cero'})) svc('button', 'press', `button.${P}_${b.dataset.reset}`, b.textContent);
+  const ent = `button.${P}_${b.dataset.reset}`;  // el robot de ahora, aunque un aviso cambie de robot con la pregunta abierta
+  if (await ask({title: b.textContent, text: b.dataset.q, fields: [], ok: 'Poner a cero'})) svc('button', 'press', ent, b.textContent);
 });
 function renderRobot(){
   const ld = KIND === 'landroid';
   // con una lista abierta o un +/− a medias no se rehace (si no, el refresco de cada 5 s borraría lo que se está tocando)
-  if (Object.keys(stepPend).length) return;
+  if (Object.keys(stepPend).length || svcBusy) return;
   if ($('#toggles').contains(document.activeElement) && document.activeElement.matches('select')) return;
   const off = (dom, k) => val(dom, k) == null ? 'disabled title="El robot no está conectado"' : '';
   const sic = k => `<div class="sic"><svg viewBox="0 0 24 24">${IC[k] || ''}</svg></div>`;
-  const swRow = ([k, t, d]) => `<div class="srow">${sic(k)}<div class="tx"><b>${t}</b><small>${d}</small></div><label class="sw"><input type="checkbox" data-tg="${k}" ${on('switch', k) ? 'checked' : ''} ${off('switch', k)}><span></span></label></div>`;
-  const numRow = ([k, t, d, u]) => { const a = st('number', k).attributes || {}, v = val('number', k);
-    return `<div class="srow">${sic(k)}<div class="tx"><b>${t}</b><small>${d}</small></div><div class="stp" data-nk="${k}" data-min="${a.min ?? ''}" data-max="${a.max ?? ''}" data-step="${a.step ?? 1}" data-u="${u}"><button type="button" data-d="-1" aria-label="Menos" ${off('number', k)}>−</button><output>${v != null ? Math.round(Number(v)) + ' ' + u : '–'}</output><button type="button" data-d="1" aria-label="Más" ${off('number', k)}>+</button></div></div>`; };
-  const selRow = () => !st('select', 'zona') ? '' : `<div class="srow">${sic('zona')}<div class="tx"><b>Zona</b><small>Por dónde empieza a cortar</small></div><select data-sel="zona" aria-label="Zona" ${off('select', 'zona')}>${(st('select','zona').attributes?.options || []).map(o => `<option${o === val('select','zona') ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+  const swRow = ([k, t, d]) => `<div class="srow">${sic(k)}<div class="tx"><b>${t}</b><small>${d}</small></div><label class="sw"><input type="checkbox" data-tg="${k}" aria-label="${t}" ${pval('switch', k) === 'on' ? 'checked' : ''} ${off('switch', k)}><span></span></label></div>`;
+  const numRow = ([k, t, d, u]) => { const a = st('number', k).attributes || {}, v = pval('number', k);
+    return `<div class="srow">${sic(k)}<div class="tx"><b>${t}</b><small>${d}</small></div><div class="stp" data-nk="${k}" data-min="${a.min ?? ''}" data-max="${a.max ?? ''}" data-step="${a.step ?? 1}" data-u="${u}"><button type="button" data-d="-1" aria-label="${t}: menos" ${off('number', k)}>−</button><output>${v != null ? Math.round(Number(v)) + ' ' + u : '–'}</output><button type="button" data-d="1" aria-label="${t}: más" ${off('number', k)}>+</button></div></div>`; };
+  const selRow = () => !st('select', 'zona') ? '' : `<div class="srow">${sic('zona')}<div class="tx"><b>Zona</b><small>Por dónde empieza a cortar</small></div><select data-sel="zona" aria-label="Zona" ${off('select', 'zona')}>${(st('select','zona').attributes?.options || []).map(o => `<option${o === pval('select','zona') ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
   const grp = (title, rows) => rows ? `<h2 class="gt">${title}</h2><div class="group">${rows}</div>` : '';
   const sw = list => list.filter(([k]) => st('switch', k)).map(swRow).join('');
   const html = ld
     ? grp('Cortar', sw(TOGGLES_LD_A) + selRow() + NUMBERS_LD.filter(([k]) => st('number', k)).map(numRow).join(''))
       + grp('Seguridad y sistema', sw(TOGGLES_LD_B))
-    : grp('Ajustes del robot', sw(TOGGLES));
-  $('#toggles').innerHTML = html || '<h2 class="gt">Ajustes del robot</h2><div class="group"><div class="srow note">Los ajustes se podrán cambiar cuando el robot conecte.</div></div>';
+    : grp('Ajustes del robot', sw(TOGGLES) + NUMBERS.filter(([k]) => st('number', k)).map(numRow).join(''));
+  setHTML($('#toggles'), html || '<h2 class="gt">Ajustes del robot</h2><div class="group"><div class="srow note">Los ajustes se podrán cambiar cuando el robot conecte.</div></div>');
   const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
   if (ld) {
     const n = k => { const v = val('number', k); return v == null ? null : Math.round(Number(v)).toLocaleString('es-ES'); };
@@ -2182,12 +2282,12 @@ function renderRobot(){
       + row('Cuchillas cambiadas', val('sensor','momento_del_reinicio_del_tiempo_de_cuchillas') ? fmtDate(val('sensor','momento_del_reinicio_del_tiempo_de_cuchillas')) : null);
     return;
   }
+  const cm = k => { const v = Number(val('sensor', k)); return v ? (v >= 100 ? v / 10 : v).toLocaleString('es-ES') + ' cm' : null; };  // integración anterior a la 0.3.76: venía en milímetros
   const rx = rxInfo();
   $('#info').innerHTML = row('Modelo', 'McCulloch ROB S800') + row('Conexión', LINK)
     + row('Receptor Bluetooth', rx ? (rx.off ? 'sin wifi desde ' + fmtDate(rx.since) : 'wifi ' + rx.dbm + ' dBm' + (rx.up != null ? ', encendido hace ' + durMin(rx.up / 60) : '')) : null) + row('Nº de serie', val('sensor','numero_de_serie')) + row('Software', val('sensor','version_software'))
     + row('Firmware', val('sensor','firmware_aplicacion')) + row('Reloj del robot', val('sensor','reloj_del_robot') ? fmtDate(val('sensor','reloj_del_robot')) : null)
-    + row('Pasar el cable', val('sensor','pasar_el_cable_cm') ? val('sensor','pasar_el_cable_cm') + ' cm' : null)
-    + row('Marcha atrás al salir', val('sensor','marcha_atras_al_salir_cm') ? val('sensor','marcha_atras_al_salir_cm') + ' cm' : null)
+    + row('Pasar el cable', cm('pasar_el_cable_cm')) + row('Marcha atrás al salir', cm('marcha_atras_al_salir_cm'))
     + row('Sensibilidad SensorControl', val('sensor','sensibilidad_sensorcontrol'));
 }
 
@@ -2254,11 +2354,13 @@ function renderDiary(){
       stops++; lastE = p.t;
       ev.push({t: p.t, c: 'err', h: '⚠ ' + errText(p.v), d: [i + 1 >= ERR7.length ? 'sigue así desde hace ' + hhmm(dur) : 'duró ' + hhmm(dur), after != null ? hhmm(after * 6e4) + ' después de salir de la base' : null].filter(Boolean).join(' · ')});
     }
-    pe = p.v;
+    if (!['unknown', 'unavailable'].includes(p.v)) pe = p.v;
   });
   ev.sort((x, y) => x.t - y.t);
   for (let i = ev.length - 1; i > 0; i--) if (ev[i].h === ev[i - 1].h && ev[i].t - ev[i - 1].t < 3 * 6e4) ev.splice(i, 1);   // mismo aviso en menos de 3 min: uno solo
-  const bits = [mowMs >= 6e4 ? `Cortó <b>${hhmm(mowMs)}</b>` : '', stops ? `<b>${stops}</b> ${stops === 1 ? 'parada' : 'paradas'}` : '', drops ? `<b>${drops}</b> ${drops === 1 ? 'corte' : 'cortes'} de conexión` : ''].filter(Boolean);
+  // sin conexión parte del día: la misma cifra que «Cortado hoy» (contador del robot)
+  const ctr = diaryOff === 0 && ctr24 && mowed24 > mowMs;
+  const bits = [ctr ? `Cortó <b>≈ ${hhmm(mowed24)}</b>` : mowMs >= 6e4 ? `Cortó <b>${hhmm(mowMs)}</b>` : '', stops ? `<b>${stops}</b> ${stops === 1 ? 'parada' : 'paradas'}` : '', drops ? `<b>${drops}</b> ${drops === 1 ? 'corte' : 'cortes'} de conexión` : ''].filter(Boolean);
   $('#diarysum').innerHTML = bits.length ? bits.map(b => `<span>${b}</span>`).join('') : '';
   ol.innerHTML = ev.length ? ev.map(e => `<li class="${e.c}"><time>${hm2(e.t)}</time><span><b>${esc(e.h)}</b>${e.d ? `<small>${esc(e.d)}</small>` : ''}</span></li>`).join('') : '<li class="empty"><small>Sin movimientos este día.</small></li>';
 }
@@ -2298,7 +2400,7 @@ async function loadWeekMow(){
     const max = Math.max(36e5, ...days.map(d => d.ms)), tot = Math.max(days.reduce((s, d) => s + d.ms, 0), ctrWeek ? ctrWeekMs : 0);
     $('#wbars').innerHTML = days.map(d => `<div class="${d.today ? 'today' : ''}" title="${hhmm(d.ms)}"><b>${d.ms >= 6e4 ? hhmm(d.ms, true) : ''}</b><i style="height:${Math.round(d.ms / max * 110)}px"></i><span>${d.today ? 'hoy' : 'LMXJVSD'[d.dow]}</span></div>`).join('');
     // «hoy» = el día natural, como la barra «hoy» de la gráfica (con las últimas 24 h, a las 00:05 contaba lo de ayer)
-    mowedWeek = tot; mowed24 = days[6].ms; renderFacts();
+    mowedWeek = tot; mowed24 = days[6].ms; renderFacts(); if (ctr24) renderDiary();
     // cortes de conexión de más de 5 min (los de segundos son ruido del Bluetooth)
     let drops = 0; pts.forEach((p, i) => { if (p.v === 'unavailable' && (i ? pts[i - 1].v !== 'unavailable' : false) && (i + 1 < pts.length ? pts[i + 1].t : Date.now()) - p.t > 5 * 60e3) drops++; });
     // tiempo con respuesta del robot sobre el total de la semana (sin historial no se inventa un 0 %)
@@ -2324,7 +2426,7 @@ async function loadErrors(){
       // el estado de arrastre de antes de la semana no cuenta, ni los rebotes de segundos (en la base salta de error a «sin error» varias veces seguidas)
       const day = !ok(p.v) && !corto && p.v !== prev && p.t >= days[0].a && p.t - lastT > 5 * 60e3 ? days.find(d => p.t >= d.a && p.t < d.b) : null;
       if (day) { day.n++; kinds[p.v] = (kinds[p.v] || 0) + 1; lastT = p.t; }
-      prev = p.v;
+      if (!['unknown', 'unavailable'].includes(p.v)) prev = p.v;  // un corte de conexión en medio no es otra parada
     });
     const max = Math.max(3, ...days.map(d => d.n)), tot = days.reduce((s, d) => s + d.n, 0);
     $('#ebars').innerHTML = days.map(d => `<div class="${d.today ? 'today' : ''}" title="${d.n} paradas"><b>${d.n || ''}</b><i style="height:${d.n ? Math.max(6, Math.round(d.n / max * 80)) : 3}px"></i><span>${d.today ? 'hoy' : 'LMXJVSD'[d.dow]}</span></div>`).join('');
@@ -2342,8 +2444,9 @@ function renderWeekSum(){
 }
 // subidas de un contador en los últimos 7 días (el primer valor es el de arrastre de antes)
 async function weekInc(e){
-  try { const c = (await hist(`&e=${e}&d=7`)).map(p => Number(p.v)).filter(v => !isNaN(v));
-    let n = 0; for (let i = 1; i < c.length; i++) if (c[i] > c[i - 1]) n += c[i] - c[i - 1]; return c.length ? n : null; } catch(e) { return null; }
+  const k = {reinicios: 'reinicios_receptor', vueltas: 'vueltas_programacion'}[e]; delete SUBIO[k];
+  try { const h = (await hist(`&e=${e}&d=7`)).filter(p => p.v !== '' && !isNaN(p.v)), c = h.map(p => Number(p.v));
+    let n = 0; for (let i = 1; i < c.length; i++) if (c[i] > c[i - 1]) { n += c[i] - c[i - 1]; SUBIO[k] = h[i].t; } return c.length ? n : null; } catch(e) { return null; }
 }
 async function loadWeekSum(){
   if (locked || KIND === 'landroid') return;
@@ -2364,7 +2467,7 @@ async function loadHistory(){
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ') + ` L300,${y(pts.at(-1).v).toFixed(1)}`;
     $('#spark').innerHTML = `<path d="${d} L300,88 L${x(pts[0].t).toFixed(1)},88Z" fill="var(--brand-soft)"/><path d="${d}" fill="none" stroke="var(--brand)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;
     const vs = pts.map(p => p.v); $('#sparkinfo').textContent = `${Math.min(...vs)}–${Math.max(...vs)} %`;
-  } catch(e) {}
+  } catch(e) { lastHist = 0; }  // sin red: se vuelve a pedir en cuanto vuelva
 }
 
 /* ---------- app ---------- */
@@ -2380,14 +2483,29 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   if (r !== P) pickRobot(r);
   show('inicio'); poll();  // el aviso habla de lo que pasa ahora
 });
-$('#logout').onclick = async () => { try { if (!(await fetch('api/logout', {method:'POST'})).ok) throw 0; } catch(e) { return toast('No se pudo bloquear: sin conexión'); } try { localStorage.removeItem('ultimaLectura'); } catch(e) {} showLock(); };
+$('#logout').onclick = async () => { try { if (!(await fetch('api/logout', {method:'POST'})).ok) throw 0; } catch(e) { return toast('No se pudo bloquear: sin conexión'); } showLock(); };
+// solo lo de esta app: dentro de Home Assistant el almacén del navegador es el mismo y guarda su sesión
+const MINE = ['robot', 'robotKind', 'robots', 'rob_entrada', 'ultimaLectura', 'vista', 'ldpend'];
+$('#wipe').onclick = async () => {
+  if (!await ask({title: 'Borrar los datos de este móvil', text: 'Se quitan los avisos, la sesión y lo guardado en este móvil. Los robots siguen igual.', fields: [], ok: 'Borrar'})) return;
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration(), sub = await reg?.pushManager?.getSubscription();
+    if (sub) { if (!(await postJSON('api/push/unsubscribe', {endpoint: sub.endpoint})).ok) throw 0; await sub.unsubscribe(); }
+    if (!(await fetch('api/logout', {method: 'POST'})).ok) throw 0;
+    await reg?.unregister();
+    if (window.caches) await Promise.all((await caches.keys()).filter(k => k.startsWith('mi-robot-')).map(k => caches.delete(k)));
+  } catch(e) { return toast('No se pudo borrar todo: sin conexión. Prueba otra vez'); }
+  locked = true;  // que una lectura a medias no vuelva a guardar nada
+  try { MINE.forEach(k => localStorage.removeItem(k)); } catch(e) {}
+  location.reload();
+};
 
 (async () => {
   try { const v = localStorage.getItem('vista'); if (v && $('#v-' + v)) show(v); } catch(e) {}
   checkVersion();
   try { const s = await (await fetch('api/sesion', {cache:'no-store'})).json(); $('#logout').hidden = !s.pin; if (s.pin_len > 0 && s.pin_len <= 12) pinLen = s.pin_len; if (s.pin && !s.ok) { showLock(); return; } } catch(e) {}
   await loadRobots();
-  poll(); loadHistory(); pushRender().catch(() => {});
+  poll(); loadHistory(); pushRender().catch(() => {}); resubscribePush();  // los robots que ve este móvil han podido cambiar
 })();
 // qué robots hay y cuál se veía la última vez
 // keep: tras renombrar o desbloquear se sigue en el mismo robot
@@ -2423,6 +2541,10 @@ setInterval(() => { if (!document.hidden) loadHistory(); }, 10 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !locked && Date.now() - lastHist > 5 * 60e3) loadHistory(); });
 // Escape cierra lo que esté abierto encima
 addEventListener('keydown', e => {
+  // con una ventana abierta, el tabulador da la vuelta dentro de ella
+  const w = e.key === 'Tab' && ['#dlg', '#sheet'].map($).find(x => !x.hidden);
+  if (w) { const l = [...w.querySelectorAll('button,input,select')].filter(x => !x.disabled && x.offsetParent), a = document.activeElement;
+    const to = !w.contains(a) ? l[0] : e.shiftKey && a === l[0] ? l.at(-1) : !e.shiftKey && a === l.at(-1) ? l[0] : null; if (to) { e.preventDefault(); to.focus(); } }
   if (e.key !== 'Escape') return;
   if (!$('#dlg').hidden) $('#dlgc').click(); else if (!$('#sheet').hidden) $('#sheet').hidden = true; else if (!$('#reportview').hidden) $('#reportview').hidden = true;
 });
@@ -2481,8 +2603,14 @@ addEventListener('keydown', e => {
     <linearGradient id="gc" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1b3714"/><stop offset="1" stop-color="#5d9a3f"/></linearGradient>
     <linearGradient id="gb" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#11240c"/><stop offset="1" stop-color="#2b5124"/></linearGradient>
   </defs><g opacity=".85">${back}</g>${flowers}${front}</svg>`;
-  // de noche el cielo se oscurece y salen estrellas (hora del móvil)
-  const nightTick = () => { const h = new Date().getHours(); stage.classList.toggle('night', h < 7 || h >= 21); };
+  // cielo según la hora: día, luz cálida al salir y ponerse el sol, y noche con estrellas
+  // ponytail: orto y ocaso aproximados para el noroeste de España (±15 min); con otra ubicación, usar sun.sun de HA
+  const nightTick = () => {
+    const d = new Date(), h = d.getHours() + d.getMinutes() / 60, dia = (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5;
+    const lejos = Math.abs(h - (12.6 - d.getTimezoneOffset() / 60)), media = 6.1 + 1.55 * Math.sin((dia - 80) / 365 * 2 * Math.PI);
+    stage.classList.toggle('night', lejos > media + .5);
+    stage.classList.toggle('golden', lejos <= media + .5 && lejos > media - .8);
+  };
   nightTick(); setInterval(nightTick, 10 * 60 * 1000);
   const ICON = {
     mow: '<path d="M3 20h18"/><path d="M6 20c0-4 1-7 3-9M12 20c0-5 0-8 1-11M18 20c0-4-1-6-3-8"/>',
@@ -2497,7 +2625,7 @@ addEventListener('keydown', e => {
     // escenas de error: la imagen cuenta lo que pasa (2/12: resbaló, atascado en unos arbustos, fuera del cable)
     const code = s.errCode || '', live = !s.offline && !s.upsideDown;
     const slip = live && code === 'slipped_mower_has_slipped';
-    const stuckl = live && s.lifted && !!s.error;   // levantado Y con error: atascado, no alguien que lo ha cogido en brazos
+    const stuckl = live && !!s.error && (s.lifted || code === 'trapped');   // levantado Y con error: atascado, no alguien que lo ha cogido en brazos
     const outwire = live && !slip && !stuckl && !s.inBase && !s.charging && ['outside_working_area', 'outside_wire'].includes(code);
     const cls = {
       offline: s.offline,
@@ -2523,7 +2651,7 @@ addEventListener('keydown', e => {
     const ld = s.kind === 'landroid';
     const cap = cls.offline ? ['off', s.away ? `Fuera de alcance desde ${s.lastSeen || 'hace un rato'} · sigue cortando y se reconecta al volver` : s.lastSeen ? `Sin conexión desde ${s.lastSeen} · se reconecta solo` : ld ? 'Se reconecta solo al volver a tener Wi-Fi' : 'Se reconecta solo cuando vuelva a responder']
       : cls.upside ? ['warn', 'Dale la vuelta y confirma en el robot']
-      : cls.stuckl ? ['warn', 'Atascado y levantado: mira si está sobre un arbusto, piedra o bordillo']
+      : cls.stuckl ? ['warn', s.lifted ? 'Atascado y levantado: mira si está sobre un arbusto, piedra o bordillo' : 'Atascado: sácalo a un sitio despejado']
       : cls.slip ? ['warn', 'Las ruedas patinan: césped mojado o cuesta blanda']
       : cls.outwire ? ['warn', 'Se salió del cable: mira por dónde cruzó']
       : cls.lifted ? ['up', 'Déjalo en el césped para que siga']
@@ -2533,9 +2661,9 @@ addEventListener('keydown', e => {
       : s.rain && cls.docked ? ['pause', 'Llueve: espera en la base a que se seque']
       : cls.charging ? ['bolt', s.chargeMin ? `Cargada en ~${s.chargeMin} min${pct}` : `Cargando${pct}` + (s.next ? ` · corta ${s.next}` : '')]
       : cls.homing ? ['home', (s.battery < 30 ? 'Va a la base a cargar' : 'Vuelve a la base') + pct]
-      : cls.leaving ? ['out', s.until ? `Sale a cortar hasta las ${s.until}` : 'Sale a cortar']
-      : cls.mowing ? ['mow', (s.until ? `Corta hasta las ${s.until}` : 'Cortando') + pct]
-      : cls.docked ? ['home', s.next ? `Vuelve a cortar ${s.next}` : 'Sin horario: pulsa Cortar']
+      : cls.leaving ? ['out', s.until ? `Sale a cortar hasta ${s.until}` : 'Sale a cortar']
+      : cls.mowing ? ['mow', (s.until ? `Corta hasta ${s.until}` : 'Cortando') + pct]
+      : cls.docked ? ['home', s.hold ? s.hold : s.next ? `Vuelve a cortar ${s.next}` : 'Sin horario: pulsa Cortar']
       : cls.paused ? ['pause', 'Pulsa Cortar para seguir o Base']
       : null;
     stage.classList.toggle('cap', !!cap);
@@ -2551,74 +2679,50 @@ addEventListener('keydown', e => {
     if (pill.lastChild.textContent !== lbl) { pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); }
     pill.lastChild.textContent = lbl; pill.style.setProperty('--c', col); pill.firstChild.innerHTML = ICON[ic];
   }};
-  // Girarlo con el dedo: arrastrar a los lados lo da la vuelta entera (360°), con inercia al soltar;
-  // a los 3 s vuelve solo, por el camino corto, a lo que esté haciendo. Lo vertical sigue siendo scroll.
   const tilt = document.getElementById('tilt'), scene = document.getElementById('scene');
   const t0 = performance.now();
   const set = (rx, ry) => { tilt.style.setProperty('--rx', rx.toFixed(2) + 'deg'); tilt.style.setProperty('--ry', ry.toFixed(2) + 'deg'); tilt.querySelector('.shine').style.setProperty('--sx', (50 - ry * 2.2).toFixed(1) + '%'); };
-  let userAng = null, dragging = false, sx = 0, sy = 0, sAng = 0, vel = 0, lastX = 0, lastT = 0, releasedAt = 0, shown = 0, pitch = 0;
-  const PER_PX = 24 / 300;  // 300 px de arrastre = una vuelta
-  scene.addEventListener('pointerdown', e => {
-    if (e.button > 0) return;
-    dragging = true; sx = lastX = e.clientX; sy = e.clientY; lastT = performance.now(); sAng = userAng ?? shown; vel = 0;
-    scene.setPointerCapture?.(e.pointerId); scene.classList.add('grab');
-  });
-  scene.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    const now = performance.now();
-    userAng = sAng + (e.clientX - sx) * PER_PX;
-    pitch = Math.max(-8, Math.min(8, (e.clientY - sy) * -.08));
-    vel = (e.clientX - lastX) * PER_PX / Math.max(1, now - lastT) * 16;  // fotogramas por cuadro
-    lastX = e.clientX; lastT = now;
-  });
-  const endDrag = () => {
-    if (!dragging) return;
-    dragging = false; releasedAt = performance.now(); scene.classList.remove('grab');
-    if (performance.now() - lastT > 80) vel = 0;  // se paró antes de soltar: sin inercia
-  };
-  scene.addEventListener('pointerup', endDrag);
-  scene.addEventListener('pointercancel', endDrag);
-  scene.addEventListener('lostpointercapture', endDrag);
-  // aviso de que se puede girar, una vez por móvil
-  function hintOnce(){
-    let seen = false; try { seen = localStorage.getItem('hintGiro') === '1'; localStorage.setItem('hintGiro', '1'); } catch(e) {}
-    if (seen) return;
-    const h = document.getElementById('hint'); h.classList.add('show'); setTimeout(() => h.classList.remove('show'), 3500);
-  }
   // Robot 3D renderizado en Blender: 24 vistas (cada 15°). Si cargan todas, sustituyen a la foto.
   // Cada tipo de robot tiene su modelo (rob3d = McCulloch, rob3d_landroid = Landroid); si faltan los del
   // Landroid, se usa el del McCulloch teñido de naranja.
   const imgEl = tilt.querySelector('img'), b3 = document.getElementById('body3d'), botEl = stage.querySelector('.bot');
-  let r3d = false, curFrame = -1, curSrc = '', FR = [], WF = null, wheelMs = 220, want = null, tries = 0;
-  // ruedas: en las dos vistas de lado (0 y 12) hay 6 posiciones de la rueda; mientras avanza se van pasando
-  const wheelStep = () => {
-    if (!WF || userAng != null) return 0;
-    if (has('slip')) return 130;                                  // patina: la rueda gira loca sin avanzar
-    if (has('homing') || has('leaving')) return wheelMs;
-    if (!has('mowing')) return 0;
-    const an = botEl.getAnimations().find(a => a.animationName === 'mowpass');
-    const ph = an && an.currentTime != null ? (an.currentTime % 14000) / 14000 : 0;
-    return ph < .4 || (ph >= .5 && ph < .9) ? wheelMs : 0;        // en los giros de la esquina, quieta
+  let r3d = false, curFrame = -1, curSrc = '', FR = [], WF = null, want = null, tries = 0;
+  // ruedas: en las dos vistas de lado (0 y 12) hay 12 posiciones de la rueda. Gira lo que el robot avanza de verdad en
+  // pantalla (sin resbalar, y al revés cuando sale marcha atrás); al patinar gira loca sin avanzar
+  let WR = {vuelta: 72, radio: .095}, girado = 0, xAntes = null, ANCHO = .787;
+  const wheelStep = f => {
+    if (!WF) { xAntes = null; return 0; }
+    if (has('slip')) return Math.floor(performance.now() / 55) % 12;
+    if (!has('mowing') && !has('homing') && !has('leaving')) { xAntes = null; return 0; }
+    const r = botEl.getBoundingClientRect(), x = r.left - scene.getBoundingClientRect().left;
+    const d = xAntes == null ? 0 : x - xAntes;
+    xAntes = x;
+    if (Math.abs(d) < r.width * .3) {      // un salto grande es que la animación vuelve a empezar, no que ruede
+      const m = d / r.width * ANCHO;                              // metros que ha avanzado
+      girado += m / WR.radio * 180 / Math.PI * (f === 0 ? -1 : 1);  // vista 0: morro a la izquierda, avanzar es ir a -x
+    }
+    return ((Math.floor(girado / (WR.vuelta / 12)) % 12) + 12) % 12;
   };
   const showFrame = f => {
     f = ((Math.round(f) % 24) + 24) % 24;
     if (!FR.length) return;
-    const ms = (f === 0 || f === 12) ? wheelStep() : 0;
-    const src = ms ? WF[f][Math.floor(performance.now() / ms) % 6] : FR[f];
+    const k = (f === 0 || f === 12) ? wheelStep(f) : (xAntes = null, 0);
+    const src = k ? WF[f][k] : FR[f];
     if (src === curSrc) return;
     curSrc = src; imgEl.src = src;
     if (f !== curFrame) { curFrame = f; b3.classList.toggle('back', f > 6 && f < 18); }  // de espaldas: estela y recortes al otro lado
   };
-  const VER = dir => dir === 'rob3d' ? 2 : 3;
+  const VER = dir => dir === 'rob3d' ? 3 : 3;
   const frames = dir => Array.from({length: 24}, (_, k) => `static/${dir}/turn_${String(k).padStart(2, '0')}.webp?v=${VER(dir)}`);
   const wheelFrames = dir => Object.fromEntries([0, 12].map(k => { const t = String(k).padStart(2, '0');
-    return [k, [`static/${dir}/turn_${t}.webp?v=${VER(dir)}`, ...[1, 2, 3, 4, 5].map(r => `static/${dir}/turn_${t}_r${r}.webp?v=${VER(dir)}`)]]; }));
+    return [k, [`static/${dir}/turn_${t}.webp?v=${VER(dir)}`, ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(r => dir === 'rob3d_landroid' ? r >> 1 : r)   // el Landroid tiene 6 posiciones de rueda (cada 20°), el McCulloch 12
+      .map(r => `static/${dir}/turn_${t}${r ? '_r' + r : ''}.webp?v=${VER(dir)}`)]]; }));
   const preload = list => Promise.all(list.map(src => new Promise((ok, ko) => { const i = new Image(); i.onload = ok; i.onerror = ko; i.src = src; })));
   function load(kind){
     if (want === kind) return;
     want = kind;
     // mientras llegan sus vistas no se enseña nada: nunca el robot anterior con el nombre de este
-    FR = []; WF = null; curFrame = -1; curSrc = ''; userAng = null; stage.classList.add('loading');
+    FR = []; WF = null; curFrame = -1; curSrc = ''; stage.classList.add('loading');
     const dirs = kind === 'landroid' ? ['rob3d_landroid', 'rob3d'] : ['rob3d'];
     const tryDir = i => preload(frames(dirs[i])).then(() => dirs[i]).catch(() => (i + 1 < dirs.length ? tryDir(i + 1) : null));
     tryDir(0).then(dir => {
@@ -2633,17 +2737,17 @@ addEventListener('keydown', e => {
       }
       tries = 0;
       FR = frames(dir); curFrame = -1; curSrc = '';
-      // las ruedas se encienden solo cuando han llegado sus 12 vistas (si falta alguna, el robot va sin girarlas)
-      const wf = wheelFrames(dir); wheelMs = dir === 'rob3d' ? 520 : 680;   // ms por paso: McCulloch 12° (~23°/s), Landroid 20° (~29°/s), a ritmo de paseo
+      // las ruedas se encienden solo cuando han llegado sus 22 vistas (si falta alguna, el robot va sin girarlas)
+      const wf = wheelFrames(dir); WR = dir === 'rob3d' ? {vuelta: 72, radio: .095} : {vuelta: 120, radio: .115};   // grados en que la llanta vuelve a verse igual (5 y 3 radios) y radio en metros
       preload([...wf[0], ...wf[12]]).then(() => { if (want === kind) WF = wf; }).catch(() => {});
       r3d = true; imgEl.onerror = null; stage.classList.add('r3d'); showFrame(0);
       requestAnimationFrame(() => stage.classList.remove('loading'));
-      hintOnce();
       stage.classList.toggle('tint', kind === 'landroid' && dir === 'rob3d');
-      document.getElementById('dock3d').src = `static/${dir}/base_side.webp?v=${dir === 'rob3d' ? 3 : 1}`;  // 3: cambió la dirección para que ningún móvil se quede con una copia rota guardada (25/11)
+      document.getElementById('dock3d').src = `static/${dir}/base_side.webp?v=${dir === 'rob3d' ? 4 : 1}`;  // 3: cambió la dirección para que ningún móvil se quede con una copia rota guardada (25/11)
       // posición del LED dentro de la imagen de la base (la calcula to_web.py)
-      fetch(`static/${dir}/meta.json?v=${dir === 'rob3d' ? 3 : 1}`).then(r => r.json()).then(m => {
+      fetch(`static/${dir}/meta.json?v=${dir === 'rob3d' ? 4 : 1}`).then(r => r.json()).then(m => {
         const led = document.getElementById('led');
+        ANCHO = m.ancho || .787;
         if (m.led) { led.style.left = m.led[0] + '%'; led.style.top = m.led[1] + '%'; }
       }).catch(() => {});
     });
@@ -2660,9 +2764,43 @@ addEventListener('keydown', e => {
     if (has('homing') || has('leaving') || has('upside') || has('docked') || has('charging') || has('slip')) return 0;   // patina: de lado, con las ruedas girando
     return Math.sin((performance.now() - t0) / 2600) * 1.2;  // quieto: se balancea un poco
   }
+  // brisa: 4 renders de la hierba de delante; va y vuelve por ellos fundiendo uno en otro. En un lienzo:
+  // tapa el pie de las ruedas, se repite en espejo a los lados y no parpadea al cambiar de imagen
+  { const cv = document.getElementById('brisa'), cx = cv.getContext('2d'), quieto = matchMedia('(prefers-reduced-motion: reduce)');
+    const T = {}, tira = t => T[t] || (T[t] = Array.from({length: 4}, (_, k) => { const i = new Image(); i.src = `static/escenas/brisa/${t}_${k}.webp?v=1`; return i; }));
+    const lista = i => i.complete && i.naturalWidth > 0;
+    let ult = null, mezcla = 0;                          // mezcla: 0 segada, 1 crecida (al empezar a cortar funde de una a otra)
+    const pinta = (img, a, W, H) => {
+      if (a <= .003 || !lista(img)) return;
+      const h = H, w = Math.round(h * 1.5), x = Math.round((W - w) / 2), y = Math.round(H * .03), ih = Math.round(w * img.naturalHeight / img.naturalWidth);   // píxeles enteros: sin raya donde se juntan los trozos
+        // la imagen es solo la parte de abajo del jardín
+      cx.globalAlpha = a;
+      for (let n = 0; n === 0 || x + n * w < W; n++) for (const lado of n ? [n, -n] : [0]) {
+        const px = x + lado * w; if (px >= W || px + w <= 0) continue;
+        if (lado % 2) { cx.save(); cx.translate(px + w, 0); cx.scale(-1, 1); cx.drawImage(img, 0, y + h - ih, w, ih); cx.restore(); }
+        else cx.drawImage(img, px, y + h - ih, w, ih);
+      }
+    };
+    setInterval(() => {
+      if (document.hidden || !has('r3d') || !cv.offsetParent) return;
+      const alta = has('mowing') || has('slip') || has('stuckl'), z = Math.min(2, devicePixelRatio || 1);
+      const W = Math.round(cv.clientWidth * z), H = Math.round(cv.clientHeight * z);
+      if (!W || !H) return;
+      mezcla = quieto.matches || ult == null ? +alta : Math.max(0, Math.min(1, mezcla + (alta ? .07 : -.07)));
+      const f = quieto.matches ? 0 : 1.5 - 1.5 * Math.cos(performance.now() / 1150), k = Math.min(2, Math.floor(f)), q = f - k;   // frena en cada extremo, como la hierba
+      const firma = quieto.matches ? [W, H, mezcla, lista(tira(alta ? 'alto' : 'corto')[0])].join() : '';
+      if (firma && firma === ult) return;
+      ult = firma;
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, W, H); cx.globalCompositeOperation = 'lighter';   // sumar partes que suman 1: funde sin transparentar
+      for (const [t, m] of [['corto', 1 - mezcla], ['alto', mezcla]]) if (m > 0) {
+        const s = tira(t), ok = s.every(lista);
+        if (ok) { pinta(s[k], m * (1 - q), W, H); pinta(s[k + 1], m * q, W, H); } else pinta(s[0], m, W, H);
+      }
+    }, 66); }
   // siega: fotograma del carril según la fase de mowpass y la posición real del robot (ida corta [p-12, 78], vuelta [22, p+12];
   // en las pausas lo cortado vuelve a crecer desde la otra esquina)
-  { const tira = document.getElementById('tira'), F = n => `static/escenas/siega/${n}.webp?v=1`;
+  { const tira = document.getElementById('tira'), F = n => `static/escenas/siega/${n}.webp?v=2`;
     const IDA = Array.from({length: 12}, (_, i) => F('ida_' + String(i).padStart(2, '0'))), VUE = Array.from({length: 12}, (_, i) => F('vuelta_' + String(i).padStart(2, '0')));
     let pre = false, cur = '', REST = F('vuelta_11');
     const ida = a => IDA[Math.max(0, Math.min(11, Math.round((54 - a) / 32 * 11)))], vue = b => VUE[Math.max(0, Math.min(11, Math.round((b - 46) / 32 * 11)))];
@@ -2679,18 +2817,7 @@ addEventListener('keydown', e => {
   (function loop(){
     if (!document.hidden) {
       if (r3d) {
-        if (userAng != null && !dragging) {
-          userAng += vel; vel *= .93; if (Math.abs(vel) < .01) vel = 0;
-          pitch *= .9;
-          if (!vel && performance.now() - releasedAt > 8000) {
-            // vuelta suave a lo que esté haciendo, por el lado más corto
-            const goal = frame3d(), diff = ((goal - userAng) % 24 + 36) % 24 - 12;
-            userAng += diff * .08;
-            if (Math.abs(diff) < .25) userAng = null;
-          }
-        }
-        shown = userAng ?? frame3d();
-        showFrame(shown); set(pitch, 0);
+        showFrame(frame3d());
       } else { const k = (performance.now() - t0) / 1000; set(Math.sin(k * .7) * 3, Math.sin(k * .45) * 16); }
     }
     requestAnimationFrame(loop);
