@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.81
+
+- Los avisos de la tarjeta se leen bien también con el tema claro de Home Assistant; el naranja casi no se veía.
+- Un estado largo, como «Volviendo a la base», ya no parte la pestaña del robot en dos líneas ni mueve la tarjeta.
+- Capturas nuevas en el README, todas con un robot inventado.
+
 ## 0.3.80
 
 - Con el robot volcado, atascado, con error, parado con STOP o sin conexión, «Cortar» ya no sale en grande y de color: hay que ir a verlo.

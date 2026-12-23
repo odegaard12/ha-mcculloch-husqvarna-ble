@@ -86,6 +86,8 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 /* columna estrecha (menos de ~340 px): los dos robots uno encima del otro; lado a lado partían «McCul·loch» a mitad de palabra */
 @container (max-width:340px){.rbar{grid-template-columns:1fr}.rbar b{overflow-wrap:break-word}}
 .rbar small{display:flex;align-items:center;gap:5px;opacity:.75;font-weight:550;font-size:11.5px}
+.rbar small span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}  /* un estado largo no parte la pestaña en dos líneas: la tarjeta daba un salto */
+.rbar small em{flex:none;font-style:normal;margin-left:-2px}
 .rbar button.on small{opacity:.8}
 /* lápiz como insignia en la esquina: el nombre y el estado usan todo el ancho y no se parten */
 .rbar .pen{position:absolute;top:-6px;right:-6px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color);box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -162,9 +164,9 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .body{padding:12px 16px 4px}
 .title{display:flex;flex-direction:column;gap:2px}[hidden]{display:none!important}
 .title b{font-size:17px}.title span{color:var(--secondary-text-color);font-size:13px}
-.alert{margin:10px 0 0;padding:8px 10px;border-radius:10px;font-size:13px;background:rgba(255,59,48,.12);color:var(--error-color,#ff3b30)}
-.alert.warn{background:rgba(255,159,10,.12);color:var(--warning-color,#ff9f0a)}
-.alert.info{background:rgba(63,169,255,.12);color:var(--info-color,#3fa9ff)}
+.alert{margin:10px 0 0;padding:8px 10px;border-radius:10px;font-size:13px;background:rgba(255,59,48,.12);color:color-mix(in srgb,var(--error-color,#ff3b30) 60%,var(--primary-text-color))}  /* con el color puro no se leía bien ni en claro ni en oscuro */
+.alert.warn{background:rgba(255,159,10,.12);color:color-mix(in srgb,var(--warning-color,#ff9f0a) 45%,var(--primary-text-color))}
+.alert.info{background:rgba(63,169,255,.12);color:color-mix(in srgb,var(--info-color,#3fa9ff) 60%,var(--primary-text-color))}
 .acts{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;padding:12px 16px 8px}
 .acts button,.chips button{font:600 14px system-ui,sans-serif;border:0;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--primary-text-color);background:var(--secondary-background-color,rgba(127,127,127,.15));padding:11px 6px;white-space:nowrap}
 .acts:not(.ir,.va) .main,.acts.va [data-a=pause]{background:var(--accent,#ffc20e);color:#111}  /* resalta lo que toca: cortando (.va), pausa; si hay que ir a verlo (.ir), nada */
@@ -606,13 +608,14 @@ class McCullochRobCard extends HTMLElement {
           const q = this._status(x.entity), b = document.createElement('button'), on = x.entity === this._sel;
           b.dataset.e = x.entity;
           b.className = (on ? 'on ' : '') + (q.kind === 'landroid' ? 'ld' : '');
-          b.innerHTML = `<img class="th" alt=""><span class="rtx"><b></b><small><i></i><span></span></small></span>`
+          b.innerHTML = `<img class="th" alt=""><span class="rtx"><b></b><small><i></i><span></span><em></em></small></span>`
             + (on ? `<span class="pen" data-pen title="${this._t('rename')}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></span>` : '');
           b.querySelector('.th').src = `${BASE}${this._dir3d(x.entity)}icono.webp${VER}`;
           b.querySelector('i').style.setProperty('--c', q.col);
           b.querySelector('b').textContent = name(x);
           const st = q.msg ? this._t(q.msg) : q.caso ? this._t(q.caso) : q.away ? this._t('away') : q.s === 'offline' && q.kind === 'landroid' ? this._t('noLink') : this._t(q.s);
-          b.querySelector('small span').textContent = isNaN(q.bat) ? st : `${st} · ${q.bat}%`;
+          b.querySelector('small span').textContent = st;
+          b.querySelector('small em').textContent = isNaN(q.bat) ? '' : `· ${q.bat}%`;
           return b;
         }));
       }

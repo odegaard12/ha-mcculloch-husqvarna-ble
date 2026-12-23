@@ -15,39 +15,39 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 > 🇬🇧 *English summary at the bottom.*
 
 <p align="center">
-  <img src="docs/panel.png" alt="App en el móvil: el McCulloch cortando en 3D, batería, hasta cuándo trabaja hoy, órdenes y la barra flotante de abajo" width="250">
+  <img src="docs/panel.webp" alt="App en el móvil: el McCulloch cortando en 3D, batería, hasta cuándo trabaja hoy, órdenes y la barra flotante de abajo" width="250">
   &nbsp;
-  <img src="docs/panel_landroid.png" alt="App en el móvil con el Landroid: modelo 3D naranja, sin conexión, últimos datos" width="250">
+  <img src="docs/panel_landroid.webp" alt="App en el móvil con el Landroid: modelo 3D naranja, cortando" width="250">
   &nbsp;
-  <img src="docs/bloqueo.png" alt="Robot con contraseña: teclado para desbloquearlo" width="250">
+  <img src="docs/bloqueo.webp" alt="Robot con contraseña: teclado para desbloquearlo" width="250">
 </p>
 <p align="center">
-  <img src="docs/horario.png" alt="Pestaña Horario: la semana programada de un vistazo y el editor de franjas con plantillas cortas" width="250">
+  <img src="docs/horario.webp" alt="Pestaña Horario: la semana programada de un vistazo y el editor de franjas con plantillas cortas" width="250">
   &nbsp;
-  <img src="docs/datos.png" alt="Pestaña Datos: batería de las últimas 24 horas arriba, lo cortado cada día de la semana, las paradas por error y la actividad" width="250">
+  <img src="docs/datos.webp" alt="Pestaña Datos: batería de las últimas 24 horas arriba, lo cortado cada día de la semana, las paradas por error y la actividad" width="250">
   &nbsp;
-  <img src="docs/salud.png" alt="Pestaña Datos: salud del robot (señal Bluetooth del receptor, lo que se arregló solo) y resumen de la semana" width="250">
+  <img src="docs/salud.webp" alt="Pestaña Datos: salud del robot (señal Bluetooth del receptor, lo que se arregló solo) y resumen de la semana" width="250">
 </p>
 
 <p align="center">
-  <img src="docs/diario.png" alt="Pestaña Datos: el Diario del día con las horas de salida, llegada a la base y paradas por error" width="250">
+  <img src="docs/diario.webp" alt="Pestaña Datos: el Diario del día con las horas de salida, llegada a la base y paradas por error" width="250">
   &nbsp;
-  <img src="docs/error_barro.png" alt="Escena de error: el robot patina en un charco con roderas, con las ruedas girando y barro que salta" width="250">
+  <img src="docs/error_barro.webp" alt="Escena de error: el robot patina en un charco con roderas, con las ruedas girando y barro que salta" width="250">
   &nbsp;
-  <img src="docs/error_atascado.png" alt="Escena de error: el robot atascado en una mata de hierba alta" width="250">
+  <img src="docs/error_atascado.webp" alt="Escena de error: el robot atascado en una mata de hierba alta" width="250">
 </p>
 
 <p align="center"><b>Tarjeta de Home Assistant</b>: uno o dos robots, cada uno con su modelo, su color y sus órdenes.</p>
-<p align="center"><img src="docs/tarjeta.png" alt="Tarjeta con el McCulloch: cortando, cargando y volviendo a la base (se queda a medio entrar)" width="860"></p>
-<p align="center"><img src="docs/landroid.png" alt="Tarjeta con el Worx Landroid: cortando, volviendo a la base y esperando por la lluvia" width="860"></p>
-<p align="center"><img src="docs/averias.png" alt="Averías traducidas: motor de la rueda trasera izquierda bloqueado, motor de una rueda bloqueado, sin conexión" width="860"></p>
-<p align="center"><img src="docs/diagnostico.png" alt="Lo que el robot no da como error pero se ve: el Landroid en la base sin cargar, el Landroid parado por atasco y el McCulloch parado en el jardín, cada uno con qué hacer" width="860"></p>
+<p align="center"><img src="docs/tarjeta.webp" alt="Tarjeta con el McCulloch: cortando, cargando y volviendo a la base (se queda a medio entrar)" width="860"></p>
+<p align="center"><img src="docs/landroid.webp" alt="Tarjeta con el Worx Landroid: cortando, volviendo a la base y esperando por la lluvia" width="860"></p>
+<p align="center"><img src="docs/averias.webp" alt="Cuando hay que ir a verlo: el McCulloch atascado, el Landroid volcado y el McCulloch sin conexión" width="860"></p>
+<p align="center"><img src="docs/diagnostico.webp" alt="Lo que el robot no da como error pero se ve: el Landroid en la base sin cargar, el Landroid parado por atasco y el McCulloch parado en el jardín, cada uno con qué hacer" width="860"></p>
 
 ## Estado actual
 
 | | |
 |---|---|
-| **Versión** | 0.3.80 (integración, tarjeta y app) |
+| **Versión** | 0.3.81 (integración, tarjeta y app) |
 | **Probado en** | McCulloch ROB S800 y Worx Landroid L |
 | **Bluetooth** | se reconecta solo; sin conexión reintenta cada 10 s y, si el robot rechaza el emparejamiento, borra el viejo en el receptor y empareja de nuevo |
 | **Punto débil conocido** | el robot solo deja emparejar un rato tras activar su Bluetooth; si lo olvida hay que despertarlo con el PIN y activárselo (la app lo avisa como «Sin Bluetooth») |
