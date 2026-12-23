@@ -595,7 +595,8 @@ class BLEClient:
                         )
                         self._notify_started = True
                     except Exception as err2:  # noqa: BLE001
-                        logger.warning(
+                        # se repite en cada intento: el fallo ya lo anota una vez el coordinador de HA
+                        logger.debug(
                             "Unable to subscribe to mower notifications after "
                             "pairing retry: %s / unpair retry: %s",
                             retry_err,

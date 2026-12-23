@@ -1216,7 +1216,7 @@ function summary(r){
     const a = v('sensor','actividad'), bad = v('binary_sensor','averia') === 'on';
     const up = v('binary_sensor','volcado') === 'on', lift = v('binary_sensor','levantado') === 'on';  // igual de prioritarios que en la pantalla
     // «sin actividad» es su código; para quien lo mira es «Parado» (lo mismo que dice el «Ahora» de abajo)
-    txt = up ? 'Volcado' : lift ? 'Levantado' : bad ? 'Con error' : ({mowing: 'Cortando', parked: 'En la base', none: null}[a] ?? ACTIVITY[a]) || 'Parado';  // corto: en la cabecera va en una línea
+    txt = up ? 'Volcado' : lift ? (bad ? 'Atascado' : 'Levantado') : bad ? 'Con error' : v('sensor','estado') === 'stopped' ? 'Parado (STOP)' : ({mowing: 'Cortando', parked: 'En la base', none: ''}[a] ?? ACTIVITY[a]) || 'Parado';  // corto: en la cabecera va en una línea
     col = up || bad ? '#ff3b30' : lift ? '#ff9f0a' : ['mowing','going_out','going_home'].includes(a) ? '#47d35a' : a === 'charging' ? '#3fa9ff' : '#ffc20e';
   }
   const seen = v('sensor', r.kind === 'landroid' ? 'ultima_actualizacion' : 'ultima_conexion');
@@ -1554,7 +1554,7 @@ function readMcCulloch(){
   if (on('binary_sensor','averia')) al.push(`<div class="alert"><span><b>⚠ ${esc(errText(val('sensor','error')))}</b><br><small>${HINT[val('sensor','error')] ? esc(HINT[val('sensor','error')]) + ' ' : ''}Revisa el robot y confírmalo en su teclado; luego pulsa Cortar o Base.</small></span></div>`);
   // levantado CON error (p. ej. carcasa atascada = «sensor de choque»): no sigue solo, hay que confirmarlo en el robot
   if (on('binary_sensor','levantado') && !on('binary_sensor','averia')) al.push(`<div class="alert warn"><span><b>El robot está levantado</b><br><small>Déjalo en el césped: sigue solo.</small></span></div>`);
-  if (on('binary_sensor','volcado')) al.push(`<div class="alert"><span><b>El robot está volcado</b><br><small>Dale la vuelta y confírmalo en su teclado; luego pulsa Cortar o Base.</small></span></div>`);
+  if (on('binary_sensor','volcado') && val('sensor','error') !== 'upside_down') al.push(`<div class="alert"><span><b>El robot está volcado</b><br><small>Dale la vuelta y confírmalo en su teclado; luego pulsa Cortar o Base.</small></span></div>`);
   const clock = val('sensor','reloj_del_robot');
   // fuera de alcance no se le puede poner en hora: el aviso espera a que vuelva
   if (clock && !offline) { const readAt = new Date(st('sensor','reloj_del_robot').last_updated); const dm = (readAt - new Date(clock)) / 60000; if (Math.abs(dm) > 5) al.push(`<div class="alert info"><span>El reloj del robot va ${Math.abs(Math.round(dm))} min ${dm > 0 ? 'atrasado' : 'adelantado'}.</span><button class="chip" data-btn="poner_en_hora">Ponerlo en hora</button></div>`); }
@@ -1692,7 +1692,7 @@ function readLandroid(){
   if (offline) al.push(`<div class="alert warn"><span><b>${esc(curRobot().name)} sin conexión${seen ? ` desde ${esc(ago(seen))}` : ''}</b><br><small>${errOn ? `Último error: ${esc(errText(err))}. ` : ''}Si está parado, pulsa START en el propio robot para despertarlo: la app no puede hacerlo a distancia.</small></span></div>`);
   else if (chargeFail) al.push(`<div class="alert"><span><b>⚠ Error al cargar</b><br><small>Está en la base pero no carga${err === 'wire_missing' ? ' (el robot dice «falta el cable», pero estando aquí casi siempre es que no conecta bien)' : ''}. Colócalo recto, mira que la base esté nivelada (inclinada, no hace contacto), limpia con un paño los contactos de la base y los del robot, y comprueba que la base tiene luz.</small></span></div>`);
   else if (fence) al.push(`<div class="alert"><span><b>⚠ Salió de la zona permitida</b><br><small>El robot cruzó una zona prohibida (Off Limits). Mira dónde está y llévalo a la base.</small></span></div>`);
-  else if (errOn) al.push(`<div class="alert"><span><b>⚠ ${esc(errText(err))}</b><br><small>${err === 'outside_wire' ? 'Mira dónde está parado: si está en el jardín, se salió del cable o se enganchó (2/12: parado lejos de la base, sin cargar y reintentar lo paraba al minuto); revisa ahí el cable, los empalmes y el conector. Si está sobre la base, es que no hace contacto de carga. ' : ''}Revísalo y pulsa OK en el robot; luego Cortar o Base.</small></span></div>`);
+  else if (errOn) al.push(`<div class="alert"><span><b>⚠ ${esc(errText(err))}</b><br><small>${err === 'outside_wire' ? 'Mira dónde está parado: si está en el jardín, se salió del cable o se enganchó; revisa ahí el cable, los empalmes y el conector. Si está sobre la base, es que no hace contacto de carga. ' : ''}Revísalo y pulsa OK en el robot; luego Cortar o Base.</small></span></div>`);
   else if (noCode) al.push(`<div class="alert"><span><b>⚠ El robot marca error pero no dice cuál</b><br><small>La nube de Worx no manda el motivo. A veces es un tropiezo breve y se quita solo en unos minutos; si dura, mira dónde está (atascado, levantado o fuera del cable) y pulsa OK en el robot.</small></span></div>`);
   else if (stuck) al.push(`<div class="alert"><span><b>⚠ Parado por atasco</b><br><small>Lleva ${Math.round(mins)} min parado fuera de la base y no ha dado ningún error: lo más probable es que esté atascado (también puede estar levantado o no ver el cable). Ve a verlo y pulsa START.</small></span></div>`);
   const wait = durTxt(st('sensor','retraso_por_lluvia_restante'));
@@ -1776,7 +1776,7 @@ function nowText(f, run, nx, unknownSched){
   // parado con el botón STOP: no acepta nada por Bluetooth (ni horario, ni órdenes, ni ajustes) hasta que alguien pulse START en él
   if (!ld && val('sensor','estado') === 'stopped') return {v: 'Parado (STOP)', d: 'No acepta órdenes desde la app. Pulsa START en el robot, con su PIN', main: 'start', mainLabel: 'Cortar'};
   if (f.upsideDown) return {v: 'Volcado', d: 'Dale la vuelta y confírmalo en el robot', main: 'start', mainLabel: 'Cortar'};
-  if (f.lifted) return {v: 'Levantado', d: f.error ? 'Con error: ponlo en el césped, mira que la carcasa no esté atascada y confírmalo en su teclado (STOP, PIN, START)' : 'Déjalo en el césped: sigue solo', main: 'start', mainLabel: 'Cortar'};
+  if (f.lifted) return {v: f.error ? 'Atascado' : 'Levantado', d: f.error ? 'Con error: ponlo en el césped, mira que la carcasa no esté atascada y confírmalo en su teclado (STOP, PIN, START)' : 'Déjalo en el césped: sigue solo', main: 'start', mainLabel: 'Cortar'};
   // «Con error» y no «Avería»: fuera del cable o levantado no es una avería; debajo, el error concreto
   if (f.error) return {v: 'Con error', d: f.errorText && f.errorText !== '—' ? f.errorText : 'Mira el aviso de abajo', main: 'start', mainLabel: 'Cortar'};
   if (f.chargeFail) return {v: 'Error al cargar', d: 'Está en la base pero no carga: revisa los contactos', main: 'start', mainLabel: 'Cortar'};
@@ -2663,6 +2663,7 @@ addEventListener('keydown', e => {
       : cls.homing ? ['home', (s.battery < 30 ? 'Va a la base a cargar' : 'Vuelve a la base') + pct]
       : cls.leaving ? ['out', s.until ? `Sale a cortar hasta ${s.until}` : 'Sale a cortar']
       : cls.mowing ? ['mow', (s.until ? `Corta hasta ${s.until}` : 'Cortando') + pct]
+      : s.state === 'stopped' ? ['warn', 'Pulsa START en el robot, con su PIN']
       : cls.docked ? ['home', s.hold ? s.hold : s.next ? `Vuelve a cortar ${s.next}` : 'Sin horario: pulsa Cortar']
       : cls.paused ? ['pause', 'Pulsa Cortar para seguir o Base']
       : null;
@@ -2675,7 +2676,7 @@ addEventListener('keydown', e => {
       : cls.chargeFail ? ['Error al cargar', '#ff3b30', 'warn'] : cls.stuck ? ['Parado por atasco', '#ff9f0a', 'warn']
       : cls.charging ? ['Cargando', '#3fa9ff', 'bolt'] : cls.mowing ? ['Cortando', '#47d35a', 'mow']
       : cls.homing ? ['Volviendo a la base', '#47d35a', 'home'] : cls.leaving ? ['Saliendo de la base', '#47d35a', 'out']
-      : cls.docked ? ['En la base', 'var(--brand)', 'home'] : cls.paused ? ['En pausa', 'var(--brand)', 'pause'] : ['Parado', 'var(--brand)', 'idle'];
+      : s.state === 'stopped' ? ['Parado (STOP)', '#ff9f0a', 'warn'] : cls.docked ? ['En la base', 'var(--brand)', 'home'] : cls.paused ? ['En pausa', 'var(--brand)', 'pause'] : ['Parado', 'var(--brand)', 'idle'];
     if (pill.lastChild.textContent !== lbl) { pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); }
     pill.lastChild.textContent = lbl; pill.style.setProperty('--c', col); pill.firstChild.innerHTML = ICON[ic];
   }};
@@ -2767,7 +2768,7 @@ addEventListener('keydown', e => {
   // brisa: 4 renders de la hierba de delante; va y vuelve por ellos fundiendo uno en otro. En un lienzo:
   // tapa el pie de las ruedas, se repite en espejo a los lados y no parpadea al cambiar de imagen
   { const cv = document.getElementById('brisa'), cx = cv.getContext('2d'), quieto = matchMedia('(prefers-reduced-motion: reduce)');
-    const T = {}, tira = t => T[t] || (T[t] = Array.from({length: 4}, (_, k) => { const i = new Image(); i.src = `static/escenas/brisa/${t}_${k}.webp?v=1`; return i; }));
+    const T = {}, tira = t => T[t] || (T[t] = Array.from({length: t === 'corto' ? 1 : 4}, (_, k) => { const i = new Image(); i.src = `static/escenas/brisa/${t}_${k}.webp?v=1`; return i; }));
     const lista = i => i.complete && i.naturalWidth > 0;
     let ult = null, mezcla = 0;                          // mezcla: 0 segada, 1 crecida (al empezar a cortar funde de una a otra)
     const pinta = (img, a, W, H) => {
@@ -2794,7 +2795,7 @@ addEventListener('keydown', e => {
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, W, H); cx.globalCompositeOperation = 'lighter';   // sumar partes que suman 1: funde sin transparentar
       for (const [t, m] of [['corto', 1 - mezcla], ['alto', mezcla]]) if (m > 0) {
-        const s = tira(t), ok = s.every(lista);
+        const s = tira(t), ok = s.length > 1 && s.every(lista);  // la segada tiene un solo dibujo: quieta
         if (ok) { pinta(s[k], m * (1 - q), W, H); pinta(s[k + 1], m * q, W, H); } else pinta(s[0], m, W, H);
       }
     }, 66); }

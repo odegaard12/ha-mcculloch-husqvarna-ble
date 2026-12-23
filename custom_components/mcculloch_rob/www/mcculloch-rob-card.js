@@ -15,6 +15,7 @@ const T = {
     stuck: 'Parado por atasco', stuckMsg: 'Lleva varios minutos parado fuera de la base y sin ningún error: lo más probable es que esté atascado. Ve a verlo.',
     gardenStop: 'Parado en el jardín', gardenStopMsg: 'Se ha parado en el jardín y espera que alguien lo atienda.',
     parkedStay: 'Aparcado en su horario', parkedStayMsg: 'Está en horario pero se quedó aparcado (pasa al mandarlo a casa desde su teclado). Pulsa «Volver al horario».',
+    stopBtn: 'Parado (STOP)', trapped: 'Atascado', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', until: 'Corta hasta las',
     liftedMsg: 'Déjalo en el césped y sigue solo.', upsideMsg: 'Dale la vuelta y confírmalo en el robot.',
     errHintMc: 'Revisa el robot y confírmalo en su teclado.', errHintLd: 'Revísalo y pulsa OK en el robot.',
     mow1: 'Cortar 1 h', mow3: 'Cortar 3 h', parkNext: 'Aparcar hasta el próximo turno', resume: 'Volver al horario', edgecut: 'Cortar solo los bordes',
@@ -36,6 +37,7 @@ const T = {
     stuck: 'Stopped, probably stuck', stuckMsg: 'It has been stopped away from the dock for several minutes with no error: it is probably stuck. Go and check it.',
     gardenStop: 'Stopped in the garden', gardenStopMsg: 'It stopped in the garden and is waiting for someone.',
     parkedStay: 'Parked during its schedule', parkedStayMsg: 'It is within its schedule but stayed parked (this happens when sent home from its keypad). Press “Resume schedule”.',
+    stopBtn: 'Stopped (STOP)', trapped: 'Stuck', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', until: 'Mowing until',
     liftedMsg: 'Put it back on the lawn and it carries on.', upsideMsg: 'Turn it over and confirm on the mower.',
     errHintMc: 'Check the mower and confirm on its keypad.', errHintLd: 'Check it and press OK on the mower.',
     mow1: 'Mow 1 h', mow3: 'Mow 3 h', parkNext: 'Park until next run', resume: 'Resume schedule', edgecut: 'Cut edges only',
@@ -120,6 +122,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 @keyframes bump{50%{transform:translateY(-1.5px) rotate(-.5deg)}}
 .s-charging .glow{opacity:1;background:radial-gradient(closest-side,rgba(63,169,255,.55),transparent);animation:breathe 2.4s infinite}
 .s-error .glow,.s-upside .glow{opacity:1;background:radial-gradient(closest-side,rgba(255,59,48,.6),transparent);animation:breathe 1s infinite}
+.slip .glow,.stuckl .glow{opacity:0;animation:none}
 .s-upside .b3d{transform:rotateX(180deg) translateY(-8%)}
 /* volcado con render: al voltearlo, la sombra quedaría arriba y el robot bajo la hierba */
 .r3d.s-upside .bot{bottom:-4%}.r3d.s-upside .bot img{filter:none;-webkit-mask:linear-gradient(#000 87%,transparent 89.5%);mask:linear-gradient(#000 87%,transparent 89.5%)}.r3d.s-upside .glow{display:none}
@@ -196,6 +199,8 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .slip .campo .barro{display:block}
 .golden .campo,.golden .bush{filter:sepia(.28) saturate(1.15) brightness(.86) hue-rotate(-8deg)}
 .golden .bot,.golden .dockw{filter:sepia(.14) brightness(.94)}
+.night .bot,.night .dockw{filter:brightness(.78) saturate(.9)}
+.night.s-offline .bot{filter:grayscale(1) brightness(.5)}
 .night .campo,.night .bush{filter:brightness(.34) saturate(.7) hue-rotate(12deg)}
 .s-offline .campo,.s-offline .bush{filter:grayscale(.9) brightness(.62)}
 .night.s-offline .campo,.night.s-offline .bush{filter:grayscale(.85) brightness(.45)}
@@ -266,7 +271,7 @@ const HTML = `
 const SLUG = {bateria: 'battery', actividad: 'activity', estado: 'state', error: 'error', proximo_arranque: 'next_start',
   cargando: 'charging', averia: 'problem', en_la_base: 'in_station', levantado: 'lifted', volcado: 'upside_down',
   cortar_1_hora: 'mow_1h', cortar_3_horas: 'mow_3h', aparcar_hasta_el_proximo_turno: 'park_next',
-  volver_a_la_programacion: 'resume_schedule', programacion_tareas: 'schedule', ultima_conexion: 'last_seen'};
+  volver_a_la_programacion: 'resume_schedule', programacion_tareas: 'schedule', orden_manual: 'override', ultima_conexion: 'last_seen'};
 
 class McCullochRobCard extends HTMLElement {
   setConfig(config) {
@@ -568,7 +573,7 @@ class McCullochRobCard extends HTMLElement {
     const upside = on('upside_down') || (kind === 'landroid' && err === 'upside_down');
     const error = on('problem') || state === 'error' || state === 'fatal_error' || mower?.state === 'error' || (ldErr && !lifted && !upside);
     const moving = ['mowing', 'going_out', 'going_home'].includes(act) || (!act && ['mowing', 'edgecut'].includes(mower?.state));
-    const s0 = offline ? 'offline' : upside ? 'upside' : lifted ? 'lifted' : error ? 'error' : charging ? 'charging'
+    const s0 = offline ? 'offline' : upside ? 'upside' : lifted && !error ? 'lifted' : error ? 'error' : charging ? 'charging'
       : act === 'going_home' || mower?.state === 'returning' ? 'homing' : act === 'going_out' ? 'leaving'
       : moving ? 'mowing' : (on('in_station') || act === 'parked' || act === 'charging' || mower?.state === 'docked') ? 'docked'
       // la integración manda a «paused» también el robot apagado, esperando PIN o parado: eso no es una pausa
@@ -584,10 +589,13 @@ class McCullochRobCard extends HTMLElement {
     // el McCulloch que se para en el jardín pide que alguien lo atienda (los avisos al móvil ya lo dicen)
     // McCulloch en horario («en funcionamiento») pero aparcado: pasa al mandarlo a casa desde su teclado
     const parkedStay = kind !== 'landroid' && !offline && s0 === 'docked' && state === 'in_operation' && act === 'parked';
-    const msg = chargeFail ? 'chargeFail' : stuck ? 'stuck' : act === 'stopped_in_garden' && s0 === 'idle' ? 'gardenStop' : parkedStay ? 'parkedStay' : null;
+    // parado con su botón STOP: rechaza todo lo que llega por Bluetooth hasta que alguien pulse START en él
+    const stopBtn = kind !== 'landroid' && !offline && state === 'stopped' && ['idle', 'docked'].includes(s0);
+    const msg = stopBtn ? 'stopBtn' : chargeFail ? 'chargeFail' : stuck ? 'stuck' : act === 'stopped_in_garden' && s0 === 'idle' ? 'gardenStop' : parkedStay ? 'parkedStay' : null;
     const s = msg === 'chargeFail' ? 'error' : s0;
     const away = kind !== 'landroid' && offline && ['mowing', 'going_out', 'going_home'].includes(act) && Date.now() - new Date(mower?.last_changed).getTime() < 3 * 3600e3;  // perdió la señal cortando: lejos del receptor
-    return {s, msg, away, col: ['stuck', 'gardenStop', 'parkedStay'].includes(msg) ? '#ff9f0a' : COLOR[s], bat, charging, offline, err, kind, rain, mower, ids, st};
+    return {s, msg, away, col: ['stopBtn', 'stuck', 'gardenStop', 'parkedStay'].includes(msg) ? '#ff9f0a' : COLOR[s], bat, charging, offline, err, kind, rain, mower, ids, st,
+      trapped: s === 'error' && !msg && (lifted || err === 'trapped')};  // levantado CON avería: atascado (la app dice lo mismo)
   }
 
   _update() {
@@ -600,7 +608,7 @@ class McCullochRobCard extends HTMLElement {
     const bar = r.getElementById('rbar');
     bar.hidden = robots.length < 2;
     if (robots.length > 1 && !this._renaming) {
-      const key = robots.map(x => { const q = this._status(x.entity); return [x.entity, q.s, q.msg, q.bat, name(x), x.entity === this._sel].join('|'); }).join(';');
+      const key = robots.map(x => { const q = this._status(x.entity); return [x.entity, q.s, q.msg, q.trapped, q.bat, name(x), x.entity === this._sel].join('|'); }).join(';');
       if (bar.dataset.k !== key) {
         bar.dataset.k = key;
         bar.replaceChildren(...robots.map(x => {
@@ -612,7 +620,7 @@ class McCullochRobCard extends HTMLElement {
           b.querySelector('.th').src = `${BASE}${this._dir3d(x.entity)}icono.webp${VER}`;
           b.querySelector('i').style.setProperty('--c', q.col);
           b.querySelector('b').textContent = name(x);
-          const st = q.msg ? this._t(q.msg) : q.away ? this._t('away') : q.s === 'offline' && q.kind === 'landroid' ? this._t('noLink') : this._t(q.s);
+          const st = q.msg ? this._t(q.msg) : q.trapped ? this._t('trapped') : q.away ? this._t('away') : q.s === 'offline' && q.kind === 'landroid' ? this._t('noLink') : this._t(q.s);
           b.querySelector('small span').textContent = isNaN(q.bat) ? st : `${st} · ${q.bat}%`;
           return b;
         }));
@@ -630,12 +638,12 @@ class McCullochRobCard extends HTMLElement {
     const h24 = new Date().getHours(), alt = this._hass?.states?.['sun.sun']?.attributes?.elevation;
     scene.classList.toggle('night', alt == null ? h24 < 7 || h24 >= 21 : alt < -5);
     scene.classList.toggle('golden', alt != null && alt >= -5 && alt < 6);
-    const slip = s === 'error' && /slip/.test(q.err || ''), stuckl = q.msg === 'stuck';
+    const slip = s === 'error' && /slip/.test(q.err || ''), stuckl = q.msg === 'stuck' || q.trapped;
     if (scene.classList.contains('slip') !== slip || scene.classList.contains('stuckl') !== stuckl) { scene.classList.toggle('slip', slip); scene.classList.toggle('stuckl', stuckl); this._wake(); }
     const pill = r.getElementById('pill');
     pill.style.setProperty('--c', q.col);
     pill.firstChild.innerHTML = ICON[s];
-    const label = q.msg ? this._t(q.msg) : q.away ? this._t('away') : s === 'offline' && kind === 'landroid' ? this._t('noLink') : this._t(s);
+    const label = q.msg ? this._t(q.msg) : q.trapped ? this._t('trapped') : q.away ? this._t('away') : s === 'offline' && kind === 'landroid' ? this._t('noLink') : this._t(s);
     // la etiqueta, corta; el error concreto, en el aviso de abajo
     let detail = label;
     // y qué hacer: igual que el aviso de la app
@@ -671,7 +679,9 @@ class McCullochRobCard extends HTMLElement {
     const fromSchedule = Array.isArray(tasks) ? this._nextFromTasks(tasks) : null;
     // el sensor guarda el último valor: si ya pasó (robot lejos), vale más el horario
     const nxOk = nx && !['unknown', 'unavailable', ''].includes(nx.state) && new Date(nx.state) > Date.now() - 6e4;
-    if (!nxOk && fromSchedule) {
+    const until = kind !== 'landroid' && ['mowing', 'leaving'].includes(s) ? this._until(tasks, q.st('override')) : null;
+    if (until) nextTxt = this._t('until') + ' ' + until;
+    else if (!nxOk && fromSchedule) {
       nextTxt = this._t('next') + ' · ' + fromSchedule + (stale || offline ? ' · ' + this._t('lastData') : '');
     } else if (nxOk) {
       // en la zona horaria que use el perfil de HA (la del servidor salvo que el usuario pida la local)
@@ -709,7 +719,7 @@ class McCullochRobCard extends HTMLElement {
     }
     r.querySelectorAll('.acts button').forEach(b => {
       b.lastChild.textContent = this._t(b.dataset.a);
-      b.disabled = offline;
+      b.disabled = offline || q.msg === 'stopBtn';
     });
     r.querySelector('.acts .main').style.setProperty('--accent', kind === 'landroid' ? '#f38a12' : '#ffc20e');
     // cada robot con sus órdenes: el McCulloch sus botones de horas/turno, el Landroid el corte de bordes
@@ -717,8 +727,24 @@ class McCullochRobCard extends HTMLElement {
     r.querySelectorAll('.chips button').forEach(b => {
       b.textContent = this._t(chipText[b.dataset.b]);
       b.hidden = !q.ids[b.dataset.b];
-      b.disabled = offline;
+      b.disabled = offline || q.msg === 'stopBtn';
     });
+  }
+
+  // cortando: hasta qué hora, por la orden de «cortar N horas» o por la franja de ahora (también la que viene de anoche)
+  _until(tasks, order) {
+    const hm = m => String(Math.floor(m % 1440 / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), today = (now.getDay() + 6) % 7;
+    if (order?.state === 'forcedmow') {
+      const end = new Date(Date.parse(order.attributes?.inicio) + Number(order.attributes?.duracion_s) * 1e3);
+      return end > now ? hm(end.getHours() * 60 + end.getMinutes()) : null;
+    }
+    const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    for (const k of [0, 1]) for (const t of Array.isArray(tasks) ? tasks : []) {
+      const a = t.start_time_in_minutes - k * 1440, b = a + t.duration_in_minutes;
+      if (t['on_' + DAYS[(today + 7 - k) % 7]] && nowMin >= a && nowMin < b) return hm(b + k * 1440);
+    }
+    return null;
   }
 
   // próximo arranque según las franjas del robot (lunes = 0), en la hora del navegador

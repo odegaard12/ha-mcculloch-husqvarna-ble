@@ -24,6 +24,8 @@ from .const import (
     FAST_COMMANDS,
     FAST_INTERVAL,
     HUNT_INTERVAL,
+    HUNT_MAX,
+    HUNT_TRIES,
     LOGGER,
     MAX_INCIDENTS,
     MAX_MESSAGES,
@@ -66,6 +68,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.op_lock = asyncio.Lock()
         # Último contacto con el robot: se guarda en disco para que «lleva X días sin conexión» sobreviva a reinicios.
         self.last_seen: datetime | None = None
+        self._refused = 0  # conexiones rechazadas seguidas, con el robot a la vista
         self._out_since: datetime | None = None  # cuándo salió de la base (si se le vio salir)
 
     async def async_load(self) -> None:
@@ -128,7 +131,9 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.hass, self.address, connectable=True
         )
         if device is None:
+            self._refused = 0  # no se le ve: mirar no ocupa el Bluetooth, y al volver se insiste otra vez
             raise UpdateFailed(f"{self.address} no está al alcance de ningún receptor Bluetooth: acerca el robot o el receptor")
+        self._refused += 1
         try:
             result = await self.mower.connect(device)
         except (BleakError, TimeoutError) as err:
@@ -142,6 +147,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if result is ResponseResult.NOT_ALLOWED:
                 await self._unpair_proxies()
             raise UpdateFailed(f"No conecta: {result.name}")
+        self._refused = 0
         if self.model is None:
             try:
                 self.model = await self.mower.get_model()
@@ -289,7 +295,9 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             try:
                 data = await self._update_locked()
             except UpdateFailed:
-                self.update_interval = HUNT_INTERVAL  # sin conexión: reintentar cada 10 s
+                # sin conexión: cada 10 s; si lo rechaza una y otra vez, cada vez más espaciado (20, 40, 80, 90 s)
+                extra = min(max(self._refused - HUNT_TRIES, 0), 4)
+                self.update_interval = min(HUNT_INTERVAL * 2**extra, HUNT_MAX)
                 raise
             self.update_interval = FAST_INTERVAL
             return data

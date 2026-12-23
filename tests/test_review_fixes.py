@@ -149,3 +149,23 @@ async def test_pairing_survives_odd_model_reply(hass: HomeAssistant, fake) -> No
     with patch.object(FakeMower, "get_model", odd):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"pin": "1234"})
     assert result["type"] is FlowResultType.FORM and result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_refused_connection_backs_off(hass: HomeAssistant, fake) -> None:
+    """A la vista pero sin aceptar la conexión: se insiste seguido y luego se espacia; al perderlo o conectar, de cero."""
+    from bleak.exc import BleakError
+
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    seconds = []
+    with patch.object(coordinator.mower, "connect", side_effect=BleakError("rechazada")):
+        coordinator.mower.connected = False
+        for _ in range(12):
+            await coordinator.async_refresh()
+            seconds.append(coordinator.update_interval.total_seconds())
+        assert seconds == [10] * 6 + [20, 40, 80, 90, 90, 90]
+        with patch("custom_components.mcculloch_rob.coordinator.bluetooth.async_ble_device_from_address", return_value=None):
+            await coordinator.async_refresh()
+        assert coordinator.update_interval.total_seconds() == 10
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success and coordinator.update_interval.total_seconds() == 60

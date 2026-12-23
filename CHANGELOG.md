@@ -2,6 +2,16 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.78
+
+- Tarjeta: mientras corta dice hasta qué hora («Corta hasta las 14:00»), por la franja de ahora o por la orden de «cortar X horas».
+- Tarjeta: parado con el botón STOP lo dice claro y apaga las órdenes, que el robot no acepta hasta pulsar START.
+- Tarjeta: levantado con avería sale como atascado, igual que en la app, y pide confirmarlo en el robot; antes decía que seguía solo.
+- Tarjeta: de noche el robot se oscurece con el jardín y el atasco ya no se tiñe de rojo.
+- Integración: si el robot rechaza la conexión una y otra vez, los intentos se espacian de 10 a 90 segundos para no ocupar el Bluetooth ni llenar el registro.
+- App: la escena y la cabecera también avisan del STOP, y el aviso de «volcado» ya no sale dos veces.
+- App: deja de pedir tres dibujos que no existen.
+
 ## 0.3.77
 
 - App y tarjeta: con el robot atascado, la mata de hierba sigue la luz de la escena (de noche salía iluminada como de día).
