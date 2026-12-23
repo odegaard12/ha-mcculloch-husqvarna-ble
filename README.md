@@ -47,7 +47,7 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 
 | | |
 |---|---|
-| **Versión** | 0.3.83 (integración, tarjeta y app) |
+| **Versión** | 0.3.84 (integración, tarjeta y app) |
 | **Probado en** | McCulloch ROB S800 y Worx Landroid L |
 | **Bluetooth** | se reconecta solo; sin conexión reintenta cada 10 s y, si el robot rechaza el emparejamiento, borra el viejo en el receptor y empareja de nuevo |
 | **Punto débil conocido** | el robot solo deja emparejar un rato tras activar su Bluetooth; si lo olvida hay que despertarlo con el PIN y activárselo (la app lo avisa como «Sin Bluetooth») |
@@ -140,7 +140,7 @@ cd ha-mcculloch-husqvarna-ble/robot_panel
 cp robot_app.env.example robot_app.env   # pon HA_URL, HA_TOKEN y, si quieres, APP_PIN
 docker compose up -d --build
 ```
-Ábrela en `http://<ip>:8106`. Para instalarla como app en el móvil tiene que ir por **https**: un túnel de Cloudflare o un proxy inverso con tu dominio. En ese caso **pon siempre `APP_PIN`**.
+Ábrela en `http://<ip>:8106`. Para instalarla como app en el móvil tiene que ir por **https**: un túnel de Cloudflare o un proxy inverso con tu dominio. En ese caso **pon siempre `APP_PIN`**. Si prefieres entrar con contraseña, `python3 server.py --hash` te da la línea `APP_PASS_HASH`: en el fichero queda solo su huella, no la contraseña.
 
 **c) Sin Docker (Python 3.11+):**
 ```bash

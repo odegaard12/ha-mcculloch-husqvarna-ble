@@ -7,6 +7,7 @@ Variables (fichero robot_app.env junto a este script):
   HA_URL        http://homeassistant.local:8123
   HA_TOKEN      token de larga duración de HA (Perfil > Seguridad); lo pone el usuario
   APP_PIN       PIN para abrir la app (vacio = sin bloqueo); lo pone el usuario con set_pin.sh
+  APP_PASS_HASH huella de la contraseña para entrar (aparte del PIN); la saca «python3 server.py --hash»
   PORT          8106
   ROBOT_PREFIX  prefijo de las entidades del robot (por defecto robot_cortacesped)
   ROBOT_NAME    nombre que se ve en la app (por defecto McCulloch)
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -29,6 +31,7 @@ import math
 import os
 import re
 import secrets
+import sys
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -97,7 +100,7 @@ def load_env() -> None:
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
-                os.environ.setdefault(k.strip(), v.strip().strip('"'))
+                os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
 
 
 # El panel no carga nada de fuera: todo «solo de este sitio». frame-ancestors 'self' deja que HA lo
@@ -132,6 +135,26 @@ def global_max_fails(pin: str) -> int:
     return 20 if len(pin) < 6 else 500
 
 
+def _scrypt(clave: str, salt: bytes) -> bytes:
+    return hashlib.scrypt(clave.encode(errors="replace"), salt=salt, n=2**14, r=8, p=1, dklen=32)
+
+
+def hash_clave(clave: str) -> str:
+    """Huella de la contraseña (scrypt$sal$huella): con ella se comprueba, pero no se puede leer la contraseña."""
+    salt = secrets.token_bytes(16)
+    return "$".join(("scrypt", base64.b64encode(salt).decode(), base64.b64encode(_scrypt(clave, salt)).decode()))
+
+
+def leer_hash(txt: str) -> tuple[bytes, bytes] | None:
+    """(sal, huella), o None si está mal escrita."""
+    try:
+        tipo, salt, dk = txt.split("$")
+        out = base64.b64decode(salt, validate=True), base64.b64decode(dk, validate=True)
+    except (ValueError, binascii.Error):
+        return None
+    return out if tipo == "scrypt" and len(out[0]) >= 8 and len(out[1]) == 32 else None
+
+
 def write_atomic(path: Path, data: bytes) -> None:
     """Escribe entero o nada: un apagón a medias no deja el archivo vacío ni cortado."""
     tmp = path.with_name(path.name + ".tmp")
@@ -158,10 +181,18 @@ def make_app() -> web.Application:
     ha = os.environ.get("HA_URL", "http://supervisor/core" if supervisor else "http://homeassistant.local:8123").rstrip("/")
     pin = os.environ.get("APP_PIN", "")
     # contraseña aparte del PIN (letras, 8 o más): otra forma de entrar, p. ej. desde el ordenador
-    app_pass = os.environ.get("APP_PASS", "")
-    if app_pass and len(app_pass) < 8:
+    # mejor su huella (APP_PASS_HASH) que la contraseña a la vista en el fichero y en las copias; si está, manda ella
+    app_pass, pass_hash = os.environ.get("APP_PASS", ""), os.environ.get("APP_PASS_HASH", "")
+    con_llave = bool(pin or app_pass or pass_hash)  # una contraseña mal puesta deja la app cerrada, nunca abierta
+    huella = leer_hash(pass_hash) if pass_hash else None
+    if pass_hash:
+        app_pass = ""
+        if not huella:
+            LOG.error("APP_PASS_HASH está mal escrito: no se puede entrar con contraseña")
+    elif app_pass and len(app_pass) < 8:
         LOG.error("APP_PASS tiene menos de 8 caracteres: no se usa")
         app_pass = ""
+    calculando = asyncio.Semaphore(2)  # cada comprobación gasta 16 MB: como mucho dos a la vez
     secret = load_secret()
     robots = parse_robots()
     ids = [r["id"] for r in robots]
@@ -173,13 +204,13 @@ def make_app() -> web.Application:
     fails: dict[str, list[float]] = {}
     all_fails: list[float] = []
     # la firma incluye el PIN: al cambiarlo, todas las sesiones anteriores dejan de valer
-    pin_tag = hashlib.sha256(f"{pin}\0{app_pass}".encode()).hexdigest()[:16]  # y al cambiar la contraseña
+    pin_tag = hashlib.sha256(f"{pin}\0{pass_hash or app_pass}".encode()).hexdigest()[:16]  # y al cambiar la contraseña
 
     def sign(exp: int) -> str:
         return hmac.new(secret, f"{exp}.{pin_tag}".encode(), hashlib.sha256).hexdigest()
 
     def session_ok(req) -> bool:
-        if not pin and not app_pass:
+        if not con_llave:
             return True
         try:
             exp, sig = req.cookies.get(COOKIE, "").split(".")
@@ -207,7 +238,7 @@ def make_app() -> web.Application:
         return await handler(req)
 
     async def sesion(req):
-        return web.json_response({"pin": bool(pin or app_pass), "pin_len": len(pin), "clave": bool(app_pass), "ok": session_ok(req)})
+        return web.json_response({"pin": con_llave, "pin_len": len(pin), "clave": bool(app_pass or huella), "ok": session_ok(req)})
 
     def client_ip(req) -> str:
         return req.headers.get("CF-Connecting-IP") or req.remote or "?"
@@ -231,15 +262,28 @@ def make_app() -> web.Application:
     def secure_cookie(req) -> bool:
         return req.headers.get("X-Forwarded-Proto") == "https" or req.secure
 
+    async def entra(ip: str, body: dict) -> bool | None:
+        """True = pasa, False = no, None = demasiados intentos. El límite se mira aquí, con la petición ya leída y el
+        turno cogido: mirándolo antes, muchos intentos a la vez pasaban todos sin contar."""
+        if too_many(ip):
+            return None
+        dado = str(body.get("clave") or "")
+        ok = bool(pin) and hmac.compare_digest(str(body.get("pin", "")).encode(errors="replace"), pin.encode())
+        ok = ok or bool(app_pass) and hmac.compare_digest(dado.encode(errors="replace"), app_pass.encode())
+        if not ok and huella and 0 < len(dado) <= 256:
+            ok = hmac.compare_digest(await asyncio.to_thread(_scrypt, dado, huella[0]), huella[1])
+        if not ok:
+            failed(ip)
+        return ok
+
     async def login(req):
         ip = client_ip(req)
-        if too_many(ip):
-            return web.json_response({"error": "Demasiados intentos. Espera unos minutos."}, status=429)
         body = await body_of(req)  # un cuerpo que no es un objeto (p. ej. «[]») no tumba la petición
-        by_pin = bool(pin) and hmac.compare_digest(str(body.get("pin", "")).encode(), pin.encode())
-        by_pass = bool(app_pass) and hmac.compare_digest(str(body.get("clave", "")).encode(), app_pass.encode())
-        if not (by_pin or by_pass):
-            failed(ip)
+        async with calculando:
+            ok = await entra(ip, body)
+        if ok is None:
+            return web.json_response({"error": "Demasiados intentos. Espera unos minutos."}, status=429)
+        if not ok:
             return web.json_response({"error": "PIN incorrecto"}, status=403)
         fails.pop(ip, None)
         exp = int(time.time()) + SESSION_DAYS * 86400
@@ -769,5 +813,12 @@ def make_app() -> web.Application:
 
 
 if __name__ == "__main__":
+    if "--hash" in sys.argv:  # pide la contraseña (o la lee de la entrada) y escribe la línea para robot_app.env
+        import getpass
+        clave = getpass.getpass("Contraseña: ") if sys.stdin.isatty() else sys.stdin.buffer.read().decode().rstrip("\r\n")
+        if not 8 <= len(clave) <= 256:
+            sys.exit("La contraseña necesita entre 8 y 256 caracteres")
+        print(f"APP_PASS_HASH='{hash_clave(clave)}'")  # con comillas simples: Docker cambiaría los $
+        sys.exit()
     load_env()
     web.run_app(make_app(), host="0.0.0.0", port=int(os.environ.get("PORT", "8106")))

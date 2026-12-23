@@ -152,7 +152,30 @@ async def main():
         c6.session.cookie_jar.update_cookies({server.COOKIE: cookie5})
         assert not (await (await c6.get("/api/sesion")).json())["ok"], "cambiar la contraseña cierra las sesiones"
         assert (await c6.post("/api/login", json={"clave": "corta"})).status == 403
-    del os.environ["APP_PASS"]
+    # huella en vez de contraseña a la vista: manda sobre APP_PASS, cambiarla cierra las sesiones y mal escrita no abre
+    os.environ["APP_PASS"] = "Cesped-Verde"
+    os.environ["APP_PASS_HASH"] = server.hash_clave("Hierba-Alta")
+    async with TestClient(TestServer(server.make_app())) as c7:
+        c7.session.cookie_jar.update_cookies({server.COOKIE: cookie5})
+        s = await (await c7.get("/api/sesion")).json()
+        assert s["clave"] is True and not s["ok"], s
+        for mala in ("Cesped-Verde", "", None, 5, "x" * 5000, "\ud800"):
+            r = await c7.post("/api/login", json={"clave": mala}, headers={"CF-Connecting-IP": "10.0.2.1" if mala else "10.0.2.2"})
+            assert r.status == 403, (mala, r.status)
+        assert (await c7.post("/api/login", json={"clave": "Hierba-Alta"})).status == 200
+        assert (await (await c7.get("/api/sesion")).json())["ok"]
+        # muchos a la vez desde el mismo sitio: solo se prueban 5 (y como mucho uno más, el que iba en paralelo)
+        rs = await asyncio.gather(*(c7.post("/api/login", json={"clave": "nada-de-nada"}, headers={"CF-Connecting-IP": "10.0.3.1"}) for _ in range(20)))
+        assert 5 <= [r.status for r in rs].count(403) <= 6, [r.status for r in rs]
+    del os.environ["APP_PIN"]
+    for rota in ("scrypt$mal", "md5$AAAAAAAAAAAAAAAAAAAAAA==$AAAA", "Hierba-Alta", "scrypt$$"):
+        os.environ["APP_PASS_HASH"] = rota
+        async with TestClient(TestServer(server.make_app())) as c8:
+            s = await (await c8.get("/api/sesion")).json()
+            assert s["pin"] and not s["ok"] and not s["clave"], (rota, s)
+            assert (await c8.post("/api/login", json={"clave": "Cesped-Verde"})).status == 403
+            assert (await c8.get("/api/historial")).status == 401, "huella mal escrita: cerrada, no abierta"
+    del os.environ["APP_PASS"], os.environ["APP_PASS_HASH"]
     os.environ["APP_PIN"] = "4321"
     # varios robots: el McCulloch siempre primero; las entradas mal escritas de ROBOTS se ignoran
     os.environ["ROBOTS"] = "landroid:Landroid:landroid, Mal:Nombre:landroid,x:y:otro,robot_cortacesped:Repe:mcculloch"

@@ -2,6 +2,11 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.84
+
+- **La contraseña de la app se guarda como huella** (`APP_PASS_HASH`), no a la vista. La saca `python3 server.py --hash`. `APP_PASS` sigue valiendo si no hay huella. Si la huella está mal escrita, la app queda cerrada.
+- El límite de intentos fallidos ya no se puede saltar mandando muchos a la vez.
+
 ## 0.3.83
 
 - **Si el robot se queda volcado o atascado y luego pierde la conexión, la app y la tarjeta lo siguen diciendo.** Antes ponían solo «Sin conexión» y no se veía que había que ir a por él.
