@@ -6,9 +6,9 @@ Piezas (todas con la cámara lateral del robot, salvo el césped que es una bald
   hierba_delante.png  mata de hierba alta, parte que tapa el morro y la rueda por delante
   barro_charco.png    charco de barro con roderas, para el suelo bajo las ruedas
   grumos.png          tira con 6 grumos de barro distintos (la web los lanza al patinar)
-  siega_*.png         el jardín visto con la cámara del robot, con el carril cortado paso a paso
+  siega_*.png         el jardín visto con la cámara del robot: todo alto y el carril ya cortado
   reposo.png          el mismo jardín todo segado (en la base, parado...)
-  brisa_*_N.png       la hierba de delante meciéndose (alta al cortar, segada en reposo): tapa el pie de las ruedas
+  brisa_*_0.png       la hierba de delante (alta al cortar, segada en reposo): tapa el pie de las ruedas
 
 Uso:
   blender -b -P tools/blender/entorno.py -- <carpeta_salida> [cesped|hierba|barro|siega|barro_campo|all] [siega: solo estas imágenes, con comas]
@@ -558,11 +558,8 @@ def barro_campo():
 # versión cortada. Cada fotograma enciende unas u otras. El borde del corte cae siempre bajo el robot (se tapa).
 STAGE_W = 1.52                       # metros de ancho que ve la cámara (lens 46) a la altura del robot
 LANE = (-0.45, 0.35)                 # carril en Y
-P1 = [54 - 32 * i / 11 for i in range(12)]   # ida: cortado [a, 78]
-P2 = [46 + 32 * i / 11 for i in range(12)]   # vuelta: cortado [22, b]
 
 
-BRISA = 8                            # fotogramas del vaivén de la hierba de delante (bucle cerrado)
 
 
 def siega(solo=None):
@@ -634,32 +631,16 @@ def siega(solo=None):
     carril(200, 200)
     saca("siega_alto")                       # todo alto (atascado, y fondo de la siega)
     franja(0.39, 0.86)
-    for i, a in enumerate(P1):
-        carril(a, 78)
-        saca("siega_ida_%02d" % i)
-    for i, b in enumerate(P2):
-        carril(22, b)
-        saca("siega_vuelta_%02d" % i)
+    carril(22, 78)                           # el carril entero cortado: la web lo descubre con una máscara que sigue al robot
+    saca("siega_vuelta_11")
     scn.render.use_border = False
     ver(ob_fondo_c, *ob_seto, soil)
     saca("reposo")                           # todo segado (base, vuelta, parado)
-    # brisa: una ola que cruza la hierba; cada brizna se dobla más cuanto más arriba (altura al cuadrado)
+    # la hierba de delante, quieta: la brisa la hace la web doblando el dibujo por tiras
     franja(0.50, 1.0)
-    for nombre, ob, extra in (("brisa_alto", ob_del, (fl_del,)), ("brisa_corto", ob_del_c, ())):
+    for nombre, ob, extra in (("brisa_alto_0", ob_del, (fl_del,)), ("brisa_corto_0", ob_del_c, ())):
         ver(ob, *extra)
-        quieto = {}
-        for o in (ob, *extra):
-            q = np.empty(len(o.data.vertices) * 3, "f")
-            o.data.vertices.foreach_get("co", q)
-            quieto[o] = q.reshape(-1, 3)
-        for k in range(4):                   # media ola: la web va y vuelve por ella
-            for o, q in quieto.items():
-                m = q.copy()
-                fase = math.tau * (k / BRISA - q[:, 0] * 0.75 - q[:, 1] * 0.5)
-                m[:, 0] += (q[:, 2] / 0.13) ** 2 * (0.010 * np.sin(fase) + 0.004 * np.sin(2 * fase + q[:, 1] * 40))
-                o.data.vertices.foreach_set("co", m.ravel())
-                o.data.update()
-            saca("%s_%d" % (nombre, k))
+        saca(nombre)
 
 
 if MODE == "siega":

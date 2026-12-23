@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Mi robot">
 <link rel="manifest" crossorigin="use-credentials" href="static/manifest.webmanifest">
+<link rel="preload" as="image" href="static/escenas/brisa/corto_0.webp?v=1"><link rel="preload" as="image" href="static/escenas/brisa/alto_0.webp?v=1">
 <link rel="icon" href="static/icon-192.png?v=7">
 <link rel="apple-touch-icon" href="static/apple-touch-icon.png?v=7">
 <title>Mi robot</title>
@@ -295,7 +296,7 @@ button:disabled{opacity:.5;cursor:wait}
 body[data-kind="landroid"] .group>.mc-only+*{border-top:0}
 .srow{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:60px}
 .sic{width:36px;height:36px;border-radius:11px;background:var(--brand-soft);display:grid;place-items:center;flex:none}
-.sic svg{width:20px;height:20px;stroke:var(--brand);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sic svg{width:20px;height:20px;stroke:color-mix(in srgb,var(--brand) 58%,var(--ink));fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .srow .tx,details.fold>summary .tx{flex:1;min-width:0}.srow .tx b,details.fold>summary .tx b{display:block;font-weight:650}
 .srow .tx small,details.fold>summary .tx small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
 .srow:has(:disabled) .tx small:first-of-type::after{content:" · se sabrá al conectar";font-style:italic}
@@ -467,7 +468,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.docked .body3d{transform:rotateY(-16deg)}
 /* levantado: se inclina en el aire; volcado: da la vuelta en 3D */
 .stage.lifted .body3d{transform:rotateX(-14deg) rotateZ(5deg)}
-.stage.upside .body3d{transform:rotateX(180deg) translateY(-8%)}
+.stage.upside:not(.r3d) .body3d{transform:rotateX(180deg) translateY(-8%)}
 /* ---- con el robot 3D de Blender (.r3d): los fotogramas hacen el giro; la base se ve al volver, cargar y salir ---- */
 .rear{position:absolute;inset:0;z-index:2;pointer-events:none}
 .rear .fx{position:absolute;inset:0}
@@ -476,8 +477,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .stage.r3d .shine,.stage.r3d .bot .shadow{display:none}  /* el render ya trae brillo y sombra */
 .stage.r3d.mowing .bot{width:min(68%,350px)}
 /* volcado con render: al voltearlo la sombra quedaría arriba y el robot bajo la hierba; se sube y va delante de ella */
-.stage.r3d.upside .bot{bottom:24%;z-index:5;width:min(68%,350px)}
-.stage.r3d.upside .bot img{filter:none;-webkit-mask:linear-gradient(#000 87%,transparent 89.5%);mask:linear-gradient(#000 87%,transparent 89.5%)}   /* boca arriba no vale la sombra del suelo que trae el render */
+body .stage.r3d.upside .bot.bot{translate:none;bottom:10%;width:min(68%,350px)}   /* render propio, patas arriba de verdad (volcado.py) */
 .stage.r3d.upside .glow{display:none}
 .stage.r3d .bot img{filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
 body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d .dockw{translate:0 23.7%}   /* sus imágenes traen más margen por debajo de las ruedas */
@@ -508,7 +508,7 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 .stage.charging .dockled{animation:blink 1.2s infinite}
 @keyframes breathe{50%{opacity:.35;transform:scale(1.05)}}
 @keyframes blink{50%{opacity:.2}}
-.stage.r3d.error .glow{display:none}   /* el halo rojo de CSS no pegaba con el render: el estado ya lo dicen la etiqueta y el pie */
+.stage.r3d.error .glow,.stage.r3d.charging .glow{display:none}   /* los halos de CSS no pegaban con el render (parecían niebla): el estado ya lo dicen la etiqueta y el piloto de la base */
 .stage.error .glow{opacity:1;background:radial-gradient(closest-side,rgba(255,59,48,.6),transparent);animation:breathe 1s ease-in-out infinite}
 .stage.lifted .bot{bottom:30%;animation:float 2.4s ease-in-out infinite}
 .stage.lifted .bot .shadow{transform:translateY(46px) scale(.6);opacity:.4}
@@ -553,12 +553,13 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 .stage.stuckl .bot img{animation:wobble 2.8s ease-in-out infinite}
 @keyframes wobble{50%{transform:rotate(1.1deg)}}
 /* arbusto en 3D: hojas sueltas ordenadas de atrás a delante y de oscuro a claro según de dónde le da la luz, sombra en el suelo */
-.bush{position:absolute;left:20%;bottom:11%;width:64%;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
-.bush img{filter:brightness(1.12) saturate(.8);display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+/* la mata donde se clavó: a la altura del morro, con el pie fundido en la hierba (sin él parecía una maceta flotando) */
+.bush{position:absolute;left:50%;bottom:7%;width:min(40%,220px);margin-left:max(-38%,-208px);pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.bush.front{bottom:9%;margin-left:max(-35%,-192px);width:min(34%,187px)}
+.bush img{filter:brightness(1.12) saturate(.8);-webkit-mask:linear-gradient(#000 62%,transparent 73%);mask:linear-gradient(#000 62%,transparent 73%);display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
 .bush.back{z-index:1}.bush.front{z-index:4}
 .stage.stuckl .bush{opacity:1;transform:none}
-/* jardín en Blender con la cámara del robot. Al cortar, la tira del carril cambia de fotograma según dónde va el robot:
-   cada fotograma es un render con las briznas de verdad cortadas (entorno.py, siega); el borde queda bajo el robot */
+/* jardín en Blender con la cámara del robot (entorno.py, siega) */
 .campo{position:absolute;left:50%;bottom:-3%;height:100%;aspect-ratio:3/2;transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .6s;z-index:0}
 /* en pantallas anchas (tablet, panel de HA) el jardín no se estira: se centra a la altura de la escena y a los lados
    se repite su espejo, así no se corta ni el robot ni el horizonte */
@@ -571,8 +572,13 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 .campo .reposo{opacity:1;transition:opacity 1s}
 .stage.mowing .campo .reposo,.stage.slip .campo .reposo,.stage.stuckl .campo .reposo{opacity:0}   /* al cortar, la hierba está crecida y el robot va abriendo el carril */
 .campo img{position:absolute;left:0;top:0;width:100%;height:100%;user-select:none}
-.campo .tira{top:40%;height:45%;display:none}
-.stage.r3d:not(.slip) .campo .tira{display:block}   /* fuera de la siega, el carril va cortado (base, vuelta a la base, parado...) */
+.campo .tira{top:40%;height:45%}
+/* el carril que va cortando: la hierba segada asoma tras una máscara cuyo borde va siempre debajo del robot (mismas
+   paradas que mowpass, así van a la vez). A la vuelta pasa por lo ya cortado y la hierba crece despacio, sin saltos */
+.corte{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1s;-webkit-mask:linear-gradient(90deg,transparent 48.5%,#000 51.5%) 78% 0/300% 100% no-repeat;mask:linear-gradient(90deg,transparent 48.5%,#000 51.5%) 78% 0/300% 100% no-repeat}
+@keyframes corte{0%{-webkit-mask-position:42% 0;mask-position:42% 0;opacity:1}20%{-webkit-mask-position:58% 0;mask-position:58% 0;opacity:1}25%{-webkit-mask-position:78% 0;mask-position:78% 0}55%{opacity:1;animation-timing-function:linear}97%{-webkit-mask-position:78% 0;mask-position:78% 0;opacity:0;animation-timing-function:step-end}98%{-webkit-mask-position:42% 0;mask-position:42% 0;opacity:0}100%{-webkit-mask-position:42% 0;mask-position:42% 0;opacity:1}}
+.stage.r3d.mowing .corte,.stage.r3d.stuckl .corte{opacity:1}
+.stage.r3d.mowing .corte{animation:corte 28s ease-in-out infinite}
 .stage.r3d .campo{opacity:1;transition:opacity .6s,filter .8s}
 /* de noche y sin conexión el jardín se apaga con la escena (mismo render, otra luz) */
 .stage.night .campo,.stage.night .brisa,.stage.night .bush{filter:brightness(.46) saturate(.7) hue-rotate(14deg)}
@@ -583,7 +589,7 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 .stage.night.offline .campo,.stage.night.offline .brisa,.stage.night.offline .bush{filter:grayscale(.85) brightness(.45)}
 .stage.offline .bot{filter:grayscale(1) brightness(.85) contrast(.9)}
 .stage.night.offline .bot{filter:grayscale(1) brightness(.5)}
-.stage.r3d .ground{opacity:0}   /* con el jardín 3D el suelo viejo sobra en todos los estados */
+.stage.r3d .ground{display:none}   /* el suelo viejo solo sale si no hay renders: ni se descarga */
 /* patina: el mismo jardín con un charco de barro con roderas (Blender) bajo las ruedas, que giran a lo loco */
 .campo .barro{display:none}
 .campo .barro{-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}  /* el charco no acaba en seco donde termina el jardín: se funde con la hierba espejada de los lados */
@@ -689,12 +695,13 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
       <div class="stack">
         <div class="hero">
           <div class="scene" id="scene">
-            <div class="stage loading" id="stage">
+            <div class="stage loading r3d" id="stage">
 <div class="ground"><div class="plane"></div></div>
               <div class="caption" id="caption"><span class="ic" id="capic"></span><span id="captxt"></span></div>
               <!-- base de carga renderizada en Blender: misma cámara y encuadre que el robot, así encaja debajo -->
               <div class="dockw"><img class="dock3d" id="dock3d" alt="" draggable="false"><i class="led" id="led"></i></div>
-              <div class="campo back"><img src="static/escenas/siega_alto.webp?v=2" alt="" draggable="false"><img class="tira" id="tira" src="static/escenas/siega/vuelta_11.webp?v=2" alt="" draggable="false"><img class="reposo" src="static/escenas/reposo.webp?v=1" alt="" draggable="false"><img class="barro" src="static/escenas/barro_fondo.webp?v=2" alt="" draggable="false" loading="lazy"></div>
+              <div class="campo back"><img src="static/escenas/siega_alto.webp?v=2" alt="" draggable="false"><img class="reposo" src="static/escenas/reposo.webp?v=1" alt="" draggable="false"><img class="barro" src="static/escenas/barro_fondo.webp?v=3" alt="" draggable="false" loading="lazy"></div>
+              <div class="corte"><div class="campo"><img class="tira" src="static/escenas/siega/vuelta_11.webp?v=2" alt="" draggable="false"></div></div>
               <div class="bush back"><img src="static/escenas/hierba_atras.webp?v=1" alt="" draggable="false"></div>
               <div class="bot">
                 <div class="shadow"></div>
@@ -909,6 +916,9 @@ const ACTIVITY = {none:'Sin actividad',charging:'Cargando',going_out:'Saliendo d
   // estados del cortacésped del Landroid (su historial de actividad sale de ahí)
   docked:'En la base',returning:'Volviendo a la base',paused:'En pausa',edgecut:'Cortando bordes',error:'Error',unavailable:'Sin conexión',idle:'Parado',starting:'Arrancando',escaped_digital_fence:'Salió de la zona permitida'};
 const MODE = {auto:'automático',manual:'manual',home:'aparcado siempre',demo:'demo',poi:'punto de interés'};
+// cómo se llama cada avería que tiene su escena: lo mismo en la cabecera, en la foto y en «Ahora»
+const caso = (code, inBase) => code === 'trapped' ? 'Atascado' : code === 'slipped_mower_has_slipped' ? 'Patinando'
+  : !inBase && ['outside_wire', 'outside_working_area'].includes(code) ? 'Fuera del cable' : 'Con error';
 const ERR = {no_loop_signal:'Sin señal del cable',outside_working_area:'Fuera de la zona de trabajo',wrong_loop_signal:'Señal del cable incorrecta',trapped:'Atrapado',lifted:'Levantado',upside_down:'Volcado',low_battery:'Batería baja',empty_battery:'Batería vacía',stuck_in_charging_station:'Atascado en la base',collision_sensor_problem_front:'Sensor de choque delantero',collision_sensor_problem_rear:'Sensor de choque trasero',wheel_motor_blocked_left:'Rueda izquierda bloqueada',wheel_motor_blocked_right:'Rueda derecha bloqueada',cutting_system_blocked:'Cuchillas bloqueadas',mower_tilted:'Robot inclinado',no_drive:'No avanza',temporary_battery_problem:'Problema temporal de batería',alarm_mower_lifted:'Alarma: robot levantado',alarm_mower_switched_off:'Alarma: robot apagado',guide_1_not_found:'No encuentra el cable guía',charging_station_blocked:'Base bloqueada',ninguno:'Sin avisos',
   // códigos del Landroid
   no_error:'Sin errores',wire_missing:'Falta el cable perimetral',outside_wire:'Fuera del cable perimetral',rain_delay:'Esperando por la lluvia',close_door_to_mow:'Cierra la tapa para cortar',close_door_to_go_home:'Cierra la tapa para volver',blade_motor_blocked:'Motor de las cuchillas bloqueado',wheel_motor_blocked:'Motor de una rueda bloqueado',trapped_timeout:'Atrapado demasiado tiempo',battery_low:'Batería baja',reverse_wire:'Cable perimetral al revés',charge_error:'Error de carga',timeout_finding_home:'No encuentra la base',
@@ -1209,14 +1219,15 @@ function summary(r){
   else if (r.kind === 'landroid') {
     const [p0, k0] = [P, KIND]; let f; P = r.id; KIND = r.kind;  // la misma lectura que su pantalla, aunque se mire el otro
     try { f = readLandroid().flags; } finally { P = p0; KIND = k0; }
-    const mal = f.upsideDown ? 'Volcado' : f.lifted ? 'Levantado' : f.error ? 'Con error' : f.chargeFail ? 'Error al cargar' : f.stuck ? 'Parado por atasco' : null;
-    if (mal) return {txt: mal, col: f.lifted || f.stuck ? '#ff9f0a' : '#ff3b30', bat: v('sensor','bateria'), seen: null};
+    const mal = f.upsideDown ? 'Volcado' : f.lifted ? (f.error ? 'Atascado' : 'Levantado') : f.error ? caso(f.errCode, f.inBase) : f.chargeFail ? 'Error al cargar' : f.stuck ? 'Parado por atasco' : null;
+    if (mal) return {txt: mal, col: !f.error && (f.lifted || f.stuck) ? '#ff9f0a' : '#ff3b30', bat: v('sensor','bateria'), seen: null};
+    if (f.charging) return {txt: 'Cargando', col: '#3fa9ff', bat: v('sensor','bateria'), seen: null};
     txt = LMS[lm.state] || lm.state; col = {mowing:'#47d35a', edgecut:'#47d35a', returning:'#47d35a', error:'#ff3b30', escaped_digital_fence:'#ff3b30', idle:'#ff9f0a'}[lm.state] || '#ffc20e'; }
   else {
     const a = v('sensor','actividad'), bad = v('binary_sensor','averia') === 'on';
     const up = v('binary_sensor','volcado') === 'on', lift = v('binary_sensor','levantado') === 'on';  // igual de prioritarios que en la pantalla
     // «sin actividad» es su código; para quien lo mira es «Parado» (lo mismo que dice el «Ahora» de abajo)
-    txt = up ? 'Volcado' : lift ? (bad ? 'Atascado' : 'Levantado') : bad ? 'Con error' : v('sensor','estado') === 'stopped' ? 'Parado (STOP)' : ({mowing: 'Cortando', parked: 'En la base', none: ''}[a] ?? ACTIVITY[a]) || 'Parado';  // corto: en la cabecera va en una línea
+    txt = up ? 'Volcado' : lift ? (bad ? 'Atascado' : 'Levantado') : bad ? caso(v('sensor','error'), v('binary_sensor','en_la_base') === 'on') : v('sensor','estado') === 'stopped' ? 'Parado (STOP)' : ({mowing: 'Cortando', parked: 'En la base', none: ''}[a] ?? ACTIVITY[a]) || 'Parado';  // corto: en la cabecera va en una línea
     col = up || bad ? '#ff3b30' : lift ? '#ff9f0a' : ['mowing','going_out','going_home'].includes(a) ? '#47d35a' : a === 'charging' ? '#3fa9ff' : '#ffc20e';
   }
   const seen = v('sensor', r.kind === 'landroid' ? 'ultima_actualizacion' : 'ultima_conexion');
@@ -1696,7 +1707,7 @@ function readLandroid(){
   else if (noCode) al.push(`<div class="alert"><span><b>⚠ El robot marca error pero no dice cuál</b><br><small>La nube de Worx no manda el motivo. A veces es un tropiezo breve y se quita solo en unos minutos; si dura, mira dónde está (atascado, levantado o fuera del cable) y pulsa OK en el robot.</small></span></div>`);
   else if (stuck) al.push(`<div class="alert"><span><b>⚠ Parado por atasco</b><br><small>Lleva ${Math.round(mins)} min parado fuera de la base y no ha dado ningún error: lo más probable es que esté atascado (también puede estar levantado o no ver el cable). Ve a verlo y pulsa START.</small></span></div>`);
   const wait = durTxt(st('sensor','retraso_por_lluvia_restante'));
-  if (!offline && rain) al.push(`<div class="alert info">Llueve: el robot espera${wait ? ` unas ${wait}` : ''} a que se seque el césped.</div>`);
+  if (!offline && rain) al.push(`<div class="alert info">Llueve: el robot espera${wait ? ` alrededor de ${wait}` : ''} a que se seque el césped.</div>`);
   const prog = val('sensor','progreso_diario'), zone = val('select','zona');
   return {flags, alerts: al, tasks: ldTasks(), seen,
     detail: [zone ? 'zona ' + zone : null, prog != null ? Math.round(Number(prog)) + ' % del día' : null, charging ? 'cargando' : null],
@@ -1776,9 +1787,9 @@ function nowText(f, run, nx, unknownSched){
   // parado con el botón STOP: no acepta nada por Bluetooth (ni horario, ni órdenes, ni ajustes) hasta que alguien pulse START en él
   if (!ld && val('sensor','estado') === 'stopped') return {v: 'Parado (STOP)', d: 'No acepta órdenes desde la app. Pulsa START en el robot, con su PIN', main: 'start', mainLabel: 'Cortar'};
   if (f.upsideDown) return {v: 'Volcado', d: 'Dale la vuelta y confírmalo en el robot', main: 'start', mainLabel: 'Cortar'};
-  if (f.lifted) return {v: f.error ? 'Atascado' : 'Levantado', d: f.error ? 'Con error: ponlo en el césped, mira que la carcasa no esté atascada y confírmalo en su teclado (STOP, PIN, START)' : 'Déjalo en el césped: sigue solo', main: 'start', mainLabel: 'Cortar'};
+  if (f.lifted) return {v: f.error ? 'Atascado' : 'Levantado', d: f.error ? ld ? 'Ponlo en el césped, mira con qué se enganchó y pulsa OK en el robot' : 'Ponlo en el césped, mira que la carcasa no esté atascada y confírmalo en su teclado (STOP, PIN, START)' : 'Déjalo en el césped: sigue solo', main: 'start', mainLabel: 'Cortar'};
   // «Con error» y no «Avería»: fuera del cable o levantado no es una avería; debajo, el error concreto
-  if (f.error) return {v: 'Con error', d: f.errorText && f.errorText !== '—' ? f.errorText : 'Mira el aviso de abajo', main: 'start', mainLabel: 'Cortar'};
+  if (f.error) return {v: caso(f.errCode, f.inBase), d: {Atascado: 'Sácalo a un sitio despejado y mira con qué se enganchó', Patinando: 'Césped mojado o cuesta blanda: llévalo a un sitio firme', 'Fuera del cable': 'Mira por dónde cruzó y llévalo dentro'}[caso(f.errCode, f.inBase)] || (f.errorText && f.errorText !== '—' ? f.errorText : 'Mira el aviso de abajo'), main: 'start', mainLabel: 'Cortar'};
   if (f.chargeFail) return {v: 'Error al cargar', d: 'Está en la base pero no carga: revisa los contactos', main: 'start', mainLabel: 'Cortar'};
   if (f.stuck) return {v: 'Parado por atasco', d: 'Fuera de la base y sin error: lo más probable es que esté atascado', main: 'start', mainLabel: 'Cortar'};
   const a = f.activity;
@@ -2000,7 +2011,7 @@ function renderDatos(){
   const msgs = st('sensor','ultimo_aviso')?.attributes?.avisos || [];
   const total = st('sensor','ultimo_aviso')?.attributes?.total;
   $('#msgcount').textContent = total ? total + ' en la memoria' : '';
-  $('#msgs').innerHTML = msgs.length ? msgs.map(x => `<div class="msg"><span class="dot s${esc(x.gravedad)}"></span><div><b>${esc(errText(x.texto))}</b><br><small>${fmtDate(x.fecha)} · código ${esc(x.codigo)}</small></div></div>`).join('') : '<div class="empty">Sin avisos.</div>';
+  $('#msgs').innerHTML = msgs.length ? msgs.map(x => `<div class="msg"><span class="dot s${esc(x.gravedad)}"></span><div><b>${esc(errText(x.texto))}</b><br><small>${fmtDate(x.fecha)}${Number(x.codigo) ? ` · código ${esc(x.codigo)}` : ''}</small></div></div>`).join('') : '<div class="empty">Sin avisos.</div>';
   renderIncidents();
   renderHealth();
   renderAll();
@@ -2451,8 +2462,8 @@ async function weekInc(e){
 async function loadWeekSum(){
   if (locked || KIND === 'landroid') return;
   const [reb, vue] = await Promise.all([weekInc('reinicios'), weekInc('vueltas')]);
-  WS.reb = reb == null ? null : reb ? veces(reb) : 'ninguna';
-  WS.vue = vue == null ? null : vue ? veces(vue) : 'ninguna';
+  WS.reb = reb == null ? null : reb ? veces(reb) : 'ninguna vez';
+  WS.vue = vue == null ? null : vue ? veces(vue) : 'ninguna vez';
   renderWeekSum();
 }
 let lastHist = 0;
@@ -2687,7 +2698,7 @@ addEventListener('keydown', e => {
   // Cada tipo de robot tiene su modelo (rob3d = McCulloch, rob3d_landroid = Landroid); si faltan los del
   // Landroid, se usa el del McCulloch teñido de naranja.
   const imgEl = tilt.querySelector('img'), b3 = document.getElementById('body3d'), botEl = stage.querySelector('.bot');
-  let r3d = false, curFrame = -1, curSrc = '', FR = [], WF = null, want = null, tries = 0;
+  let r3d = false, todas = false, curFrame = -1, curSrc = '', FR = [], WF = null, want = null, tries = 0;
   // ruedas: en las dos vistas de lado (0 y 12) hay 12 posiciones de la rueda. Gira lo que el robot avanza de verdad en
   // pantalla (sin resbalar, y al revés cuando sale marcha atrás); al patinar gira loca sin avanzar
   let WR = {vuelta: 72, radio: .095}, girado = 0, xAntes = null, ANCHO = .787;
@@ -2707,6 +2718,8 @@ addEventListener('keydown', e => {
   const showFrame = f => {
     f = ((Math.round(f) % 24) + 24) % 24;
     if (!FR.length) return;
+    if (has('upside')) { if (curSrc !== FR.volcado) { curSrc = imgEl.src = FR.volcado; curFrame = -1; } return; }
+    if (!todas) f = f > 6 && f < 18 ? 12 : 0;   // aún llegan las vistas del giro: la de lado más parecida
     const k = (f === 0 || f === 12) ? wheelStep(f) : (xAntes = null, 0);
     const src = k ? WF[f][k] : FR[f];
     if (src === curSrc) return;
@@ -2723,22 +2736,26 @@ addEventListener('keydown', e => {
     if (want === kind) return;
     want = kind;
     // mientras llegan sus vistas no se enseña nada: nunca el robot anterior con el nombre de este
-    FR = []; WF = null; curFrame = -1; curSrc = ''; stage.classList.add('loading');
+    FR = []; WF = null; todas = false; curFrame = -1; curSrc = ''; stage.classList.add('loading');
     const dirs = kind === 'landroid' ? ['rob3d_landroid', 'rob3d'] : ['rob3d'];
-    const tryDir = i => preload(frames(dirs[i])).then(() => dirs[i]).catch(() => (i + 1 < dirs.length ? tryDir(i + 1) : null));
+    // con las dos vistas de lado ya se puede enseñar; las otras 22 (el giro) llegan después
+    const tryDir = i => preload([0, 12].map(k => frames(dirs[i])[k])).then(() => dirs[i]).catch(() => (i + 1 < dirs.length ? tryDir(i + 1) : null));
     tryDir(0).then(dir => {
       if (want !== kind) return;  // ya se cambió de robot
       if (!dir) {
-        // Faltó alguna de las 24 vistas (red floja, la Pi reiniciándose un segundo...): se reintenta sola, sin enseñar
+        // Faltó alguna de las dos vistas de lado (red floja, la Pi reiniciándose un segundo...): se reintenta sola, sin enseñar
         // nada roto entretanto. Antes se quedaba sin 3D hasta cerrar la app y salía la foto vieja de reserva.
         if (tries < 5) { tries++; setTimeout(() => { if (want === kind) { want = null; load(kind); } }, 1500 * tries); return; }
         // sin renders de verdad: la foto o el dibujo, solo si es del McCulloch
+        stage.classList.remove('r3d');
         if (kind !== 'landroid') stage.classList.remove('loading');
         return;
       }
       tries = 0;
-      FR = frames(dir); curFrame = -1; curSrc = '';
+      FR = frames(dir); FR.volcado = `static/${dir}/volcado.webp?v=1`; curFrame = -1; curSrc = '';
       // las ruedas se encienden solo cuando han llegado sus 22 vistas (si falta alguna, el robot va sin girarlas)
+      const giro = n => preload(FR).then(() => { if (want === kind) todas = true; }).catch(() => { if (n < 5 && want === kind) setTimeout(() => { if (want === kind) giro(n + 1); }, 1500 * n); });
+      giro(1);
       const wf = wheelFrames(dir); WR = dir === 'rob3d' ? {vuelta: 72, radio: .095} : {vuelta: 120, radio: .115};   // grados en que la llanta vuelve a verse igual (5 y 3 radios) y radio en metros
       preload([...wf[0], ...wf[12]]).then(() => { if (want === kind) WF = wf; }).catch(() => {});
       r3d = true; imgEl.onerror = null; stage.classList.add('r3d'); showFrame(0);
@@ -2765,58 +2782,43 @@ addEventListener('keydown', e => {
     if (has('homing') || has('leaving') || has('upside') || has('docked') || has('charging') || has('slip')) return 0;   // patina: de lado, con las ruedas girando
     return Math.sin((performance.now() - t0) / 2600) * 1.2;  // quieto: se balancea un poco
   }
-  // brisa: 4 renders de la hierba de delante; va y vuelve por ellos fundiendo uno en otro. En un lienzo:
-  // tapa el pie de las ruedas, se repite en espejo a los lados y no parpadea al cambiar de imagen
+  // con la escena fuera de la vista (más abajo en la página, o en otra pestaña de la app) no se dibuja nada: batería
+  let ala = true; new IntersectionObserver(e => { ala = e[e.length - 1].isIntersecting; }).observe(stage);
+  // brisa: la hierba de delante es un solo dibujo que se dobla por tiras, cada una un poco después que la de debajo.
+  // En un lienzo: tapa el pie de las ruedas y se repite en espejo a los lados
   { const cv = document.getElementById('brisa'), cx = cv.getContext('2d'), quieto = matchMedia('(prefers-reduced-motion: reduce)');
-    const T = {}, tira = t => T[t] || (T[t] = Array.from({length: t === 'corto' ? 1 : 4}, (_, k) => { const i = new Image(); i.src = `static/escenas/brisa/${t}_${k}.webp?v=1`; return i; }));
+    const hoja = document.createElement('canvas'), hx = hoja.getContext('2d'), T = {}, M = 6;   // M: margen a los lados para poder moverse
     const lista = i => i.complete && i.naturalWidth > 0;
-    let ult = null, mezcla = 0;                          // mezcla: 0 segada, 1 crecida (al empezar a cortar funde de una a otra)
-    const pinta = (img, a, W, H) => {
-      if (a <= .003 || !lista(img)) return;
-      const h = H, w = Math.round(h * 1.5), x = Math.round((W - w) / 2), y = Math.round(H * .03), ih = Math.round(w * img.naturalHeight / img.naturalWidth);   // píxeles enteros: sin raya donde se juntan los trozos
-        // la imagen es solo la parte de abajo del jardín
-      cx.globalAlpha = a;
-      for (let n = 0; n === 0 || x + n * w < W; n++) for (const lado of n ? [n, -n] : [0]) {
-        const px = x + lado * w; if (px >= W || px + w <= 0) continue;
-        if (lado % 2) { cx.save(); cx.translate(px + w, 0); cx.scale(-1, 1); cx.drawImage(img, 0, y + h - ih, w, ih); cx.restore(); }
-        else cx.drawImage(img, px, y + h - ih, w, ih);
+    const img = t => { if (!T[t]) { T[t] = new Image(); T[t].src = `static/escenas/brisa/${t}_0.webp?v=1`; } return T[t]; };
+    let ult = '', mezcla = null, alto = 0, pie = 0, z = 1;   // mezcla: 0 segada, 1 crecida (al empezar a cortar funde de una a otra)
+    const calca = (W, H) => {   // el dibujo quieto, repetido a lo ancho
+      const w = Math.round(H * 1.5), x = Math.round((W - w) / 2) + M * z, ih = Math.round(w * .3), k = Math.ceil(x / w);   // píxeles enteros: sin raya donde se juntan los trozos
+      alto = ih; pie = Math.round(H * 1.03) - ih; hoja.width = W + 2 * M * z; hoja.height = ih; hx.globalCompositeOperation = 'lighter';   // sumar partes que suman 1: funde sin transparentar
+      for (const [t, m] of [['corto', 1 - mezcla], ['alto', mezcla]]) if (m > 0 && lista(img(t))) for (let n = -k; n <= k; n++) {
+        hx.globalAlpha = m; hx.save(); hx.translate(x + (n % 2 ? n + 1 : n) * w, 0); hx.scale(n % 2 ? -1 : 1, 1); hx.drawImage(img(t), 0, 0, w, ih); hx.restore();
       }
     };
-    setInterval(() => {
-      if (document.hidden || !has('r3d') || !cv.offsetParent) return;
-      const alta = has('mowing') || has('slip') || has('stuckl'), z = Math.min(2, devicePixelRatio || 1);
+    let antes = 0;
+    (function brisa(t){
+      requestAnimationFrame(brisa);
+      if (t - antes < 30 || document.hidden || !ala || !has('r3d')) return;
+      const alta = has('mowing') || has('slip') || has('stuckl') ? 1 : 0, dt = Math.min(100, t - antes); antes = t;
+      z = Math.min(2, devicePixelRatio || 1);
       const W = Math.round(cv.clientWidth * z), H = Math.round(cv.clientHeight * z);
       if (!W || !H) return;
-      mezcla = quieto.matches || ult == null ? +alta : Math.max(0, Math.min(1, mezcla + (alta ? .07 : -.07)));
-      const f = quieto.matches ? 0 : 1.5 - 1.5 * Math.cos(performance.now() / 1150), k = Math.min(2, Math.floor(f)), q = f - k;   // frena en cada extremo, como la hierba
-      const firma = quieto.matches ? [W, H, mezcla, lista(tira(alta ? 'alto' : 'corto')[0])].join() : '';
-      if (firma && firma === ult) return;
-      ult = firma;
-      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-      cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, W, H); cx.globalCompositeOperation = 'lighter';   // sumar partes que suman 1: funde sin transparentar
-      for (const [t, m] of [['corto', 1 - mezcla], ['alto', mezcla]]) if (m > 0) {
-        const s = tira(t), ok = s.length > 1 && s.every(lista);  // la segada tiene un solo dibujo: quieta
-        if (ok) { pinta(s[k], m * (1 - q), W, H); pinta(s[k + 1], m * q, W, H); } else pinta(s[0], m, W, H);
+      mezcla = quieto.matches || mezcla == null ? alta : mezcla < alta ? Math.min(1, mezcla + dt / 900) : Math.max(alta, mezcla - dt / 900);
+      const firma = [W, H, mezcla, lista(img('corto')), lista(img('alto'))].join();
+      if (firma === ult && quieto.matches) return;
+      if (firma !== ult) { ult = firma; calca(W, H); }
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } else cx.clearRect(0, 0, W, H);
+      const paso = Math.max(1, Math.round(1.5 * z)), s = t / 1000, racha = .65 + .35 * Math.sin(s * .37);
+      for (let y = 0; y < alto; y += paso) {
+        const c = y / z, dx = quieto.matches ? 0 : z * racha * (.35 + y / alto) * (1.3 * Math.sin(s * 1.5 - c * .045) + .45 * Math.sin(s * 2.7 + c * .08));   // más cerca, más se mueve
+        cx.drawImage(hoja, 0, y, hoja.width, paso, dx - M * z, pie + y, hoja.width, paso);
       }
-    }, 66); }
-  // siega: fotograma del carril según la fase de mowpass y la posición real del robot (ida corta [p-12, 78], vuelta [22, p+12];
-  // en las pausas lo cortado vuelve a crecer desde la otra esquina)
-  { const tira = document.getElementById('tira'), F = n => `static/escenas/siega/${n}.webp?v=2`;
-    const IDA = Array.from({length: 12}, (_, i) => F('ida_' + String(i).padStart(2, '0'))), VUE = Array.from({length: 12}, (_, i) => F('vuelta_' + String(i).padStart(2, '0')));
-    let pre = false, cur = '', REST = F('vuelta_11');
-    const ida = a => IDA[Math.max(0, Math.min(11, Math.round((54 - a) / 32 * 11)))], vue = b => VUE[Math.max(0, Math.min(11, Math.round((b - 46) / 32 * 11)))];
-    setInterval(() => {
-      if (document.hidden) return;
-      if (!stage.classList.contains('mowing')) { if (cur !== REST) { cur = REST; tira.src = REST; } return; }
-      if (!pre) { pre = true; [...IDA, ...VUE].forEach(u => { new Image().src = u; }); }
-      const an = botEl.getAnimations().find(x => x.animationName === 'mowpass');
-      if (!an || an.currentTime == null) return;
-      const ph = (an.currentTime % 14000) / 14000, cr = tira.getBoundingClientRect(), br = botEl.getBoundingClientRect(), p = (br.left + br.width / 2 - cr.left) / cr.width * 100;   // % del ancho del jardín (no de la escena)
-      const u = ph < .4 ? ida(p - 12) : ph < .5 ? vue(78 - (ph - .4) / .1 * 32) : ph < .9 ? vue(p + 12) : ida(22 + (ph - .9) / .1 * 32);
-      if (u !== cur) { cur = u; tira.src = u; }
-    }, 70); }
+    })(0); }
   (function loop(){
-    if (!document.hidden) {
+    if (!document.hidden && ala) {
       if (r3d) {
         showFrame(frame3d());
       } else { const k = (performance.now() - t0) / 1000; set(Math.sin(k * .7) * 3, Math.sin(k * .45) * 16); }

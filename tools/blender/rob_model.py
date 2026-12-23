@@ -4,7 +4,7 @@ No hay modelo descargable del robot: la forma sale de la foto de referencia y de
 (52 x 38 x 22 cm, ruedas traseras de 19 cm). Sin logotipos ni textos de la marca.
 
 Uso:
-  blender -b -P tools/blender/rob_model.py -- <carpeta_salida> [still|turn|ruedas|base|all|muestra|ensayo]
+  blender -b -P tools/blender/rob_model.py -- <carpeta_salida> [still|turn|ruedas|base|all|muestra|ensayo|volcado]
 Genera:
   rob.blend, rob.glb            el modelo
   still_34.png                  vista tres cuartos como la foto (fondo transparente)
@@ -630,6 +630,16 @@ def shot(path):
     scn.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
 
+
+if MODE == "volcado":     # patas arriba, enseñando la panza (volcado.py); lo pasa a la web volcado_web.py
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from volcado import panza, vuelca
+    panza(root, z=0.034, x=-0.02, r=0.090, ancho=0.23, largo=0.30)
+    vuelca(root)
+    aim((0.15, -1.9, 0.55))
+    shot(OUT / "volcado.png")
+    print("RENDER_OK", OUT)
+    sys.exit()
 
 if MODE == "ensayo":     # tres vistas pequeñas y sin exportar: para retocar la forma sin esperar
     scn.render.resolution_percentage, scn.cycles.samples = 60, 10

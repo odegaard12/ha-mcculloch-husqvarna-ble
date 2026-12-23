@@ -15,7 +15,7 @@ const T = {
     stuck: 'Parado por atasco', stuckMsg: 'Lleva varios minutos parado fuera de la base y sin ningún error: lo más probable es que esté atascado. Ve a verlo.',
     gardenStop: 'Parado en el jardín', gardenStopMsg: 'Se ha parado en el jardín y espera que alguien lo atienda.',
     parkedStay: 'Aparcado en su horario', parkedStayMsg: 'Está en horario pero se quedó aparcado (pasa al mandarlo a casa desde su teclado). Pulsa «Volver al horario».',
-    stopBtn: 'Parado (STOP)', trapped: 'Atascado', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', until: 'Corta hasta las',
+    stopBtn: 'Parado (STOP)', trapped: 'Atascado', slipping: 'Patinando', outwire: 'Fuera del cable', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', until: 'Corta hasta las',
     liftedMsg: 'Déjalo en el césped y sigue solo.', upsideMsg: 'Dale la vuelta y confírmalo en el robot.',
     errHintMc: 'Revisa el robot y confírmalo en su teclado.', errHintLd: 'Revísalo y pulsa OK en el robot.',
     mow1: 'Cortar 1 h', mow3: 'Cortar 3 h', parkNext: 'Aparcar hasta el próximo turno', resume: 'Volver al horario', edgecut: 'Cortar solo los bordes',
@@ -37,7 +37,7 @@ const T = {
     stuck: 'Stopped, probably stuck', stuckMsg: 'It has been stopped away from the dock for several minutes with no error: it is probably stuck. Go and check it.',
     gardenStop: 'Stopped in the garden', gardenStopMsg: 'It stopped in the garden and is waiting for someone.',
     parkedStay: 'Parked during its schedule', parkedStayMsg: 'It is within its schedule but stayed parked (this happens when sent home from its keypad). Press “Resume schedule”.',
-    stopBtn: 'Stopped (STOP)', trapped: 'Stuck', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', until: 'Mowing until',
+    stopBtn: 'Stopped (STOP)', trapped: 'Stuck', slipping: 'Slipping', outwire: 'Outside the wire', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', until: 'Mowing until',
     liftedMsg: 'Put it back on the lawn and it carries on.', upsideMsg: 'Turn it over and confirm on the mower.',
     errHintMc: 'Check the mower and confirm on its keypad.', errHintLd: 'Check it and press OK on the mower.',
     mow1: 'Mow 1 h', mow3: 'Mow 3 h', parkNext: 'Park until next run', resume: 'Resume schedule', edgecut: 'Cut edges only',
@@ -122,10 +122,10 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 @keyframes bump{50%{transform:translateY(-1.5px) rotate(-.5deg)}}
 .s-charging .glow{opacity:1;background:radial-gradient(closest-side,rgba(63,169,255,.55),transparent);animation:breathe 2.4s infinite}
 .s-error .glow,.s-upside .glow{opacity:1;background:radial-gradient(closest-side,rgba(255,59,48,.6),transparent);animation:breathe 1s infinite}
-.slip .glow,.stuckl .glow{opacity:0;animation:none}
-.s-upside .b3d{transform:rotateX(180deg) translateY(-8%)}
+.r3d.s-error .glow,.r3d.s-charging .glow{display:none}   /* los halos no pegan con el render: ya lo dicen la etiqueta y el piloto de la base */
+.scene:not(.r3d).s-upside .b3d{transform:rotateX(180deg) translateY(-8%)}
 /* volcado con render: al voltearlo, la sombra quedaría arriba y el robot bajo la hierba */
-.r3d.s-upside .bot{bottom:-4%}.r3d.s-upside .bot img{filter:none;-webkit-mask:linear-gradient(#000 87%,transparent 89.5%);mask:linear-gradient(#000 87%,transparent 89.5%)}.r3d.s-upside .glow{display:none}
+.r3d.s-upside .glow{display:none}
 /* base de carga (render con la misma cámara que el robot: mismo ancho = encajan) y su piloto */
 .dockw{position:absolute;left:50%;bottom:4%;width:min(64%,240px);transform:translateX(-50%);opacity:0;transition:opacity .6s;pointer-events:none}
 .dockw img{display:block;width:100%}
@@ -135,7 +135,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .r3d.s-charging .led{opacity:1;animation:ledblink 1.3s ease-in-out infinite}
 @keyframes ledblink{50%{opacity:.15}}
 .r3d.s-docked .bot,.r3d.s-charging .bot{left:50%;bottom:5%}
-.r3d.s-docked .b3d{transform:none}
+.r3d.s-docked .b3d{transform:none}.r3d.stuckl .b3d{transform:rotateZ(6deg);transform-origin:88% 92%}
 /* llegar a la base: se acerca, frena y encaja; salir: marcha atrás */
 .r3d.s-homing .bot{animation:home3d 9s cubic-bezier(.25,.35,.45,1) infinite;bottom:5%}
 .r3d.s-leaving .bot{animation:leave3d 8s cubic-bezier(.55,.05,.75,.75) infinite;bottom:5%}
@@ -176,7 +176,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .chips button{font-size:12.5px;padding:7px 11px;border-radius:99px}
 .chips button[hidden]{display:none}
 
-/* jardín renderizado en Blender (el mismo que la app): hierba alta que el robot va segando; la tira del carril cambia de fotograma */
+/* jardín renderizado en Blender (el mismo que la app): hierba alta que el robot va segando */
 .scene.golden{background:linear-gradient(to bottom,#46597f 0%,#a5828a 16%,#e0a06c 28%,#f1c58a 38%,#3a3a2c 52%,#1c2017 78%,#141b11 100%)}
 .scene.night{background:linear-gradient(to bottom,#0a1120 0%,#131c2a 36%,#1c2a20 54%,#0f160d 80%,#0b100a 100%)}
 .campo{position:absolute;left:50%;bottom:-3%;height:100%;aspect-ratio:3/2;transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .6s,filter .8s;z-index:0}
@@ -192,10 +192,15 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .campo::before{left:calc(-100% + 1px);transform:scaleX(-1)}.campo::after{left:calc(100% - 1px);transform:scaleX(-1)}
 .campo.front{z-index:4}
 .campo img{position:absolute;left:0;top:0;width:100%;height:100%;user-select:none}
-.campo .tira{top:40%;height:45%;display:none}.campo .barro{display:none}
+.campo .tira{top:40%;height:45%}.campo .barro{display:none}
+/* el carril que va cortando: la hierba segada asoma tras una máscara cuyo borde va siempre debajo del robot (mismas
+   paradas que mowpass, así van a la vez). A la vuelta pasa por lo ya cortado y la hierba crece despacio, sin saltos */
+.corte{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1s;-webkit-mask:linear-gradient(90deg,transparent 48.5%,#000 51.5%) 78% 0/300% 100% no-repeat;mask:linear-gradient(90deg,transparent 48.5%,#000 51.5%) 78% 0/300% 100% no-repeat}
+@keyframes corte{0%{-webkit-mask-position:42% 0;mask-position:42% 0;opacity:1}20%{-webkit-mask-position:58% 0;mask-position:58% 0;opacity:1}25%{-webkit-mask-position:78% 0;mask-position:78% 0}55%{opacity:1;animation-timing-function:linear}97%{-webkit-mask-position:78% 0;mask-position:78% 0;opacity:0;animation-timing-function:step-end}98%{-webkit-mask-position:42% 0;mask-position:42% 0;opacity:0}100%{-webkit-mask-position:42% 0;mask-position:42% 0;opacity:1}}
+.r3d.s-mowing .corte,.r3d.stuckl .corte{opacity:1}
+.r3d.s-mowing .corte{animation:corte 28s ease-in-out infinite}
 .campo .barro{-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
 .r3d .campo{opacity:1}
-.r3d:not(.slip) .campo .tira{display:block}
 .slip .campo .barro{display:block}
 .golden .campo,.golden .bush{filter:sepia(.28) saturate(1.15) brightness(.86) hue-rotate(-8deg)}
 .golden .bot,.golden .dockw{filter:sepia(.14) brightness(.94)}
@@ -205,8 +210,10 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .s-offline .campo,.s-offline .bush{filter:grayscale(.9) brightness(.62)}
 .night.s-offline .campo,.night.s-offline .bush{filter:grayscale(.85) brightness(.45)}
 .dockw{z-index:1}.bot{z-index:2}
-.bush{position:absolute;left:20%;bottom:11%;width:64%;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
-.bush img{filter:brightness(1.12) saturate(.8);display:block;width:100%;height:auto}
+/* la mata donde se clavó: a la altura del morro, con el pie fundido en la hierba (sin él parecía una maceta flotando) */
+.bush{position:absolute;left:50%;bottom:7%;width:min(40%,200px);margin-left:max(-38%,-190px);pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.bush.front{bottom:9%;margin-left:max(-35%,-175px);width:min(34%,170px)}
+.bush img{filter:brightness(1.12) saturate(.8);-webkit-mask:linear-gradient(#000 62%,transparent 73%);mask:linear-gradient(#000 62%,transparent 73%);display:block;width:100%;height:auto}
 .bush.back{z-index:1}.bush.front{z-index:4}
 .stuckl .bush{opacity:1;transform:none}
 .rear{position:absolute;inset:0;z-index:2;pointer-events:none}
@@ -224,7 +231,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .ld3d .bot,.ld3d .dockw{translate:0 23.7%}  /* sus imágenes traen más margen por debajo de las ruedas */
 .r3d.slip .bot{width:min(54%,310px)}
 .r3d.stuckl .bot{bottom:17%}
-.r3d.s-upside .bot{bottom:24%;z-index:5;width:min(68%,310px)}
+.r3d.s-upside .bot.bot{translate:none;bottom:10%;width:min(68%,310px)}   /* render propio, patas arriba de verdad (volcado.py) */
 .r3d.s-lifted .bot{bottom:30%}
 .r3d.s-docked .bot,.r3d.s-charging .bot{left:50%;bottom:17%;width:min(58%,310px)}
 .r3d.s-homing .bot,.r3d.s-leaving .bot{bottom:16.5%;width:min(58%,310px)}
@@ -241,7 +248,8 @@ const HTML = `
   <div class="rbar" id="rbar" hidden></div>
   <div class="scene" id="scene">
     <div class="dockw"><img class="dock3d" alt="" draggable="false"><i class="led"></i></div>
-    <div class="campo back"><img src="${BASE}escenas/siega_alto.webp${VER}" alt="" draggable="false"><img class="tira" id="tira" src="${BASE}escenas/siega/vuelta_11.webp${VER}" alt="" draggable="false"><img class="reposo" src="${BASE}escenas/reposo.webp${VER}" alt="" draggable="false"><img class="barro" src="${BASE}escenas/barro_fondo.webp${VER}" alt="" draggable="false" loading="lazy"></div>
+    <div class="campo back"><img src="${BASE}escenas/siega_alto.webp${VER}" alt="" draggable="false"><img class="reposo" src="${BASE}escenas/reposo.webp${VER}" alt="" draggable="false"><img class="barro" src="${BASE}escenas/barro_fondo.webp${VER}" alt="" draggable="false" loading="lazy"></div>
+    <div class="corte"><div class="campo"><img class="tira" src="${BASE}escenas/siega/vuelta_11.webp${VER}" alt="" draggable="false"></div></div>
     <div class="bush back"><img src="${BASE}escenas/hierba_atras.webp${VER}" alt="" draggable="false"></div>
     <div class="bot"><div class="sh"></div><div class="b3d"><div class="rear"><div class="fx" id="fx"></div><div class="mudfx" id="mudfx"></div></div><img alt="" draggable="false"></div><span class="glow"></span></div>
     <div class="bush front"><img src="${BASE}escenas/hierba_delante.webp${VER}" alt="" draggable="false"></div>
@@ -353,7 +361,8 @@ class McCullochRobCard extends HTMLElement {
     const tryDir = i => {
       const dir = BASE + dirs[i];
       const fr = Array.from({length: 24}, (_, k) => `${dir}turn_${String(k).padStart(2, '0')}.webp${VER}`);  // con versión: nada viejo de caché
-      return Promise.all(fr.map(src => new Promise((ok, ko) => { const im = new Image(); im.onload = ok; im.onerror = ko; im.src = src; })))
+      // con las dos vistas de lado ya se puede enseñar; las otras 22 (el giro) llegan después
+      return Promise.all([fr[0], fr[12]].map(src => new Promise((ok, ko) => { const im = new Image(); im.onload = ok; im.onerror = ko; im.src = src; })))
         .then(() => ({fr, dir, tint: ld && i > 0}))
         .catch(() => (i + 1 < dirs.length ? tryDir(i + 1) : null));
     };
@@ -365,7 +374,10 @@ class McCullochRobCard extends HTMLElement {
         return;
       }
       this._tries = 0;
-      this._fr = got.fr; this._cur = -1; this._curSrc = ''; this._wf = null;
+      this._fr = got.fr; this._fr.volcado = `${got.dir}volcado.webp${VER}`; this._todas = false; this._cur = -1; this._curSrc = ''; this._wf = null;
+      const giro = n => Promise.all(got.fr.map(src => new Promise((ok, ko) => { const im = new Image(); im.onload = ok; im.onerror = ko; im.src = src; })))
+        .then(() => { if (this._fr === got.fr) { this._todas = true; this._wake(); } }).catch(() => { if (n < 5) setTimeout(() => { if (this._fr === got.fr && this.isConnected) giro(n + 1); }, 1500 * n); });
+      giro(1);
       const wf = Object.fromEntries([0, 12].map(k => { const t = String(k).padStart(2, '0'); return [k, [`${got.dir}turn_${t}.webp${VER}`, ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(r => got.dir.includes('landroid') ? r >> 1 : r).map(r => `${got.dir}turn_${t}${r ? '_r' + r : ''}.webp${VER}`)]]; }));
       this._wr = got.dir.includes('rob3d_landroid') ? [120, .115] : got.dir.includes('rob3d_r/') ? [45, .092] : [72, .095];  // grados en que la llanta se repite y radio (m)
       Promise.all([...wf[0], ...wf[12]].map(src => new Promise((ok, ko) => { const im = new Image(); im.onload = ok; im.onerror = ko; im.src = src; })))
@@ -392,6 +404,7 @@ class McCullochRobCard extends HTMLElement {
       f = ph < .4 ? 0 : ph < .5 ? (ph - .4) / .1 * 12 : ph < .9 ? 12 : 12 + (ph - .9) / .1 * 12;
     }
     f = ((Math.round(f) % 24) + 24) % 24;
+    if (!this._todas) f = f > 6 && f < 18 ? 12 : 0;   // aún llegan las vistas del giro: la de lado más parecida
     // ruedas: en las vistas de lado (0 y 12) hay 12 posiciones; giran lo que el robot avanza en pantalla (al patinar, locas)
     const s = scene.dataset.s, slip = scene.classList.contains('slip');
     let k = 0;
@@ -404,40 +417,16 @@ class McCullochRobCard extends HTMLElement {
         k = ((Math.floor((this._deg || 0) / (this._wr[0] / 12)) % 12) + 12) % 12;
       }
     } else this._xb = null;
-    const src = k ? this._wf[f][k] : this._fr[f];
+    const src = s === 'upside' ? this._fr.volcado : k ? this._wf[f][k] : this._fr[f];
     if (src !== this._curSrc) {
       this._curSrc = src;
       this.shadowRoot.querySelector('.bot img').src = src;
       if (f !== this._cur) this.shadowRoot.querySelector('.b3d').classList.toggle('back', f > 6 && f < 18);
       this._cur = f;
     }
-    this._siega(scene, bot);
     // solo se sigue animando si hace falta (cortando o en marcha): quieto, el móvil descansa
     if (s === 'mowing' || s === 'homing' || s === 'leaving' || slip) this._raf = requestAnimationFrame(() => this._tick());
     else this._raf = null;
-  }
-
-  _phase(bot) { const an = bot.getAnimations().find(a => a.animationName === 'mowpass'); return an && an.currentTime != null ? (an.currentTime % 14000) / 14000 : 0; }
-
-  // siega: fotograma del carril según la fase y la posición real del robot (ida corta [p-12, 78], vuelta [22, p+12]);
-  // fuera de la siega el carril va todo cortado
-  _siega(scene, bot) {
-    const tira = this.shadowRoot.getElementById('tira'), now = performance.now();
-    if (now - (this._sgT || 0) < 70) return;
-    this._sgT = now;
-    const F = n => `${BASE}escenas/siega/${n}.webp${VER}`, REST = F('vuelta_11');
-    if (!this._IDA) {
-      this._IDA = Array.from({length: 12}, (_, i) => F('ida_' + String(i).padStart(2, '0')));
-      this._VUE = Array.from({length: 12}, (_, i) => F('vuelta_' + String(i).padStart(2, '0')));
-    }
-    let u = REST;
-    if (scene.dataset.s === 'mowing') {
-      if (!this._pre) { this._pre = true; [...this._IDA, ...this._VUE].forEach(x => { new Image().src = x; }); }
-      const ida = a => this._IDA[Math.max(0, Math.min(11, Math.round((54 - a) / 32 * 11)))], vue = b => this._VUE[Math.max(0, Math.min(11, Math.round((b - 46) / 32 * 11)))];
-      const ph = this._phase(bot), cr = tira.getBoundingClientRect(), br = bot.getBoundingClientRect(), p = (br.left + br.width / 2 - cr.left) / cr.width * 100;
-      u = ph < .4 ? ida(p - 12) : ph < .5 ? vue(78 - (ph - .4) / .1 * 32) : ph < .9 ? vue(p + 12) : ida(22 + (ph - .9) / .1 * 32);
-    }
-    if (tira.getAttribute('src') !== u) tira.src = u;
   }
 
   _wake() { if (this._fr && !this._raf && this.isConnected) this._raf = requestAnimationFrame(() => this._tick()); }
@@ -595,7 +584,9 @@ class McCullochRobCard extends HTMLElement {
     const s = msg === 'chargeFail' ? 'error' : s0;
     const away = kind !== 'landroid' && offline && ['mowing', 'going_out', 'going_home'].includes(act) && Date.now() - new Date(mower?.last_changed).getTime() < 3 * 3600e3;  // perdió la señal cortando: lejos del receptor
     return {s, msg, away, col: ['stopBtn', 'stuck', 'gardenStop', 'parkedStay'].includes(msg) ? '#ff9f0a' : COLOR[s], bat, charging, offline, err, kind, rain, mower, ids, st,
-      trapped: s === 'error' && !msg && (lifted || err === 'trapped')};  // levantado CON avería: atascado (la app dice lo mismo)
+      // averías con nombre propio, las mismas que en la app (levantado CON avería: atascado)
+      caso: s !== 'error' || msg ? null : lifted || err === 'trapped' ? 'trapped' : /slip/.test(err || '') ? 'slipping'
+        : !on('in_station') && ['outside_wire', 'outside_working_area'].includes(err) ? 'outwire' : null};
   }
 
   _update() {
@@ -608,7 +599,7 @@ class McCullochRobCard extends HTMLElement {
     const bar = r.getElementById('rbar');
     bar.hidden = robots.length < 2;
     if (robots.length > 1 && !this._renaming) {
-      const key = robots.map(x => { const q = this._status(x.entity); return [x.entity, q.s, q.msg, q.trapped, q.bat, name(x), x.entity === this._sel].join('|'); }).join(';');
+      const key = robots.map(x => { const q = this._status(x.entity); return [x.entity, q.s, q.msg, q.caso, q.bat, name(x), x.entity === this._sel].join('|'); }).join(';');
       if (bar.dataset.k !== key) {
         bar.dataset.k = key;
         bar.replaceChildren(...robots.map(x => {
@@ -620,7 +611,7 @@ class McCullochRobCard extends HTMLElement {
           b.querySelector('.th').src = `${BASE}${this._dir3d(x.entity)}icono.webp${VER}`;
           b.querySelector('i').style.setProperty('--c', q.col);
           b.querySelector('b').textContent = name(x);
-          const st = q.msg ? this._t(q.msg) : q.trapped ? this._t('trapped') : q.away ? this._t('away') : q.s === 'offline' && q.kind === 'landroid' ? this._t('noLink') : this._t(q.s);
+          const st = q.msg ? this._t(q.msg) : q.caso ? this._t(q.caso) : q.away ? this._t('away') : q.s === 'offline' && q.kind === 'landroid' ? this._t('noLink') : this._t(q.s);
           b.querySelector('small span').textContent = isNaN(q.bat) ? st : `${st} · ${q.bat}%`;
           return b;
         }));
@@ -638,16 +629,16 @@ class McCullochRobCard extends HTMLElement {
     const h24 = new Date().getHours(), alt = this._hass?.states?.['sun.sun']?.attributes?.elevation;
     scene.classList.toggle('night', alt == null ? h24 < 7 || h24 >= 21 : alt < -5);
     scene.classList.toggle('golden', alt != null && alt >= -5 && alt < 6);
-    const slip = s === 'error' && /slip/.test(q.err || ''), stuckl = q.msg === 'stuck' || q.trapped;
+    const slip = q.caso === 'slipping', stuckl = q.msg === 'stuck' || q.caso === 'trapped';
     if (scene.classList.contains('slip') !== slip || scene.classList.contains('stuckl') !== stuckl) { scene.classList.toggle('slip', slip); scene.classList.toggle('stuckl', stuckl); this._wake(); }
     const pill = r.getElementById('pill');
     pill.style.setProperty('--c', q.col);
     pill.firstChild.innerHTML = ICON[s];
-    const label = q.msg ? this._t(q.msg) : q.trapped ? this._t('trapped') : q.away ? this._t('away') : s === 'offline' && kind === 'landroid' ? this._t('noLink') : this._t(s);
+    const label = q.msg ? this._t(q.msg) : q.caso ? this._t(q.caso) : q.away ? this._t('away') : s === 'offline' && kind === 'landroid' ? this._t('noLink') : this._t(s);
     // la etiqueta, corta; el error concreto, en el aviso de abajo
     let detail = label;
     // y qué hacer: igual que el aviso de la app
-    if (s === 'error' && !q.msg) { const e = this._errText(kind, q.err); detail = `${e ? `${label}: ${e}` : label}. ${this._t(kind === 'landroid' ? 'errHintLd' : 'errHintMc')}`; }
+    if (s === 'error' && !q.msg) { const e = this._errText(kind, q.err); detail = `${e && !q.caso ? `${label}: ${e}` : label}. ${this._t(kind === 'landroid' ? 'errHintLd' : 'errHintMc')}`; }
     if (s === 'lifted') detail = `${label}. ${this._t('liftedMsg')}`;
     if (s === 'upside') detail = `${label}. ${this._t('upsideMsg')}`;
     if (pill.lastChild.textContent !== label) {

@@ -2,6 +2,16 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.79
+
+- Hierba sin saltos: el corte avanza de forma continua, con el borde siempre debajo del robot, y la brisa dobla la hierba con suavidad. Antes se cambiaba de dibujo a tirones.
+- Robot volcado de verdad: dibujo nuevo de los dos robots patas arriba, con su panza y sus cuchillas. Antes era la foto de lado puesta del revés.
+- Atascado: la mata queda en el morro y nace de la hierba; ya no tapa el robot. El charco de «patinando» tiene su color y su orilla.
+- Cada avería se llama igual en todas partes (Atascado, Patinando, Fuera del cable), en la app y en la tarjeta. El Landroid cargando ya no pone «En la base» en la cabecera.
+- Carga más rápida: el jardín y el robot salen primero y el resto llega después; 49 dibujos menos.
+- Con la escena fuera de la pantalla no se anima nada, para gastar menos batería.
+- Iconos de Ajustes con más contraste y sin halos de color sobre el robot.
+
 ## 0.3.78
 
 - Tarjeta: mientras corta dice hasta qué hora («Corta hasta las 14:00»), por la franja de ahora o por la orden de «cortar X horas».

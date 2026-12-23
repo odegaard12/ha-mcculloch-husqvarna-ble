@@ -7,7 +7,7 @@ traseras grandes de tacos con llanta gris de tres radios, ruedas locas delante, 
 de corte, pantalla con STOP rojo y pestañas rojas del cargador lateral. Medidas ~60 x 45 x 26 cm.
 
 Uso:
-  blender -b -P tools/blender/landroid_model.py -- <carpeta_salida> [still|turn|base|all] [marca]
+  blender -b -P tools/blender/landroid_model.py -- <carpeta_salida> [still|turn|ruedas|base|all|muestra|volcado] [marca]
 """
 import math
 import sys
@@ -429,6 +429,16 @@ def shot(path):
     scn.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
 
+
+if MODE == "volcado":     # patas arriba, enseñando la panza (volcado.py); lo pasa a la web volcado_web.py
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from volcado import panza, vuelca
+    panza(root, z=0.027, x=-0.06, r=0.095, ancho=0.27, largo=0.36)
+    vuelca(root)
+    aim((0.15, -1.9, 0.55))
+    shot(OUT / "volcado.png")
+    print("RENDER_OK", OUT)
+    sys.exit()
 
 aim((-1.05, -1.25, 0.72))  # tres cuartos desde delante-izquierda, como la foto de producto
 if MODE in ("still", "all"):
