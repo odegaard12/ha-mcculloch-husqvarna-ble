@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.82
+
+- **Con dos receptores Bluetooth, el robot ya no se pierde por culpa del otro.** Si el robot rechazaba a un receptor, la integración borraba el emparejamiento en todos, también en el que funcionaba, y había que ir hasta el robot con el PIN. Ahora solo toca el del receptor rechazado.
+- Un corte por mala señal ya no borra el emparejamiento: solo se borra cuando el robot dice que no lo autoriza.
+- Menos ruido en el registro de Home Assistant mientras el robot no contesta.
+
 ## 0.3.81
 
 - Los avisos de la tarjeta se leen bien también con el tema claro de Home Assistant; el naranja casi no se veía.

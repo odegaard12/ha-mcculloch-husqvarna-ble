@@ -37,6 +37,13 @@ if TYPE_CHECKING:
     from . import RobConfigEntry
 
 
+def _addresses(data: Any) -> set[str]:
+    """Direcciones de un receptor ESPHome: la de Bluetooth no es la misma que la de la red, y según la versión se usa una u otra."""
+    info = getattr(data, "device_info", None)
+    found = (getattr(info, name, None) for name in ("bluetooth_mac_address", "mac_address"))
+    return {mac.upper() for mac in found if mac}
+
+
 class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Mantiene la conexion y un diccionario {comando: valor}."""
 
@@ -70,6 +77,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.last_seen: datetime | None = None
         self._refused = 0  # conexiones rechazadas seguidas, con el robot a la vista
         self._out_since: datetime | None = None  # cuándo salió de la base (si se le vio salir)
+        self._unpaired: dict[str, float] = {}  # receptor -> cuándo se le borró el emparejamiento
 
     async def async_load(self) -> None:
         """Carga el resultado del ultimo sondeo para crear entidades aunque falle la conexion."""
@@ -105,21 +113,29 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception as err:  # noqa: BLE001 - ya estaba cerrado o a medio cerrar
             LOGGER.debug("Al cerrar el enlace: %s", err)
 
-    async def _unpair_proxies(self) -> None:
+    async def _unpair_proxy(self) -> None:
         """«Insufficient authorization»: el robot olvidó el emparejamiento y el receptor ESP32 guarda uno viejo.
-        Se borra en todos los receptores (sin estar conectado) para que el próximo intento empareje de nuevo."""
-        now = monotonic()
-        if now - getattr(self, "_last_unpair", -1e9) < 600:
-            return
-        self._last_unpair = now
+        Se borra (sin estar conectado) solo en el receptor rechazado, para que el próximo intento empareje de nuevo.
+        Los demás no se tocan: con dos receptores, el que nunca se emparejó recibe este mismo «no», y borrar en todos
+        se llevaba el emparejamiento bueno del otro; recuperarlo obliga a ir hasta el robot con el PIN."""
+        source = getattr(self.mower, "source", None)
+        proxies = [
+            (entry, entry.runtime_data) for entry in self.hass.config_entries.async_entries("esphome")
+            if getattr(getattr(entry, "runtime_data", None), "client", None) is not None
+        ]
+        if source is None:  # no se sabe cuál fue: solo es seguro si no hay otro
+            guilty = proxies if len(proxies) == 1 else []
+        else:
+            guilty = [(entry, data) for entry, data in proxies if source.upper() in _addresses(data)]
         addr = int(self.address.replace(":", ""), 16)
-        for entry in self.hass.config_entries.async_entries("esphome"):
-            client = getattr(getattr(entry, "runtime_data", None), "client", None)
-            if client is None:
+        for entry, data in guilty:
+            now = monotonic()
+            if now - self._unpaired.get(entry.entry_id, -1e9) < 600:
                 continue
+            self._unpaired[entry.entry_id] = now
             try:
-                await client.bluetooth_device_unpair(addr)
-                LOGGER.warning("Emparejamiento borrado en el receptor %s", entry.title)
+                await data.client.bluetooth_device_unpair(addr)
+                LOGGER.info("El robot no autoriza al receptor %s: emparejamiento viejo borrado en él", entry.title)
             except Exception as err:  # noqa: BLE001 - ese receptor no lo tenía o no lo permite
                 LOGGER.debug("Unpair en %s: %s", entry.title, err)
 
@@ -145,7 +161,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if result is ResponseResult.INVALID_PIN:
                 raise ConfigEntryAuthFailed("PIN incorrecto")
             if result is ResponseResult.NOT_ALLOWED:
-                await self._unpair_proxies()
+                await self._unpair_proxy()
             raise UpdateFailed(f"No conecta: {result.name}")
         self._refused = 0
         if self.model is None:

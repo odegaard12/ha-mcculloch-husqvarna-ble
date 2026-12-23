@@ -169,3 +169,37 @@ async def test_refused_connection_backs_off(hass: HomeAssistant, fake) -> None:
         assert coordinator.update_interval.total_seconds() == 10
     await coordinator.async_refresh()
     assert coordinator.last_update_success and coordinator.update_interval.total_seconds() == 60
+
+
+async def test_rejection_keeps_the_pairing_of_the_other_proxy(hass: HomeAssistant, fake) -> None:
+    """Dos receptores: el «no» a uno no borra el emparejamiento del otro, y un corte de señal no borra ninguno."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from custom_components.mcculloch_rob.automower_ble.protocol import ResponseResult
+
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+
+    def proxy(name: str, bt: str, mac: str) -> SimpleNamespace:
+        return SimpleNamespace(entry_id=name, title=name, runtime_data=SimpleNamespace(
+            client=SimpleNamespace(bluetooth_device_unpair=AsyncMock()),
+            device_info=SimpleNamespace(bluetooth_mac_address=bt, mac_address=mac)))
+
+    near = proxy("cerca", "aa:00:00:00:00:02", "AA:00:00:00:00:00")
+    far = proxy("lejos", "", "BB:00:00:00:00:00")
+
+    async def wiped(result: ResponseResult, source: str | None) -> tuple[int, int]:
+        coordinator.mower.connected, coordinator.mower.source = False, source
+        with (
+            patch.object(hass.config_entries, "async_entries", return_value=[near, far]),
+            patch.object(coordinator.mower, "connect", return_value=result),
+        ):
+            await coordinator.async_refresh()
+        return tuple(p.runtime_data.client.bluetooth_device_unpair.await_count for p in (near, far))
+
+    assert await wiped(ResponseResult.UNKNOWN_ERROR, "BB:00:00:00:00:00") == (0, 0)  # un corte
+    assert await wiped(ResponseResult.NOT_ALLOWED, None) == (0, 0)  # un «no» sin saber a cuál
+    assert await wiped(ResponseResult.NOT_ALLOWED, "BB:00:00:00:00:00") == (0, 1)
+    assert await wiped(ResponseResult.NOT_ALLOWED, "BB:00:00:00:00:00") == (0, 1)  # no en cada intento
+    assert await wiped(ResponseResult.NOT_ALLOWED, "AA:00:00:00:00:02") == (1, 1)

@@ -357,7 +357,7 @@ class BLEClient:
             data = await asyncio.wait_for(self.queue.get(), timeout=10)
 
         except TimeoutError:
-            logger.warning("Unable to get response from device: '%s'", self.address)
+            logger.debug("Unable to get response from device: '%s'", self.address)
             return None
 
         return data
@@ -438,7 +438,7 @@ class BLEClient:
 
             response_data = await self._read_data()
             if response_data is None:
-                logger.warning("Unable to communicate with device: '%s'", self.address)
+                logger.debug("Unable to communicate with device: '%s'", self.address)
                 if self.is_connected():
                     await self.disconnect()
                 return None
@@ -483,6 +483,8 @@ class BLEClient:
             device.name or "Unknown Device",
         )
         logger.info("connected")
+        # qué receptor hizo la conexión (dirección): cada uno guarda su propio emparejamiento
+        self.source = getattr(getattr(self.client, "_backend", None), "_source", None)
 
         logger.info("pairing device...")
         try:
@@ -584,6 +586,12 @@ class BLEClient:
                     await self.client.start_notify(self.read_char, notification_handler)
                     self._notify_started = True
                 except BleakError as retry_err:
+                    if not _is_gatt_auth_error(retry_err):
+                        # se cortó a medias (señal floja): el emparejamiento puede ser bueno y no se toca
+                        logger.debug("Pairing retry lost the link: %s", retry_err)
+                        if self.is_connected():
+                            await self.disconnect()
+                        return ResponseResult.UNKNOWN_ERROR
                     # emparejamiento viejo (el robot lo olvidó): borrarlo en el receptor y repetir
                     try:
                         await self.client.unpair()
@@ -606,10 +614,11 @@ class BLEClient:
                             await self.disconnect()
                         return ResponseResult.NOT_ALLOWED
             else:
-                logger.warning("Unable to subscribe to mower notifications: %s", err)
+                # un corte (p. ej. error 133) no es un rechazo: con NOT_ALLOWED se borraba el emparejamiento bueno
+                logger.debug("Unable to subscribe to mower notifications: %s", err)
                 if self.is_connected():
                     await self.disconnect()
-                return ResponseResult.NOT_ALLOWED
+                return ResponseResult.UNKNOWN_ERROR
 
         # El ROB S600/S800 deja de aceptar la apertura de canal si se tarda varios
         # segundos tras conectar: con los 5 s originales nunca contestaba.
