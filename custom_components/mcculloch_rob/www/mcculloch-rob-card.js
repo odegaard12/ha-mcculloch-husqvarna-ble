@@ -167,7 +167,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .alert.info{background:rgba(63,169,255,.12);color:var(--info-color,#3fa9ff)}
 .acts{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;padding:12px 16px 8px}
 .acts button,.chips button{font:600 14px system-ui,sans-serif;border:0;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--primary-text-color);background:var(--secondary-background-color,rgba(127,127,127,.15));padding:11px 6px;white-space:nowrap}
-.acts button.main{background:var(--accent,#ffc20e);color:#111}
+.acts:not(.ir,.va) .main,.acts.va [data-a=pause]{background:var(--accent,#ffc20e);color:#111}  /* resalta lo que toca: cortando (.va), pausa; si hay que ir a verlo (.ir), nada */
 .acts button:disabled,.chips button:disabled{opacity:.45;cursor:default}
 .acts svg{width:18px;height:18px}
 /* muy estrecha (menos de ~300 px): sin iconos en las tres órdenes y con menos margen; con el icono, «Base» se salía de la tarjeta */
@@ -712,7 +712,9 @@ class McCullochRobCard extends HTMLElement {
       b.lastChild.textContent = this._t(b.dataset.a);
       b.disabled = offline || q.msg === 'stopBtn';
     });
-    r.querySelector('.acts .main').style.setProperty('--accent', kind === 'landroid' ? '#f38a12' : '#ffc20e');
+    r.querySelector('.acts').classList.toggle('ir', offline || ['upside', 'lifted', 'error'].includes(s) || ['chargeFail', 'stopBtn'].includes(q.msg));
+    r.querySelector('.acts').classList.toggle('va', ['mowing', 'leaving'].includes(s) && !offline);
+    r.querySelector('.acts').style.setProperty('--accent', kind === 'landroid' ? '#f38a12' : '#ffc20e');
     // cada robot con sus órdenes: el McCulloch sus botones de horas/turno, el Landroid el corte de bordes
     const chipText = {mow_1h: 'mow1', mow_3h: 'mow3', park_next: 'parkNext', resume_schedule: 'resume', edgecut: 'edgecut'};
     r.querySelectorAll('.chips button').forEach(b => {

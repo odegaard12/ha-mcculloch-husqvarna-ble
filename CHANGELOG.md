@@ -2,6 +2,13 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.80
+
+- Con el robot volcado, atascado, con error, parado con STOP o sin conexión, «Cortar» ya no sale en grande y de color: hay que ir a verlo.
+- El aviso repite lo que dice el robot («El robot dice «Levantado»») y qué mirar. El Landroid tiene ahora los mismos consejos que el McCulloch, también los de seguridad con las cuchillas.
+- La tarjeta resalta «Pausa» mientras corta, como la app.
+- Modo oscuro: el reloj de las franjas y las listas ya no salen negros sobre negro.
+
 ## 0.3.79
 
 - Hierba sin saltos: el corte avanza de forma continua, con el borde siempre debajo del robot, y la brisa dobla la hierba con suavidad. Antes se cambiaba de dibujo a tirones.
