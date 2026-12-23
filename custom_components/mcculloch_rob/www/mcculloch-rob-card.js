@@ -22,7 +22,7 @@ const T = {
     next: 'Próximo corte', today: 'hoy', tomorrow: 'mañana', none: 'sin programación', battery: 'Batería', lastData: 'último dato', lastSeen: 'Última conexión', lastReading: 'Último dato',
     offlineMsg: 'El robot no responde por Bluetooth: está lejos del receptor o se ha quedado sin batería. Se reconecta solo en cuanto vuelva a responder.',
     offlineLd: 'No llega a la nube de Worx (sin Wi-Fi o apagado). Se reconecta solo.',
-    rain: 'Llueve: espera a que se seque el césped', noLink: 'Sin conexión', away: 'Fuera de alcance', noneOff: 'el horario se verá al conectar',
+    lastSaid: 'Lo último que dijo', rain: 'Llueve: espera a que se seque el césped', noLink: 'Sin conexión', away: 'Fuera de alcance', noneOff: 'el horario se verá al conectar',
     pick: 'Robot (entidad lawn_mower)', name: 'Nombre que se ve (opcional)', noEntity: 'No encuentro la entidad',
     pick2: 'Segundo robot (opcional): otro McCulloch o un Landroid', name2: 'Nombre del segundo robot (opcional)',
     model: 'Modelo 3D del primer robot (vacío = automático)',
@@ -44,7 +44,7 @@ const T = {
     next: 'Next run', today: 'today', tomorrow: 'tomorrow', none: 'no schedule', battery: 'Battery', lastData: 'last known', lastSeen: 'Last seen', lastReading: 'Last reading',
     offlineMsg: 'The mower is not answering over Bluetooth: it is out of range or its battery is flat. It reconnects by itself as soon as it answers.',
     offlineLd: 'It cannot reach the Worx cloud (no Wi-Fi or switched off). It reconnects by itself.',
-    rain: 'Raining: waiting for the lawn to dry', noLink: 'Offline', away: 'Out of range', noneOff: 'schedule shows up once connected',
+    lastSaid: 'Last thing it reported', rain: 'Raining: waiting for the lawn to dry', noLink: 'Offline', away: 'Out of range', noneOff: 'schedule shows up once connected',
     pick: 'Mower (lawn_mower entity)', name: 'Display name (optional)', noEntity: 'Entity not found',
     pick2: 'Second mower (optional): another McCulloch or a Landroid', name2: 'Second mower name (optional)',
     model: '3D model of the first mower (empty = automatic)',
@@ -564,7 +564,8 @@ class McCullochRobCard extends HTMLElement {
     const upside = on('upside_down') || (kind === 'landroid' && err === 'upside_down');
     const error = on('problem') || state === 'error' || state === 'fatal_error' || mower?.state === 'error' || (ldErr && !lifted && !upside);
     const moving = ['mowing', 'going_out', 'going_home'].includes(act) || (!act && ['mowing', 'edgecut'].includes(mower?.state));
-    const s0 = offline ? 'offline' : upside ? 'upside' : lifted && !error ? 'lifted' : error ? 'error' : charging ? 'charging'
+    // volcado manda aunque se haya perdido la conexión: es como se quedó, y hay que ir a darle la vuelta
+    const s0 = offline && !upside ? 'offline' : upside ? 'upside' : lifted && !error ? 'lifted' : error ? 'error' : charging ? 'charging'
       : act === 'going_home' || mower?.state === 'returning' ? 'homing' : act === 'going_out' ? 'leaving'
       : moving ? 'mowing' : (on('in_station') || act === 'parked' || act === 'charging' || mower?.state === 'docked') ? 'docked'
       // la integración manda a «paused» también el robot apagado, esperando PIN o parado: eso no es una pausa
@@ -585,9 +586,10 @@ class McCullochRobCard extends HTMLElement {
     const msg = stopBtn ? 'stopBtn' : chargeFail ? 'chargeFail' : stuck ? 'stuck' : act === 'stopped_in_garden' && s0 === 'idle' ? 'gardenStop' : parkedStay ? 'parkedStay' : null;
     const s = msg === 'chargeFail' ? 'error' : s0;
     const away = kind !== 'landroid' && offline && ['mowing', 'going_out', 'going_home'].includes(act) && Date.now() - new Date(mower?.last_changed).getTime() < 3 * 3600e3;  // perdió la señal cortando: lejos del receptor
-    return {s, msg, away, col: ['stopBtn', 'stuck', 'gardenStop', 'parkedStay'].includes(msg) ? '#ff9f0a' : COLOR[s], bat, charging, offline, err, kind, rain, mower, ids, st,
+    const perdido = offline && !upside && !away && (ldErr || on('problem'));  // sin conexión, y lo último que dijo fue una avería
+    return {s, msg, away, perdido, col: ['stopBtn', 'stuck', 'gardenStop', 'parkedStay'].includes(msg) ? '#ff9f0a' : perdido ? COLOR.error : COLOR[s], bat, charging, offline, err, kind, rain, mower, ids, st,
       // averías con nombre propio, las mismas que en la app (levantado CON avería: atascado)
-      caso: s !== 'error' || msg ? null : lifted || err === 'trapped' ? 'trapped' : /slip/.test(err || '') ? 'slipping'
+      caso: (s !== 'error' && !perdido) || msg ? null : lifted || err === 'trapped' ? 'trapped' : /slip/.test(err || '') ? 'slipping'
         : !on('in_station') && ['outside_wire', 'outside_working_area'].includes(err) ? 'outwire' : null};
   }
 
@@ -632,7 +634,7 @@ class McCullochRobCard extends HTMLElement {
     const h24 = new Date().getHours(), alt = this._hass?.states?.['sun.sun']?.attributes?.elevation;
     scene.classList.toggle('night', alt == null ? h24 < 7 || h24 >= 21 : alt < -5);
     scene.classList.toggle('golden', alt != null && alt >= -5 && alt < 6);
-    const slip = q.caso === 'slipping', stuckl = q.msg === 'stuck' || q.caso === 'trapped';
+    const slip = !offline && q.caso === 'slipping', stuckl = !offline && (q.msg === 'stuck' || q.caso === 'trapped');
     if (scene.classList.contains('slip') !== slip || scene.classList.contains('stuckl') !== stuckl) { scene.classList.toggle('slip', slip); scene.classList.toggle('stuckl', stuckl); this._wake(); }
     const pill = r.getElementById('pill');
     pill.style.setProperty('--c', q.col);
@@ -700,8 +702,10 @@ class McCullochRobCard extends HTMLElement {
       const rel = Math.abs(mins) < 120 ? rtf.format(Math.round(mins), 'minute') : Math.abs(mins) < 2880 ? rtf.format(Math.round(mins / 60), 'hour') : rtf.format(Math.round(mins / 1440), 'day');
       offTxt = `${this._t(seenKey)}: ${rel}. ${offTxt}`;
     }
+    if (offline && s === 'upside') offTxt = `${detail} ${offTxt}`;
+    if (q.perdido) { const e = this._errText(kind, q.err); if (e) offTxt = `${this._t('lastSaid')}: ${e}. ${offTxt}`; }
     // rojo solo para lo que de verdad es un fallo; atascado o parado en el jardín piden atención, en ámbar
-    const [alCls, alTxt] = offline ? ['alert warn', offTxt] : q.msg ? [q.msg === 'chargeFail' ? 'alert' : 'alert warn', this._t(q.msg + 'Msg')]
+    const [alCls, alTxt] = offline ? [q.perdido || s === 'upside' ? 'alert' : 'alert warn', offTxt] : q.msg ? [q.msg === 'chargeFail' ? 'alert' : 'alert warn', this._t(q.msg + 'Msg')]
       : ['upside', 'lifted', 'error'].includes(s) ? ['alert', detail]
       : q.rain ? ['alert info', this._t('rain')] : ['', ''];
     const alEl = r.getElementById('alert');

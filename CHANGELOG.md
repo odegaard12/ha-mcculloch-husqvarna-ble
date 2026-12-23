@@ -2,6 +2,10 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.83
+
+- **Si el robot se queda volcado o atascado y luego pierde la conexión, la app y la tarjeta lo siguen diciendo.** Antes ponían solo «Sin conexión» y no se veía que había que ir a por él.
+
 ## 0.3.82
 
 - **Con dos receptores Bluetooth, el robot ya no se pierde por culpa del otro.** Si el robot rechazaba a un receptor, la integración borraba el emparejamiento en todos, también en el que funcionaba, y había que ir hasta el robot con el PIN. Ahora solo toca el del receptor rechazado.
