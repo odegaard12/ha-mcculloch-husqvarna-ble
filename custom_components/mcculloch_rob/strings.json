@@ -476,5 +476,11 @@
         }
       }
     }
+  },
+  "issues": {
+    "wants_pairing": {
+      "title": "El robot pide emparejarse otra vez",
+      "description": "El receptor Bluetooth oye al robot, pero el robot ya no lo reconoce y rechaza la conexión.\n\nEn el teclado del robot: PIN y **Ajustes → Instalación → Bluetooth → Nuevo emparejamiento**. Después pulsa el botón **Conectar ahora** del dispositivo, o espera un par de minutos.\n\nMientras tanto el robot sigue con su horario. Este aviso se quita solo al conectar."
+    }
   }
 }

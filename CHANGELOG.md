@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.88
+
+- **«Probar ahora»: después de emparejar el robot en su teclado, se conecta en el momento** y dice si ha ido bien, sin esperar al siguiente intento (hasta 90 s). En la app, en la tarjeta y como botón «Conectar ahora» del dispositivo.
+- Si el robot pide emparejarse otra vez, sale también en Home Assistant, en Ajustes → Reparaciones, con los pasos. Se quita solo al conectar.
+- Cuando el robot no reconocía al receptor, la app decía «está parado, pulsa START», que no lo arreglaba. Ahora dice lo que es, y también si no lo oye ningún receptor o solo uno lejano.
+
 ## 0.3.87
 
 - **Con dos receptores Bluetooth, la integración ya no se va al que no toca.** Si el bueno se quedaba sordo un momento, Home Assistant conectaba por el lejano, que no está emparejado, y el robot decía que no. Ahora espera al de siempre 15 minutos antes de probar por otro (o cambia en el acto si el otro lo oye bien).

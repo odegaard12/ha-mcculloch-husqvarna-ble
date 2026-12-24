@@ -63,7 +63,7 @@
     a('sensor', 'orden_manual', orden && orden.fin > t ? orden.tipo : 'none', orden ? {inicio: iso(orden.t0), duracion_s: (orden.fin - orden.t0) / 1e3} : {inicio: null, duracion_s: 0});
     a('sensor', 'senal_bluetooth', -67, {medido: iso(t - 4 * 6e4), peor_24h: -74, mejor_24h: -58});
     a('sensor', 'programacion_tareas', tareas.length, {tareas}); a('sensor', 'proximo_arranque', proximo(tareas));
-    for (const k of ['cortar_1_hora', 'cortar_3_horas', 'aparcar_hasta_el_proximo_turno', 'volver_a_la_programacion']) a('button', k, 'unknown');
+    for (const k of ['cortar_1_hora', 'cortar_3_horas', 'aparcar_hasta_el_proximo_turno', 'volver_a_la_programacion', 'conectar_ahora']) a('button', k, 'unknown');
     const sab = PARADA(), aviso = {fecha: iso(sab), codigo: 0, texto: 'slipped_mower_has_slipped', descripcion: '', gravedad: 1};
     a('sensor', 'ultimo_aviso', aviso.texto, {total: 1, avisos: [aviso]});
     a('sensor', 'ultimo_incidente', aviso.texto, {incidentes: [{fecha: aviso.fecha, texto: aviso.texto, bateria: 66, minutos_fuera: 48, inclinacion: 9}]});
@@ -133,6 +133,7 @@
     else if (domain === 'number') numeros[k] = Number(value);
     else if (k === 'volver_a_la_programacion') { modo = 'auto'; orden = null; if (R[MC].base) sal(MC); }
     else if (k === 'aparcar_hasta_nuevo_aviso') { modo = 'home'; orden = null; vuelve(MC); }
+    else if (k === 'conectar_ahora') { para(); R[MC] = {...base}; }
     else if (k.startsWith('aparcar')) { orden = null; vuelve(MC); }
     else if (/^cortar_\d/.test(k)) durante(MC, 'cortar', Number(k.match(/\d/)[0]));
     else if (k === 'corte_de_bordes') sal(LD);

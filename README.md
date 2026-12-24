@@ -49,7 +49,7 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 
 | | |
 |---|---|
-| **Versión** | 0.3.87 (integración, tarjeta y app) |
+| **Versión** | 0.3.88 (integración, tarjeta y app) |
 | **Probado en** | McCulloch ROB S800 y Worx Landroid L |
 | **Bluetooth** | se reconecta solo; sin conexión reintenta cada 10 s y, si el robot rechaza el emparejamiento, borra el viejo en el receptor y empareja de nuevo |
 | **Punto débil conocido** | el robot solo deja emparejar un rato tras activar su Bluetooth; si lo olvida hay que despertarlo con el PIN y activárselo (la app lo avisa como «Sin Bluetooth») |
@@ -126,7 +126,7 @@ image: /local/robot.webp     # opcional: foto propia del primer robot
 - Con dos robots sale arriba una barra con el estado y la batería de cada uno para cambiar de uno a otro.
 - **Dice qué le pasa y qué hacer**, igual que la app: «Con error» con el error concreto, «Levantado» o «Volcado», «Sin conexión» con el último dato, y dos diagnósticos que el robot no da como error: el Landroid **«Error al cargar»** (en la base sin cargar) y **«Parado por atasco»** (parado fuera de la base sin ningún error), y el McCulloch **«Parado en el jardín»**.
 - Textos en español e inglés (con Home Assistant en gallego, catalán o euskera salen en español).
-- Cada robot enseña solo sus botones: el McCulloch "1 h", "3 h", "aparcar hasta el próximo turno" y "volver al horario"; el Landroid "cortar solo los bordes".
+- Cada robot enseña solo sus botones: el McCulloch "1 h", "3 h", "aparcar hasta el próximo turno" y "volver al horario", y "probar a conectar ahora" cuando no hay conexión; el Landroid "cortar solo los bordes".
 
 **Foto propia:** guarda una imagen PNG o WebP con fondo transparente y el morro mirando a la izquierda en `/config/www/robot.webp` y añade `image: /local/robot.webp`. Así no se pierde al actualizar.
 

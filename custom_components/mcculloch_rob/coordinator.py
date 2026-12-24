@@ -15,6 +15,7 @@ from bleak_retry_connector import close_stale_connections_by_address
 from homeassistant.components import bluetooth
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -99,6 +100,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.model = stored.get("model")
         self._good_source = stored.get("source")
         self.wants_pairing = bool(stored.get("wants_pairing"))
+        self._pairing_issue()
         if stored.get("last_seen"):
             self.last_seen = dt_util.parse_datetime(stored["last_seen"])
         # últimos datos leídos: con el robot lejos (o tras reiniciar HA) los sensores muestran esto
@@ -178,7 +180,17 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _set_wants_pairing(self, value: bool) -> None:
         if value != self.wants_pairing:
             self.wants_pairing = value
+            self._pairing_issue()
             self.async_update_listeners()  # HA no avisa a las entidades cuando un fallo sigue a otro
+
+    def _pairing_issue(self) -> None:
+        """También en Ajustes → Reparaciones de HA, para quien no use ni la app ni la tarjeta. Se quita sola al conectar."""
+        issue = f"wants_pairing_{self.config_entry.entry_id}"
+        if self.wants_pairing:
+            ir.async_create_issue(self.hass, DOMAIN, issue, is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                                  translation_key="wants_pairing")
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, issue)
 
     def heard(self, info: Any) -> None:
         """Pendiente de emparejar, los intentos van cada 90 s y el robot solo se deja unos minutos. Su anuncio cambia al
@@ -230,6 +242,8 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # el «no» a otro receptor no dice nada del emparejamiento bueno
                 if self._good_source in (None, getattr(self.mower, "source", None)):
                     self._set_wants_pairing(True)
+                if self.wants_pairing:
+                    raise UpdateFailed("el robot no reconoce al receptor Bluetooth: hay que emparejarlo otra vez en su teclado")
             raise UpdateFailed(f"No conecta: {result.name}")
         self._refused = self._bad_pin = 0
         self._good_source = getattr(self.mower, "source", None) or self._good_source

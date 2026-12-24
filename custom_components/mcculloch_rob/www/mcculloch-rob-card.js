@@ -18,7 +18,7 @@ const T = {
     stopBtn: 'Parado (STOP)', trapped: 'Atascado', slipping: 'Patinando', outwire: 'Fuera del cable', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', until: 'Corta hasta las',
     liftedMsg: 'Déjalo en el césped y sigue solo.', upsideMsg: 'Dale la vuelta y confírmalo en el robot.',
     errHintMc: 'Revisa el robot y confírmalo en su teclado.', errHintLd: 'Revísalo y pulsa OK en el robot.',
-    mow1: 'Cortar 1 h', mow3: 'Cortar 3 h', parkNext: 'Aparcar hasta el próximo turno', resume: 'Volver al horario', edgecut: 'Cortar solo los bordes',
+    mow1: 'Cortar 1 h', mow3: 'Cortar 3 h', parkNext: 'Aparcar hasta el próximo turno', resume: 'Volver al horario', edgecut: 'Cortar solo los bordes', connect: 'Probar a conectar ahora',
     next: 'Próximo corte', today: 'hoy', tomorrow: 'mañana', none: 'sin programación', battery: 'Batería', lastData: 'último dato', lastSeen: 'Última conexión', lastReading: 'Último dato',
     pairMsg: 'El robot pide emparejarse otra vez: en su teclado, PIN y Ajustes → Instalación → Bluetooth → Nuevo emparejamiento. Mientras tanto sigue con su horario.',
     offlineMsg: 'El robot no responde por Bluetooth: está lejos del receptor o se ha quedado sin batería. Se reconecta solo en cuanto vuelva a responder.',
@@ -41,7 +41,7 @@ const T = {
     stopBtn: 'Stopped (STOP)', trapped: 'Stuck', slipping: 'Slipping', outwire: 'Outside the wire', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', until: 'Mowing until',
     liftedMsg: 'Put it back on the lawn and it carries on.', upsideMsg: 'Turn it over and confirm on the mower.',
     errHintMc: 'Check the mower and confirm on its keypad.', errHintLd: 'Check it and press OK on the mower.',
-    mow1: 'Mow 1 h', mow3: 'Mow 3 h', parkNext: 'Park until next run', resume: 'Resume schedule', edgecut: 'Cut edges only',
+    mow1: 'Mow 1 h', mow3: 'Mow 3 h', parkNext: 'Park until next run', resume: 'Resume schedule', edgecut: 'Cut edges only', connect: 'Try to connect now',
     next: 'Next run', today: 'today', tomorrow: 'tomorrow', none: 'no schedule', battery: 'Battery', lastData: 'last known', lastSeen: 'Last seen', lastReading: 'Last reading',
     pairMsg: 'The mower wants to be paired again: on its keypad, enter the PIN and open Settings → Installation → Bluetooth → New pairing. It keeps following its schedule meanwhile.',
     offlineMsg: 'The mower is not answering over Bluetooth: it is out of range or its battery is flat. It reconnects by itself as soon as it answers.',
@@ -275,7 +275,7 @@ const HTML = `
   </div>
   <div class="chips">
     <button data-b="mow_1h"></button><button data-b="mow_3h"></button>
-    <button data-b="park_next"></button><button data-b="resume_schedule"></button><button data-b="edgecut"></button>
+    <button data-b="park_next"></button><button data-b="resume_schedule"></button><button data-b="edgecut"></button><button data-b="connect"></button>
   </div>
 </ha-card>`;
 
@@ -283,7 +283,7 @@ const HTML = `
 const SLUG = {bateria: 'battery', actividad: 'activity', estado: 'state', error: 'error', proximo_arranque: 'next_start',
   cargando: 'charging', averia: 'problem', en_la_base: 'in_station', levantado: 'lifted', volcado: 'upside_down',
   cortar_1_hora: 'mow_1h', cortar_3_horas: 'mow_3h', aparcar_hasta_el_proximo_turno: 'park_next',
-  volver_a_la_programacion: 'resume_schedule', programacion_tareas: 'schedule', orden_manual: 'override', ultima_conexion: 'last_seen'};
+  volver_a_la_programacion: 'resume_schedule', conectar_ahora: 'connect', programacion_tareas: 'schedule', orden_manual: 'override', ultima_conexion: 'last_seen'};
 
 class McCullochRobCard extends HTMLElement {
   setConfig(config) {
@@ -526,13 +526,16 @@ class McCullochRobCard extends HTMLElement {
     });
     root.querySelector('.chips').addEventListener('click', e => {
       const b = e.target.closest('button'); const id = b && this._ids(this._sel)[b.dataset.b];
-      if (id) this._call('button', 'press', id);
+      if (!id) return;
+      if (b.dataset.b !== 'connect') return void this._call('button', 'press', id);
+      this._conn = b.disabled = true;  // tarda hasta un minuto: que no se pulse dos veces
+      this._call('button', 'press', id).finally(() => { this._conn = b.disabled = false; });
     });
   }
 
   // una orden que falla (robot que dice que no, Bluetooth cortado) sale como aviso de HA, no se pierde en silencio
   _call(domain, service, entity_id) {
-    this._hass.callService(domain, service, {entity_id}).catch(err => this.dispatchEvent(new CustomEvent('hass-notification', {
+    return this._hass.callService(domain, service, {entity_id}).catch(err => this.dispatchEvent(new CustomEvent('hass-notification', {
       detail: {message: err?.message || String(err)}, bubbles: true, composed: true})));
   }
 
@@ -740,11 +743,12 @@ class McCullochRobCard extends HTMLElement {
     r.querySelector('.acts').classList.toggle('va', ['mowing', 'leaving'].includes(s) && !offline);
     r.querySelector('.acts').style.setProperty('--accent', kind === 'landroid' ? '#f38a12' : '#ffc20e');
     // cada robot con sus órdenes: el McCulloch sus botones de horas/turno, el Landroid el corte de bordes
-    const chipText = {mow_1h: 'mow1', mow_3h: 'mow3', park_next: 'parkNext', resume_schedule: 'resume', edgecut: 'edgecut'};
+    const chipText = {mow_1h: 'mow1', mow_3h: 'mow3', park_next: 'parkNext', resume_schedule: 'resume', edgecut: 'edgecut', connect: 'connect'};
     r.querySelectorAll('.chips button').forEach(b => {
       b.textContent = this._t(chipText[b.dataset.b]);
-      b.hidden = !q.ids[b.dataset.b];
-      b.disabled = offline || q.msg === 'stopBtn';
+      const conn = b.dataset.b === 'connect';  // solo hace falta sin conexión, y es el único que entonces sirve
+      b.hidden = !q.ids[b.dataset.b] || (conn && !offline);
+      b.disabled = conn ? !!this._conn : offline || q.msg === 'stopBtn';
     });
   }
 

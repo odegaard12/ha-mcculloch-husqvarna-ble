@@ -254,6 +254,39 @@ async def test_says_when_it_wants_pairing(hass: HomeAssistant, fake) -> None:
     assert not hass.states.get("sensor.robot_cortacesped_ultima_conexion").attributes["pide_emparejar"]
 
 
+async def test_connect_now_button(hass: HomeAssistant, fake) -> None:
+    """«Conectar ahora»: vale sin conexión, dice el motivo si no puede, y el aviso de Reparaciones va y viene con él."""
+    import pytest
+
+    from homeassistant.exceptions import HomeAssistantError
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.mcculloch_rob.automower_ble.protocol import ResponseResult
+
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    button, issue = "button.robot_cortacesped_conectar_ahora", (DOMAIN, f"wants_pairing_{entry.entry_id}")
+
+    async def press() -> None:
+        await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+        await hass.async_block_till_done()
+
+    coordinator.mower.connected = False
+    with patch.object(coordinator.mower, "connect", return_value=ResponseResult.NOT_ALLOWED):
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get("lawn_mower.robot_cortacesped").state == "unavailable"
+        assert hass.states.get(button).state != "unavailable"
+        with pytest.raises(HomeAssistantError, match="no reconoce al receptor"):
+            await press()
+    assert ir.async_get(hass).async_get_issue(*issue)
+    coordinator.mower.sent.clear()
+    await press()
+    assert hass.states.get("lawn_mower.robot_cortacesped").state != "unavailable"
+    assert not ir.async_get(hass).async_get_issue(*issue)
+    assert not [s for s in coordinator.mower.sent if not s[0].startswith(("Get", "Is"))]  # conectar no mueve nada
+
+
 async def test_diagnostics_hide_identity(hass: HomeAssistant, fake) -> None:
     entry = await _setup(hass)
     diag = await async_get_config_entry_diagnostics(hass, entry)

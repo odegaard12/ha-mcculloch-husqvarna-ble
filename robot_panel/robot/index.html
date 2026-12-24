@@ -1032,6 +1032,9 @@ const humanErr = m => {
   if (/No llego a Home Assistant/.test(m)) return 'Home Assistant no contesta. La orden pudo no llegar: mira el estado antes de repetir.';
   if (KIND === 'landroid') return /timeout|timed? ?out/i.test(m) ? 'la nube de Worx no contestó a tiempo. Espera un minuto y mira el estado antes de repetir.' : m;
   let s = ''; try { const v = val('sensor','senal_bluetooth'); if (v && !isNaN(v)) s = ` (señal ${v} dBm${v <= -88 ? ', muy floja' : ''})`; } catch(e) {}
+  if (/no reconoce al receptor/.test(m)) return 'El robot sigue sin reconocer al receptor. Haz los pasos en su teclado y vuelve a pulsar «Probar ahora».';
+  if (/al alcance de ningún receptor/.test(m)) return 'Ningún receptor oye ahora al robot: está lejos o sin batería.';
+  if (/Esperando al receptor/.test(m)) return 'Ahora solo lo oye un receptor que está lejos. Espera un minuto y prueba otra vez.';
   if (/NOT_ALLOWED/.test(m)) return 'El robot no acepta cambios ahora: está parado (STOP) o con el teclado en uso. Pulsa START en el robot y vuelve a intentarlo.';
   if (/UNKNOWN_ERROR/.test(m)) return `El robot no confirmó la orden: mira qué está haciendo antes de repetirla. Casi siempre es el Bluetooth cortándose a mitad${s}.`;
   if (/cort[óo] la conexi|No se pudo hablar|No conecta|Timeout|timed? ?out|not connected|disconnect/i.test(m)) return `La orden no llegó al robot: se cortó el Bluetooth${s}. Espera a que ponga «en directo» y repite.`;
@@ -1510,7 +1513,7 @@ document.addEventListener('click', e => {
   // órdenes rápidas apagadas sin conexión: se explica en vez de mandar algo que el robot no va a recibir
   if (OFFLINE && KIND === 'landroid' && e.target.closest('.quick [data-btn],.quick [data-mow],.quick [data-park]')) return toast('Sin conexión: se podrá cuando el robot conecte');
   if (parado() && e.target.closest('.quick [data-btn],.quick [data-mow],.quick [data-park]')) return toast('Está parado con STOP y no acepta órdenes: pulsa START en el robot, con su PIN');
-  const b = e.target.closest('[data-btn]'); if (b) svc('button','press',`button.${P}_${b.dataset.btn}`, b.textContent);
+  const b = e.target.closest('[data-btn]'); if (b) svc('button','press',`button.${P}_${b.dataset.btn}`, b.dataset.hecho || b.textContent);
   const g = e.target.closest('[data-go]'); if (g) show(g.dataset.go);
   const mw = e.target.closest('[data-mow]'); if (mw) durante('cortar', Number(mw.dataset.mow));
   const pk = e.target.closest('[data-park]'); if (pk) durante('aparcar', Number(pk.dataset.park));
@@ -1555,6 +1558,7 @@ function rxInfo(){
 }
 // el robot contesta pero ya no reconoce al receptor: ni esperar ni acercarlo lo arregla, hay que ir a su teclado
 const PASOS_BT = 'PIN y Ajustes → Instalación → Bluetooth → Nuevo emparejamiento';
+const BOTON_BT = '<button class="chip" data-btn="conectar_ahora" data-hecho="Conectado">Probar ahora</button>';
 const pideEmparejar = () => st('sensor','ultima_conexion')?.attributes?.pide_emparejar === true;
 function mcFalla(){
   const mal = on('binary_sensor','averia'), cod = val('sensor','error'), s = val('sensor','estado');
@@ -1583,8 +1587,8 @@ function readMcCulloch(){
   // con el receptor a la vista se sabe cuál de los dos falla: el ESP32 sin wifi o el robot fuera de alcance
   if (offline && st('lawn_mower')) al.push(`<div class="alert warn"><span>${rx && rx.off
     ? `<b>El receptor Bluetooth (ESP32) está sin wifi</b><br><small>Desde ${esc(fmtDate(rx.since))}. Sin él no se llega al robot: mira que esté enchufado y cerca del router.</small>`
-    : pideEmparejar() ? `<b>El robot pide emparejarse otra vez</b><br><small>${seen0 ? `Último contacto ${ago(seen0)}. ` : ''}El receptor lo oye, pero el robot ya no lo reconoce. En su teclado: ${PASOS_BT}. La app vuelve sola en un par de minutos. Mientras tanto sigue con su horario.</small>`
-    : `<b>El robot no acepta la conexión Bluetooth</b><br><small>${val('sensor','ultima_conexion') ? `Último contacto ${ago(val('sensor','ultima_conexion'))}. ` : ''}${rx ? `El receptor está bien (wifi ${rx.dbm} dBm). ` : ''}Si lo ves en la base, despiértalo con el PIN y activa su Bluetooth en el propio robot, que solo deja conectar un rato. Si no, está lejos del receptor o sin batería. Se reconecta solo y mientras tanto sigue con su horario.</small>`}</span></div>`);
+    : pideEmparejar() ? `<b>El robot pide emparejarse otra vez</b><br><small>${seen0 ? `Último contacto ${ago(seen0)}. ` : ''}El receptor lo oye, pero el robot ya no lo reconoce. En su teclado: ${PASOS_BT}. Después pulsa «Probar ahora» o espera un par de minutos. Mientras tanto sigue con su horario.</small>`
+    : `<b>El robot no acepta la conexión Bluetooth</b><br><small>${val('sensor','ultima_conexion') ? `Último contacto ${ago(val('sensor','ultima_conexion'))}. ` : ''}${rx ? `El receptor está bien (wifi ${rx.dbm} dBm). ` : ''}Si lo ves en la base, despiértalo con el PIN y activa su Bluetooth en el propio robot, que solo deja conectar un rato. Si no, está lejos del receptor o sin batería. Se reconecta solo y mientras tanto sigue con su horario.</small>`}</span>${!(rx && rx.off) && ![undefined, 'unavailable'].includes(st('button','conectar_ahora')?.state) ? BOTON_BT : ''}</div>`);
   if (on('binary_sensor','averia')) al.push(errAlert(val('sensor','error'), 'Revisa el robot y confírmalo en su teclado; luego pulsa Cortar o Base.'));
   // levantado CON error (p. ej. carcasa atascada = «sensor de choque»): no sigue solo, hay que confirmarlo en el robot
   if (on('binary_sensor','levantado') && !on('binary_sensor','averia')) al.push(`<div class="alert warn"><span><b>El robot está levantado</b><br><small>Déjalo en el césped: sigue solo.</small></span></div>`);

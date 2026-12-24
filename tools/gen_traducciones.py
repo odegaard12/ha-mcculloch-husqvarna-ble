@@ -1,7 +1,7 @@
 """Genera, desde custom_components/mcculloch_rob/errores.py, los textos de estados y averías:
 
 - strings.json y translations/{es,en}.json: entity.sensor.<clave>.state (HA los muestra traducidos)
-- www/errores_es.json (tarjeta) y ha_app/robot/errores_es.json (panel web)
+- www/errores_es.json (tarjeta) y robot_panel/robot/errores_es.json (panel web)
 
 Uso: python tools/gen_traducciones.py
 """
@@ -50,6 +50,6 @@ for path, lang in ((CC / "strings.json", "es"), (CC / "translations" / "es.json"
     print("ok", path.relative_to(ROOT))
 
 table = {"mcculloch": err.ERRORES_ES, "landroid": err.LANDROID_ES}
-for dst in (CC / "www" / "errores_es.json", ROOT / "ha_app" / "robot" / "errores_es.json"):
+for dst in (CC / "www" / "errores_es.json", ROOT / "robot_panel" / "robot" / "errores_es.json"):
     dst.write_text(json.dumps(table, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
     print("ok", dst.relative_to(ROOT))

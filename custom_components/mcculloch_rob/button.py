@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
@@ -42,6 +43,9 @@ BUTTONS: tuple[RobButtonDescription, ...] = (
                          entity_category=EntityCategory.CONFIG, press_fn=lambda c: _sync_clock(c)),
     RobButtonDescription(key="reset_blades", name="Restablecer tiempo de cuchillas", icon="mdi:saw-blade",
                          entity_category=EntityCategory.CONFIG, press_fn=lambda c: _reset_blades(c)),
+    # tras emparejarlo en su teclado: conecta ya, sin esperar al siguiente intento (hasta 90 s)
+    RobButtonDescription(key="connect", name="Conectar ahora", icon="mdi:bluetooth-connect",
+                         entity_category=EntityCategory.DIAGNOSTIC, press_fn=lambda c: asyncio.sleep(0)),
     RobButtonDescription(key="probe", name="Sondear comandos", icon="mdi:magnify-scan",
                          entity_category=EntityCategory.DIAGNOSTIC, press_fn=lambda c: c.async_probe()),
 )
@@ -77,8 +81,8 @@ class RobButton(LiveEntity, ButtonEntity):
 
     @property
     def available(self) -> bool:
-        # El sondeo tambien sirve para reconectar.
-        return self.entity_description.key == "probe" or super().available
+        # Estos dos sirven para reconectar.
+        return self.entity_description.key in ("connect", "probe") or super().available
 
     async def async_press(self) -> None:
         await self.coordinator.command(lambda: self.entity_description.press_fn(self.coordinator))
