@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es" data-luz="dia">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Mi robot: demostración de la app y la tarjeta para cortacéspedes</title>
+<meta name="description" content="Prueba en el navegador la app y la tarjeta de Home Assistant para robots McCulloch, Husqvarna, Gardena y Worx Landroid. Con un robot inventado: puedes tocarlo todo.">
+<meta name="theme-color" content="#6fa3d2">
+<link rel="canonical" href="https://odegaard12.github.io/ha-mcculloch-husqvarna-ble/">
+<meta property="og:type" content="website"><meta property="og:title" content="Mi robot: pruébalo sin tener robot">
+<meta property="og:description" content="La app y la tarjeta de verdad, con un cortacésped inventado.">
+<meta property="og:url" content="https://odegaard12.github.io/ha-mcculloch-husqvarna-ble/">
+<meta property="og:image" content="https://odegaard12.github.io/ha-mcculloch-husqvarna-ble/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="app/static/icon-192.png">
+<link rel="stylesheet" href="pagina.css">
+<script src="app/aislar.js"></script>
+<script type="module" src="pagina.js"></script>
+</head>
+<body>
+<main>
+<noscript><p class="sin">Esta demostración necesita JavaScript: es la app de verdad funcionando en tu navegador.</p></noscript>
+<section class="jardin">
+  <div class="mando">
+    <h1>Mi robot</h1>
+    <p>Tu cortacésped, desde el móvil y desde Home Assistant. Esta es la app de verdad con un robot inventado: dale órdenes, cámbiale el horario o mételo en un charco.</p>
+    <div class="situaciones" id="situaciones">
+      <fieldset><legend>McCulloch</legend>
+        <button data-e="cortando">Cortando</button><button data-e="volviendo">Volviendo a la base</button><button data-e="cargando">Cargando</button><button data-e="patina">Patinando en el barro</button><button data-e="atascado">Atascado</button><button data-e="volcado">Volcado</button><button data-e="stop">Parado con STOP</button><button data-e="sinbluetooth">Sin Bluetooth</button>
+      </fieldset>
+      <fieldset><legend>Landroid</legend>
+        <button data-e="ld_cortando">Cortando</button><button data-e="ld_cargando">Cargando</button><button data-e="ld_lluvia">Esperando por la lluvia</button><button data-e="ld_atascado">Atascado</button><button data-e="ld_volcado">Volcado</button><button data-e="ld_cable">Fuera del cable</button>
+      </fieldset>
+      <div class="luz" role="group" aria-label="Luz del jardín"><button data-luz="dia">Día</button><button data-luz="tarde">Atardecer</button><button data-luz="noche">Noche</button></div>
+    </div>
+    <label class="elige">Qué le pasa al robot
+      <select id="elige"></select></label>
+  </div>
+  <div class="movil"><iframe id="app" src="app/" title="App «Mi robot» con datos inventados"></iframe></div>
+</section>
+<section class="casa">
+  <div class="tarjeta" id="tarjeta"></div>
+  <div class="texto">
+    <h2>Y en Home Assistant</h2>
+    <p>Esta es la tarjeta. Va con el mismo robot que el móvil de arriba: lo que mandes en un sitio se ve en el otro.</p>
+    <p>El McCulloch habla por Bluetooth, sin nube ni cuenta. El Landroid entra con la integración Landroid Cloud y comparte tarjeta y app.</p>
+    <p class="enlaces"><a href="https://github.com/odegaard12/ha-mcculloch-husqvarna-ble#instalación">Cómo se instala</a><a href="https://github.com/odegaard12/ha-mcculloch-husqvarna-ble">Código en GitHub</a></p>
+  </div>
+</section>
+<section class="falta">
+  <h2>Qué hace falta</h2>
+  <dl>
+    <dt>Para los dos</dt><dd>Home Assistant. La integración y la tarjeta se instalan con HACS; la app del móvil es opcional.</dd>
+    <dt>McCulloch, Husqvarna, Gardena o Flymo</dt><dd>Un receptor Bluetooth cerca de la base del robot, mejor un ESP32 con antena externa. Probado a fondo en un McCulloch ROB S800; los demás modelos de la lista usan el mismo sistema.</dd>
+    <dt>Worx Landroid</dt><dd>Tu cuenta de Worx y la integración Landroid Cloud. Probado en un Landroid L.</dd>
+  </dl>
+  <p><a href="https://github.com/odegaard12/ha-mcculloch-husqvarna-ble#modelos">Ver la lista de modelos</a></p>
+</section>
+</main>
+<footer>Proyecto independiente y gratuito, sin relación con Husqvarna Group, McCulloch, Gardena, Flymo ni Worx/Positec. Esta página no usa cookies, no guarda nada y no pide datos a ningún otro sitio.</footer>
+</body>
+</html>

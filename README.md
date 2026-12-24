@@ -12,6 +12,8 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 - **Averías en español**: los 161 códigos del protocolo, en HA, en la tarjeta, en la app y en los avisos.
 - **App instalable** (PWA) con avisos push, **nombre y contraseña por robot** y actualización automática.
 
+**Pruébalo sin tener robot:** [demostración en el navegador](https://odegaard12.github.io/ha-mcculloch-husqvarna-ble/). Son la app y la tarjeta de verdad con un robot inventado.
+
 > 🇬🇧 *English summary at the bottom.*
 
 <p align="center">

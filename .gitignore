@@ -13,6 +13,9 @@ robot_panel/data/
 .env.*
 !.env.example
 
+# demostración montada (demo/construir.py)
+_sitio/
+
 # instrucciones de asistentes: nunca al repo
 CLAUDE.md
 AGENTS.md
