@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.87
+
+- **Con dos receptores Bluetooth, la integración ya no se va al que no toca.** Si el bueno se quedaba sordo un momento, Home Assistant conectaba por el lejano, que no está emparejado, y el robot decía que no. Ahora espera al de siempre 15 minutos antes de probar por otro (o cambia en el acto si el otro lo oye bien).
+- **«El robot pide emparejarse otra vez».** Hasta ahora eso y «está lejos o sin batería» se veían igual. La app y la tarjeta lo distinguen y dicen los pasos en el teclado del robot.
+- **Emparejar es más rápido:** en cuanto el robot cambia su anuncio, se intenta conectar, sin esperar al siguiente turno (hasta 90 s).
+
 ## 0.3.86
 
 Revisión a fondo de la integración, el servidor, los avisos, la app y la tarjeta.

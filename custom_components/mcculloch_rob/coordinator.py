@@ -35,6 +35,7 @@ from .const import (
     PARAM_PROBES,
     SAVE_SECONDS,
     SLOW_SECONDS,
+    STRAY_SECONDS,
 )
 
 if TYPE_CHECKING:
@@ -83,6 +84,11 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.last_seen: datetime | None = None
         self._refused = 0  # conexiones rechazadas seguidas, con el robot a la vista
         self._out_since: datetime | None = None  # cuándo salió de la base (si se le vio salir)
+        self._good_source: str | None = None  # receptor de la última conexión buena: es el que está emparejado
+        self._stray_since: float | None = None  # desde cuándo solo se le oye por otro
+        self.wants_pairing = False  # el robot contesta pero ya no reconoce al receptor: hay que ir con el PIN
+        self._advert: dict[int, bytes] = {}  # lo último que decía el robot en su anuncio
+        self._advert_try = -1e9
         self._unpaired: dict[str, float] = {}  # receptor -> cuándo se le borró el emparejamiento
 
     async def async_load(self) -> None:
@@ -91,6 +97,8 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.supported = set(stored.get("supported", []))
         self.probe_report = stored.get("report", {})
         self.model = stored.get("model")
+        self._good_source = stored.get("source")
+        self.wants_pairing = bool(stored.get("wants_pairing"))
         if stored.get("last_seen"):
             self.last_seen = dt_util.parse_datetime(stored["last_seen"])
         # últimos datos leídos: con el robot lejos (o tras reiniciar HA) los sensores muestran esto
@@ -99,6 +107,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _stored(self) -> dict[str, Any]:
         return {"supported": sorted(self.supported), "report": self.probe_report, "model": self.model,
+                "source": self._good_source, "wants_pairing": self.wants_pairing,
                 "last_seen": self.last_seen.isoformat() if self.last_seen else None, "data": self.data}
 
     async def async_shutdown(self) -> None:
@@ -145,6 +154,43 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             except Exception as err:  # noqa: BLE001 - ese receptor no lo tenía o no lo permite
                 LOGGER.debug("Unpair en %s: %s", entry.title, err)
 
+    def _stray_path(self) -> str | None:
+        """Con dos receptores HA conecta por el que más fuerte lo oye en ese momento. Si el bueno se queda sordo un rato
+        (reinicio, robot de espaldas) elegía el lejano, que no está emparejado: el robot dice que no, y si justo se le
+        está emparejando, el emparejamiento acaba en el que no sirve. Se espera al bueno un rato antes de cambiar."""
+        paths = bluetooth.async_scanner_devices_by_address(self.hass, self.address, connectable=True)
+        best = max(paths, key=lambda path: path.advertisement.rssi, default=None)
+        if best is None or best.scanner.source == self._good_source or best.advertisement.rssi > -85:
+            stray = False  # el de siempre, o uno que lo oye bien (se ha movido el receptor)
+        elif self._good_source is None:  # aún no se sabe cuál es: solo se descarta el que casi no lo oye
+            stray = best.advertisement.rssi <= -95 and bluetooth.async_scanner_count(self.hass, connectable=True) > 1
+        else:
+            stray = True
+        if not stray:
+            self._stray_since = None
+            return None
+        if self._stray_since is None:
+            self._stray_since = monotonic()
+        if monotonic() - self._stray_since > STRAY_SECONDS:
+            return None
+        return f"solo lo oye el receptor {best.scanner.name}, demasiado lejos ({best.advertisement.rssi} dBm)"
+
+    def _set_wants_pairing(self, value: bool) -> None:
+        if value != self.wants_pairing:
+            self.wants_pairing = value
+            self.async_update_listeners()  # HA no avisa a las entidades cuando un fallo sigue a otro
+
+    def heard(self, info: Any) -> None:
+        """Pendiente de emparejar, los intentos van cada 90 s y el robot solo se deja unos minutos. Su anuncio cambia al
+        abrirle el emparejamiento: si cambia, se prueba ya, y los siguientes intentos vuelven a ir seguidos."""
+        data = dict(getattr(info, "manufacturer_data", None) or {})
+        changed = bool(data and self._advert and data != self._advert)
+        self._advert = data or self._advert
+        if changed and self.wants_pairing and not self.mower.is_connected() and monotonic() - self._advert_try > 60:
+            self._advert_try = monotonic()
+            self._refused = min(self._refused, HUNT_TRIES)
+            self.hass.async_create_task(self.async_request_refresh())
+
     async def ensure_connected(self) -> None:
         if self.mower.is_connected():
             return
@@ -155,6 +201,9 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if device is None:
             self._refused = 0  # no se le ve: mirar no ocupa el Bluetooth, y al volver se insiste otra vez
             raise UpdateFailed(f"{self.address} no está al alcance de ningún receptor Bluetooth: acerca el robot o el receptor")
+        if stray := self._stray_path():
+            self._refused = 0
+            raise UpdateFailed(f"Esperando al receptor de siempre: {stray}")
         self._refused += 1
         try:
             result = await self.mower.connect(device)
@@ -178,8 +227,14 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 raise ConfigEntryAuthFailed("PIN incorrecto")
             if result is ResponseResult.NOT_ALLOWED:
                 await self._unpair_proxy()
+                # el «no» a otro receptor no dice nada del emparejamiento bueno
+                if self._good_source in (None, getattr(self.mower, "source", None)):
+                    self._set_wants_pairing(True)
             raise UpdateFailed(f"No conecta: {result.name}")
         self._refused = self._bad_pin = 0
+        self._good_source = getattr(self.mower, "source", None) or self._good_source
+        self._stray_since = None
+        self._set_wants_pairing(False)
         if self.model is None:
             try:
                 self.model = await self.mower.get_model()

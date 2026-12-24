@@ -20,6 +20,7 @@ const T = {
     errHintMc: 'Revisa el robot y confírmalo en su teclado.', errHintLd: 'Revísalo y pulsa OK en el robot.',
     mow1: 'Cortar 1 h', mow3: 'Cortar 3 h', parkNext: 'Aparcar hasta el próximo turno', resume: 'Volver al horario', edgecut: 'Cortar solo los bordes',
     next: 'Próximo corte', today: 'hoy', tomorrow: 'mañana', none: 'sin programación', battery: 'Batería', lastData: 'último dato', lastSeen: 'Última conexión', lastReading: 'Último dato',
+    pairMsg: 'El robot pide emparejarse otra vez: en su teclado, PIN y Ajustes → Instalación → Bluetooth → Nuevo emparejamiento. Mientras tanto sigue con su horario.',
     offlineMsg: 'El robot no responde por Bluetooth: está lejos del receptor o se ha quedado sin batería. Se reconecta solo en cuanto vuelva a responder.',
     offlineLd: 'No llega a la nube de Worx (sin Wi-Fi o apagado). Se reconecta solo.',
     lastSaid: 'Lo último que dijo', rain: 'Llueve: espera a que se seque el césped', noLink: 'Sin conexión', away: 'Fuera de alcance', noneOff: 'el horario se verá al conectar',
@@ -42,6 +43,7 @@ const T = {
     errHintMc: 'Check the mower and confirm on its keypad.', errHintLd: 'Check it and press OK on the mower.',
     mow1: 'Mow 1 h', mow3: 'Mow 3 h', parkNext: 'Park until next run', resume: 'Resume schedule', edgecut: 'Cut edges only',
     next: 'Next run', today: 'today', tomorrow: 'tomorrow', none: 'no schedule', battery: 'Battery', lastData: 'last known', lastSeen: 'Last seen', lastReading: 'Last reading',
+    pairMsg: 'The mower wants to be paired again: on its keypad, enter the PIN and open Settings → Installation → Bluetooth → New pairing. It keeps following its schedule meanwhile.',
     offlineMsg: 'The mower is not answering over Bluetooth: it is out of range or its battery is flat. It reconnects by itself as soon as it answers.',
     offlineLd: 'It cannot reach the Worx cloud (no Wi-Fi or switched off). It reconnects by itself.',
     lastSaid: 'Last thing it reported', rain: 'Raining: waiting for the lawn to dry', noLink: 'Offline', away: 'Out of range', noneOff: 'schedule shows up once connected',
@@ -707,7 +709,7 @@ class McCullochRobCard extends HTMLElement {
     r.getElementById('next').textContent = nextTxt;
     // fuera de alcance: cuándo se supo de él por última vez (sensor siempre disponible)
     // sin la entidad (nombre mal escrito o integración quitada) no es un problema de Bluetooth ni de la nube
-    let offTxt = !mower ? `${this._t('noEntity')}: ${this._sel}` : this._t(kind === 'landroid' ? 'offlineLd' : 'offlineMsg');
+    let offTxt = !mower ? `${this._t('noEntity')}: ${this._sel}` : this._t(kind === 'landroid' ? 'offlineLd' : q.st('last_seen')?.attributes?.pide_emparejar ? 'pairMsg' : 'offlineMsg');
     let seen = new Date(q.st('last_seen')?.state), seenKey = 'lastSeen';
     // «Última conexión» sin dato (HA recién arrancado): al menos la última lectura, como hace la app
     if (offline && mower && isNaN(seen) && q.st('battery')?.last_updated) { seen = new Date(q.st('battery').last_updated); seenKey = 'lastReading'; }

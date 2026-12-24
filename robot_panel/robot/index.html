@@ -1553,6 +1553,9 @@ function rxInfo(){
   const off = ['unavailable', 'unknown'].includes(w.state), up = rxSt('tiempo_encendido');
   return {off, dbm: off ? null : Math.round(Number(w.state)), since: w.last_changed, up: up && !['unavailable', 'unknown'].includes(up.state) ? Number(up.state) : null};
 }
+// el robot contesta pero ya no reconoce al receptor: ni esperar ni acercarlo lo arregla, hay que ir a su teclado
+const PASOS_BT = 'PIN y Ajustes → Instalación → Bluetooth → Nuevo emparejamiento';
+const pideEmparejar = () => st('sensor','ultima_conexion')?.attributes?.pide_emparejar === true;
 function mcFalla(){
   const mal = on('binary_sensor','averia'), cod = val('sensor','error'), s = val('sensor','estado');
   // no todos los modelos dan el sensor de levantado/volcado: vale también el código de la avería
@@ -1580,6 +1583,7 @@ function readMcCulloch(){
   // con el receptor a la vista se sabe cuál de los dos falla: el ESP32 sin wifi o el robot fuera de alcance
   if (offline && st('lawn_mower')) al.push(`<div class="alert warn"><span>${rx && rx.off
     ? `<b>El receptor Bluetooth (ESP32) está sin wifi</b><br><small>Desde ${esc(fmtDate(rx.since))}. Sin él no se llega al robot: mira que esté enchufado y cerca del router.</small>`
+    : pideEmparejar() ? `<b>El robot pide emparejarse otra vez</b><br><small>${seen0 ? `Último contacto ${ago(seen0)}. ` : ''}El receptor lo oye, pero el robot ya no lo reconoce. En su teclado: ${PASOS_BT}. La app vuelve sola en un par de minutos. Mientras tanto sigue con su horario.</small>`
     : `<b>El robot no acepta la conexión Bluetooth</b><br><small>${val('sensor','ultima_conexion') ? `Último contacto ${ago(val('sensor','ultima_conexion'))}. ` : ''}${rx ? `El receptor está bien (wifi ${rx.dbm} dBm). ` : ''}Si lo ves en la base, despiértalo con el PIN y activa su Bluetooth en el propio robot, que solo deja conectar un rato. Si no, está lejos del receptor o sin batería. Se reconecta solo y mientras tanto sigue con su horario.</small>`}</span></div>`);
   if (on('binary_sensor','averia')) al.push(errAlert(val('sensor','error'), 'Revisa el robot y confírmalo en su teclado; luego pulsa Cortar o Base.'));
   // levantado CON error (p. ej. carcasa atascada = «sensor de choque»): no sigue solo, hay que confirmarlo en el robot
@@ -1810,7 +1814,7 @@ function nowText(f, run, nx, unknownSched){
     d: 'Es lo último que dijo' + (f.lastSeen ? ', ' + f.lastSeen : '') + '. Ve a verlo', main: 'start', mainLabel: 'Cortar'};
   // McCulloch con más de 30 min sin datos: el robot rechaza el Bluetooth y la app no puede despertarlo
   if (sinRx) return {v: 'Receptor sin wifi', d: 'El receptor Bluetooth no responde: mira que esté enchufado' + (f.lastSeen ? ' · último dato ' + f.lastSeen : ''), main: 'start', mainLabel: 'Cortar'};
-  if (f.offline && KIND !== 'landroid' && f.offMin != null && f.offMin > 30) return {v: 'Sin Bluetooth', d: 'El robot no acepta la conexión: despiértalo con el PIN y activa su Bluetooth. La app vuelve sola · último dato ' + f.lastSeen, main: 'start', mainLabel: 'Cortar'};
+  if (f.offline && KIND !== 'landroid' && f.offMin != null && f.offMin > 30) return {v: 'Sin Bluetooth', d: (pideEmparejar() ? 'El robot pide emparejarse otra vez: tienes los pasos aquí abajo' : 'El robot no acepta la conexión: despiértalo con el PIN y activa su Bluetooth. La app vuelve sola') + ' · último dato ' + f.lastSeen, main: 'start', mainLabel: 'Cortar'};
   if (f.offline) return {v: 'Sin conexión', d: f.lastSeen ? 'Último dato ' + f.lastSeen : next, main: 'start', mainLabel: 'Cortar'};
   // parado con el botón STOP: no acepta nada por Bluetooth (ni horario, ni órdenes, ni ajustes) hasta que alguien pulse START en él
   if (!ld && !falla(f) && val('sensor','estado') === 'stopped') return {v: 'Parado (STOP)', d: 'No acepta órdenes desde la app. Pulsa START en el robot, con su PIN', main: 'start', mainLabel: 'Cortar'};
@@ -2093,7 +2097,7 @@ function healthItems(){
     else add(rx.dbm < -75 ? 'warn' : 'ok', 'Receptor Bluetooth conectado', 'Wifi ' + rx.dbm + ' dBm' + (rx.up != null ? ' · encendido hace ' + durMin(rx.up / 60) : '')); };
   if (val('sensor','estado') == null || OFFLINE) {  // OFFLINE: los sensores guardan su último valor y salía «sin averías» y «reloj en hora» sin saberlo
     const seen = val('sensor','ultima_conexion');
-    add('warn', 'Sin conexión con el robot', (seen ? 'Último contacto ' + ago(seen) + '. ' : '') + 'No hay datos nuevos hasta que responda por Bluetooth.');
+    add('warn', 'Sin conexión con el robot', (seen ? 'Último contacto ' + ago(seen) + '. ' : '') + (pideEmparejar() ? 'Pide emparejarse otra vez: en su teclado, ' + PASOS_BT + '.' : 'No hay datos nuevos hasta que responda por Bluetooth.'));
     rxItem(); bleItem(add); autoItems(add); return it;
   }
   rxItem();

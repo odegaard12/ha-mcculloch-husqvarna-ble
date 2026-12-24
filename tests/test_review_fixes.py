@@ -188,6 +188,72 @@ async def test_failed_slow_read_keeps_messages(hass: HomeAssistant, fake) -> Non
     assert coordinator.last_update_success and coordinator.data["messages"] == before
 
 
+async def test_waits_for_the_paired_receiver(hass: HomeAssistant, fake) -> None:
+    """El receptor bueno se queda sordo un rato: no se conecta por el lejano, que no está emparejado, hasta pasados 15 min."""
+    from types import SimpleNamespace
+
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    mod = "custom_components.mcculloch_rob.coordinator."
+
+    async def tries(good: str | None, *heard: tuple[str, int]) -> bool:
+        """¿Llega a intentar la conexión?"""
+        coordinator.mower.connected, coordinator._good_source = False, good
+        paths = [SimpleNamespace(scanner=SimpleNamespace(source=s, name=s), advertisement=SimpleNamespace(rssi=r)) for s, r in heard]
+        with (
+            patch(mod + "bluetooth.async_scanner_devices_by_address", return_value=paths),
+            patch.object(coordinator.mower, "connect", side_effect=TimeoutError) as connect,
+        ):
+            await coordinator.async_refresh()
+        return connect.called
+
+    assert await tries("CERCA", ("CERCA", -90), ("LEJOS", -100))
+    assert not await tries("CERCA", ("LEJOS", -97))
+    assert not await tries("CERCA", ("CERCA", -99), ("LEJOS", -97))
+    assert await tries("CERCA", ("LEJOS", -70))  # lo oye bien: se ha movido el receptor
+    assert not await tries(None, ("LEJOS", -100))  # sin emparejar aún, el que casi no lo oye no sirve
+    assert await tries(None, ("CERCA", -88), ("LEJOS", -100))
+    assert not await tries("CERCA", ("LEJOS", -97))
+    coordinator._stray_since -= 1000
+    assert await tries("CERCA", ("LEJOS", -97))  # el bueno no vuelve: se prueba con lo que hay
+    with patch(mod + "bluetooth.async_scanner_count", return_value=1):
+        coordinator._stray_since = None
+        assert await tries(None, ("UNICO", -100))
+
+
+async def test_says_when_it_wants_pairing(hass: HomeAssistant, fake) -> None:
+    """«Pide emparejarse» solo si lo dice al receptor de siempre; se quita al conectar y prueba en cuanto cambia su anuncio."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from custom_components.mcculloch_rob.automower_ble.protocol import ResponseResult
+
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    coordinator._good_source = "CERCA"
+
+    async def refused(source: str) -> bool:
+        coordinator.mower.connected, coordinator.mower.source = False, source
+        with patch.object(coordinator.mower, "connect", return_value=ResponseResult.NOT_ALLOWED):
+            await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        return hass.states.get("sensor.robot_cortacesped_ultima_conexion").attributes["pide_emparejar"]
+
+    assert not await refused("LEJOS")
+    assert await refused("CERCA")
+    assert coordinator._stored()["wants_pairing"] and coordinator._stored()["source"] == "CERCA"
+    with patch.object(coordinator, "async_request_refresh", AsyncMock()) as ask:
+        for payload in (b"a", b"a", b"b", b"c"):  # igual, igual, cambia (prueba) y otra vez enseguida (no insiste)
+            coordinator.heard(SimpleNamespace(manufacturer_data={1062: payload}))
+        coordinator.heard(SimpleNamespace(manufacturer_data={}))
+        await hass.async_block_till_done()
+        assert ask.await_count == 1
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert coordinator.last_update_success
+    assert not hass.states.get("sensor.robot_cortacesped_ultima_conexion").attributes["pide_emparejar"]
+
+
 async def test_diagnostics_hide_identity(hass: HomeAssistant, fake) -> None:
     entry = await _setup(hass)
     diag = await async_get_config_entry_diagnostics(hass, entry)

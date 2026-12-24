@@ -123,6 +123,8 @@ def fake():
         patch("custom_components.mcculloch_rob.config_flow.Mower", FakeMower),
         patch("custom_components.mcculloch_rob.coordinator.bluetooth.async_ble_device_from_address", return_value=object()),
         patch("custom_components.mcculloch_rob.config_flow.bluetooth.async_ble_device_from_address", return_value=object()),
+        patch("custom_components.mcculloch_rob.coordinator.bluetooth.async_scanner_devices_by_address", return_value=[]),
+        patch("custom_components.mcculloch_rob.coordinator.bluetooth.async_scanner_count", return_value=2),
         patch("custom_components.mcculloch_rob.coordinator.close_stale_connections_by_address"),
         patch("custom_components.mcculloch_rob.config_flow.close_stale_connections_by_address"),
         patch("custom_components.mcculloch_rob.config_flow.bluetooth.async_discovered_service_info", return_value=[]),

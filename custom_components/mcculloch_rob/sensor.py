@@ -236,6 +236,7 @@ class BleSignalSensor(RobEntity, RestoreEntity, SensorEntity):
         Solo escucha: no abre ni cierra ninguna conexión con el robot."""
         now = dt_util.utcnow()
         self._last = (info.rssi, now, info.source)
+        self.coordinator.heard(info)
         if not self._hist or (now - self._hist[-1][0]).total_seconds() >= 30:
             self._hist.append((now, info.rssi))
             cut = now - timedelta(hours=24)
@@ -327,6 +328,11 @@ class LastSeenSensor(RobEntity, SensorEntity):
     @property
     def native_value(self) -> datetime | None:
         return self.coordinator.last_seen
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        # contesta, pero ya no reconoce al receptor: ni esperar ni acercarlo lo arregla, hay que ir al robot con el PIN
+        return {"pide_emparejar": self.coordinator.wants_pairing}
 
 
 class RobSensor(RobEntity, SensorEntity):
