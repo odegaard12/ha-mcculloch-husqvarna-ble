@@ -49,7 +49,7 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 
 | | |
 |---|---|
-| **Versión** | 0.3.84 (integración, tarjeta y app) |
+| **Versión** | 0.3.85 (integración, tarjeta y app) |
 | **Probado en** | McCulloch ROB S800 y Worx Landroid L |
 | **Bluetooth** | se reconecta solo; sin conexión reintenta cada 10 s y, si el robot rechaza el emparejamiento, borra el viejo en el receptor y empareja de nuevo |
 | **Punto débil conocido** | el robot solo deja emparejar un rato tras activar su Bluetooth; si lo olvida hay que despertarlo con el PIN y activárselo (la app lo avisa como «Sin Bluetooth») |
@@ -228,7 +228,8 @@ python tools/blender/to_web.py salida custom_components/mcculloch_rob/www/rob3d_
 
 - **"No conecta" o el log del ESP32 muestra `DISCONNECT 0x3e` / status 133:** el receptor está lejos. Acércalo o ponle antena externa.
 - **No aparece el robot:** comprueba que lo ves en *Ajustes → Bluetooth → Anuncios*. Si usas herramientas que se suscriben a los anuncios del proxy, recarga la entrada de ESPHome: el proxy solo los manda a un cliente.
-- **«Sin conexión» durante horas o días con el robot en base y a buena señal (error `Insufficient authorization` en el log):** el robot olvidó el emparejamiento y solo deja emparejar un rato tras activar su Bluetooth. Despiértalo con el PIN y activa su Bluetooth en el propio robot; la integración reintenta cada 10 s y vuelve sola. La app lo dice como «Sin Bluetooth».
+- **«Sin conexión» durante horas o días con el robot en base y a buena señal (error `Insufficient authorization` en el log):** el robot olvidó el emparejamiento y solo deja emparejar un rato tras activar su Bluetooth. Despiértalo con el PIN y activa su Bluetooth en el propio robot; la integración reintenta sola, entre cada 10 y cada 90 s y vuelve sola. La app lo dice como «Sin Bluetooth».
+- **Con dos receptores Bluetooth cerca del robot:** el robot se empareja con cada uno por separado y Home Assistant usa uno u otro según la señal. Si se pierde a menudo, deja uno solo con las conexiones activas (`bluetooth_proxy: active: false` en el otro).
 - **Pide PIN o rechaza la conexión:** vuelve a poner el robot en modo emparejamiento y añade la integración otra vez.
 - **El Landroid sale "sin conexión":** no llega a la nube de Worx (Wi-Fi). La app y la tarjeta enseñan sus últimos datos hasta que vuelva.
 - **El McCulloch sale "sin conexión" aunque está junto al receptor:** si la base no le da carga se queda sin batería y se apaga, y apagado no responde por Bluetooth. Comprueba que la base tiene luz y que llegan los 28 V a sus contactos.

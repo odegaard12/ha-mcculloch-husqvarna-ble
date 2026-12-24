@@ -920,6 +920,8 @@ const MODE = {auto:'automático',manual:'manual',home:'aparcado siempre',demo:'d
 // cómo se llama cada avería que tiene su escena: lo mismo en la cabecera, en la foto y en «Ahora»
 const caso = (code, inBase) => code === 'trapped' ? 'Atascado' : code === 'slipped_mower_has_slipped' ? 'Patinando'
   : !inBase && ['outside_wire', 'outside_working_area'].includes(code) ? 'Fuera del cable' : 'Con error';
+// la avería en una palabra: la misma en el título, el dibujo y la barra de robots (null = ninguna)
+const falla = f => f.upsideDown ? 'Volcado' : f.lifted ? (f.error ? 'Atascado' : 'Levantado') : f.error ? caso(f.errCode, f.inBase) : null;
 // qué mirar según el error
 const HINT = {slipped_mower_has_slipped: 'Suele ser césped mojado o una cuesta blanda: mira si una rueda patina.', lifted: 'Mira si se apoyó en una piedra, un bordillo o un hueco que le levanta la carcasa.', collision_sensor_problem_front: 'Mira que la carcasa delantera se mueva libre y vuelva sola a su sitio.', outside_working_area: 'Se salió del cable: mira por dónde cruzó.',
     mower_tilted: 'Está muy inclinado: ponlo en llano y mira si ahí hay un hoyo, un bordillo o demasiada cuesta.', upside_down: 'Dale la vuelta con cuidado: puede tener las cuchillas al aire.', trapped: 'Está encajado: sácalo a un sitio despejado y mira con qué se enganchó.', no_loop_signal: 'No le llega la señal del cable: mira la luz de la base y si el cable está cortado.', cutting_system_blocked: 'Apágalo antes de tocar: puede tener hierba o una rama en las cuchillas.', wheel_motor_blocked_left: 'Apágalo y quita la hierba o el barro de la rueda izquierda.', wheel_motor_blocked_right: 'Apágalo y quita la hierba o el barro de la rueda derecha.', charging_station_blocked: 'Quita lo que tape la entrada de la base.', empty_battery: 'Se quedó sin batería: llévalo a la base a mano.', no_drive: 'No avanza: mira si las ruedas patinan o están embarradas.',
@@ -1213,7 +1215,7 @@ function show(v){
 $('nav.tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
 
 /* ---------- varios robots ---------- */
-const LMS = {mowing:'Cortando', edgecut:'Cortando bordes', returning:'Volviendo a la base', docked:'En la base', paused:'En pausa', error:'Error', idle:'Parado', starting:'Arrancando', escaped_digital_fence:'Salió de la zona permitida'};
+const LMS = {mowing:'Cortando', edgecut:'Cortando bordes', returning:'Volviendo a la base', docked:'En la base', paused:'En pausa', error:'Error', idle:'Parado', starting:'Saliendo de la base', escaped_digital_fence:'Salió de la zona permitida'};
 // resumen de cualquier robot (no solo el que se ve) para la barra y «Mis robots»
 const curRobot = () => ROBOTS.find(r => r.id === P) || ROBOTS[0];
 const isLocked = r => !!(r && r.locked && !r.open);
@@ -1224,23 +1226,22 @@ function summary(r){
   const lm = g('lawn_mower'), seen0 = r.kind === 'landroid' ? null : v('sensor','ultima_conexion');  // igual que la pantalla: sin dato hace más de 3 min = sin conexión
   const off = !lm || ['unavailable', 'unknown'].includes(lm.state) || !!(seen0 && Date.now() - new Date(seen0) > 180e3);
   let txt, col;
-  const away = off && ['mowing','going_out','going_home'].includes(v('sensor','actividad')) && !!seen0 && Date.now() - new Date(seen0) < 3 * 3600e3;
+  const [p0, k0] = [P, KIND]; let f; P = r.id; KIND = r.kind;  // la misma lectura que su pantalla, aunque se mire el otro
+  try { f = r.kind === 'landroid' ? readLandroid().flags : mcFalla(); } finally { P = p0; KIND = k0; }
+  const roto = falla(f), away = off && !roto && ['mowing','going_out','going_home'].includes(v('sensor','actividad')) && !!seen0 && Date.now() - new Date(seen0) < 3 * 3600e3;
   if (r.kind === 'landroid') {
-    const [p0, k0] = [P, KIND]; let f; P = r.id; KIND = r.kind;  // la misma lectura que su pantalla, aunque se mire el otro
-    try { f = readLandroid().flags; } finally { P = p0; KIND = k0; }
-    const mal = f.upsideDown ? 'Volcado' : f.lifted ? (f.error ? 'Atascado' : 'Levantado') : f.error ? caso(f.errCode, f.inBase) : f.chargeFail ? 'Error al cargar' : f.stuck ? 'Parado por atasco' : null;
+    const mal = roto || (f.chargeFail ? 'Error al cargar' : f.stuck ? 'Parado por atasco' : null);
     // la avería manda aunque se haya perdido la conexión: es como se quedó
     if (mal) return {txt: mal, col: !f.error && (f.lifted || f.stuck) ? '#ff9f0a' : '#ff3b30', bat: v('sensor','bateria'), seen: null};
     if (off) { txt = 'Sin conexión'; col = '#8a8f92'; }
     else if (f.charging) return {txt: 'Cargando', col: '#3fa9ff', bat: v('sensor','bateria'), seen: null};
     else { txt = LMS[lm.state] || lm.state; col = {mowing:'#47d35a', edgecut:'#47d35a', returning:'#47d35a', error:'#ff3b30', escaped_digital_fence:'#ff3b30', idle:'#ff9f0a'}[lm.state] || '#ffc20e'; } }
-  else if (off && (away || !['volcado', 'levantado', 'averia'].some(k => v('binary_sensor', k) === 'on'))) { txt = away ? 'Fuera de alcance' : 'Sin conexión'; col = '#8a8f92'; }
+  else if (off && !roto) { txt = away ? 'Fuera de alcance' : 'Sin conexión'; col = '#8a8f92'; }
   else {
-    const a = v('sensor','actividad'), bad = v('binary_sensor','averia') === 'on';
-    const up = v('binary_sensor','volcado') === 'on', lift = v('binary_sensor','levantado') === 'on';  // igual de prioritarios que en la pantalla
+    const a = v('sensor','actividad');
     // «sin actividad» es su código; para quien lo mira es «Parado» (lo mismo que dice el «Ahora» de abajo)
-    txt = up ? 'Volcado' : lift ? (bad ? 'Atascado' : 'Levantado') : bad ? caso(v('sensor','error'), v('binary_sensor','en_la_base') === 'on') : v('sensor','estado') === 'stopped' ? 'Parado (STOP)' : ({mowing: 'Cortando', parked: 'En la base', none: ''}[a] ?? ACTIVITY[a]) || 'Parado';  // corto: en la cabecera va en una línea
-    col = up || bad ? '#ff3b30' : lift ? '#ff9f0a' : ['mowing','going_out','going_home'].includes(a) ? '#47d35a' : a === 'charging' ? '#3fa9ff' : '#ffc20e';
+    txt = roto || (v('sensor','estado') === 'stopped' ? 'Parado (STOP)' : ({mowing: 'Cortando', parked: 'En la base', none: ''}[a] ?? ACTIVITY[a]) || 'Parado');  // corto: en la cabecera va en una línea
+    col = roto ? (roto === 'Levantado' ? '#ff9f0a' : '#ff3b30') : ['mowing','going_out','going_home'].includes(a) ? '#47d35a' : a === 'charging' ? '#3fa9ff' : '#ffc20e';
   }
   const seen = v('sensor', r.kind === 'landroid' ? 'ultima_actualizacion' : 'ultima_conexion');
   return {txt, col, bat: v('sensor','bateria'), seen: off && seen && !isNaN(new Date(seen)) ? ago(seen) : null};
@@ -1547,6 +1548,12 @@ function rxInfo(){
   const off = ['unavailable', 'unknown'].includes(w.state), up = rxSt('tiempo_encendido');
   return {off, dbm: off ? null : Math.round(Number(w.state)), since: w.last_changed, up: up && !['unavailable', 'unknown'].includes(up.state) ? Number(up.state) : null};
 }
+function mcFalla(){
+  const mal = on('binary_sensor','averia'), cod = val('sensor','error'), s = val('sensor','estado');
+  // no todos los modelos dan el sensor de levantado/volcado: vale también el código de la avería
+  return {lifted: on('binary_sensor','levantado') || (mal && cod === 'lifted'), upsideDown: on('binary_sensor','volcado') || (mal && cod === 'upside_down'),
+    error: mal || s === 'error' || s === 'fatal_error', inBase: on('binary_sensor','en_la_base'), errCode: cod};
+}
 function readMcCulloch(){
   const bat = num('sensor','bateria'), charging = on('binary_sensor','cargando');
   const s = val('sensor','estado'), a = val('sensor','actividad'), m = val('sensor','modo');
@@ -1555,13 +1562,11 @@ function readMcCulloch(){
   // ya se trata como sin conexión (si no, la app decía «conectado» y las órdenes no llegaban)
   const seen0 = val('sensor','ultima_conexion'), viejo = seen0 && Date.now() - new Date(seen0) > 180e3;
   const offline = !st('lawn_mower') || ['unavailable', 'unknown'].includes(st('lawn_mower').state) || !!viejo;
-  const away = offline && ['mowing', 'going_out', 'going_home'].includes(a) && !!seen0 && Date.now() - new Date(seen0) < 3 * 3600e3;  // perdió la señal cortando: casi seguro lejos del receptor
-  const cod = on('binary_sensor','averia') ? val('sensor','error') : '';  // no todos los modelos dan el sensor de levantado/volcado: vale también el código de la avería
+  const mal = mcFalla();
+  const away = offline && !falla(mal) && ['mowing', 'going_out', 'going_home'].includes(a) && !!seen0 && Date.now() - new Date(seen0) < 3 * 3600e3;  // perdió la señal cortando: casi seguro lejos del receptor
   const flags = {kind: 'mcculloch', battery: bat, activity: a, state: s, charging, offline, away,
-    lifted: on('binary_sensor','levantado') || cod === 'lifted', upsideDown: on('binary_sensor','volcado') || cod === 'upside_down', collision: on('binary_sensor','choque'),
-    error: on('binary_sensor','averia') || s === 'error' || s === 'fatal_error', inBase: on('binary_sensor','en_la_base')};
+    collision: on('binary_sensor','choque'), ...mal};
   flags.errorText = errText(val('sensor','error'));
-  flags.errCode = val('sensor','error');  // la escena 3D dibuja lo que pasa (patina, atascado, fuera del cable)
   const cmin = Number(val('sensor','carga_restante'));
   flags.chargeMin = cmin > 0 ? Math.round(cmin) : null;
 
@@ -1688,7 +1693,8 @@ document.addEventListener('click', async e => {
 });
 function readLandroid(){
   const lm = st('lawn_mower'), ls = lm?.state, offline = !lm || ['unavailable', 'unknown'].includes(ls);
-  const bat = num('sensor','bateria'), charging = on('binary_sensor','cargando');
+  // la nube de Worx tarda en quitar «cargando»: si ya está cortando, saliendo o volviendo, no carga
+  const bat = num('sensor','bateria'), charging = on('binary_sensor','cargando') && !['mowing', 'edgecut', 'starting', 'returning'].includes(ls);
   const err = val('sensor','error'), rain = on('binary_sensor','sensor_de_lluvia') || err === 'rain_delay';
   const errOn = !!err && !['no_error', 'unknown', 'rain_delay'].includes(err);
   // cuánto lleva en este estado (HA manda last_changed): un «parado» de segundos al llegar a la base es normal, uno de minutos no
@@ -1793,14 +1799,14 @@ function nowText(f, run, nx, unknownSched){
   if (f.offline && f.away) return {v: 'Fuera de alcance', d: 'Seguramente cortando lejos del receptor' + (f.lastSeen ? ' · último dato ' + f.lastSeen : ''), main: 'start', mainLabel: 'Cortar'};
   const sinRx = f.offline && !ld && rxInfo()?.off;
   // se paró con una avería y luego se perdió: manda la avería (con «Sin conexión» a secas nadie iba a darle la vuelta)
-  if (f.offline && !sinRx && (f.upsideDown || f.lifted || f.error)) return {v: (f.upsideDown ? 'Volcado' : f.lifted ? (f.error ? 'Atascado' : 'Levantado') : caso(f.errCode, f.inBase)) + ' y sin conexión',
+  if (f.offline && !sinRx && falla(f)) return {v: falla(f) + ' y sin conexión',
     d: 'Es lo último que dijo' + (f.lastSeen ? ', ' + f.lastSeen : '') + '. Ve a verlo', main: 'start', mainLabel: 'Cortar'};
   // McCulloch con más de 30 min sin datos: el robot rechaza el Bluetooth y la app no puede despertarlo
   if (sinRx) return {v: 'Receptor sin wifi', d: 'El receptor Bluetooth no responde: mira que esté enchufado' + (f.lastSeen ? ' · último dato ' + f.lastSeen : ''), main: 'start', mainLabel: 'Cortar'};
   if (f.offline && KIND !== 'landroid' && f.offMin != null && f.offMin > 30) return {v: 'Sin Bluetooth', d: 'El robot no acepta la conexión: despiértalo con el PIN y activa su Bluetooth. La app vuelve sola · último dato ' + f.lastSeen, main: 'start', mainLabel: 'Cortar'};
   if (f.offline) return {v: 'Sin conexión', d: f.lastSeen ? 'Último dato ' + f.lastSeen : next, main: 'start', mainLabel: 'Cortar'};
   // parado con el botón STOP: no acepta nada por Bluetooth (ni horario, ni órdenes, ni ajustes) hasta que alguien pulse START en él
-  if (!ld && val('sensor','estado') === 'stopped') return {v: 'Parado (STOP)', d: 'No acepta órdenes desde la app. Pulsa START en el robot, con su PIN', main: 'start', mainLabel: 'Cortar'};
+  if (!ld && !falla(f) && val('sensor','estado') === 'stopped') return {v: 'Parado (STOP)', d: 'No acepta órdenes desde la app. Pulsa START en el robot, con su PIN', main: 'start', mainLabel: 'Cortar'};
   if (f.upsideDown) return {v: 'Volcado', d: 'Dale la vuelta y confírmalo en el robot', main: 'start', mainLabel: 'Cortar'};
   if (f.lifted) return {v: f.error ? 'Atascado' : 'Levantado', d: f.error ? ld ? 'Ponlo en el césped, mira con qué se enganchó y pulsa OK en el robot' : 'Ponlo en el césped, mira que la carcasa no esté atascada y confírmalo en su teclado (STOP, PIN, START)' : 'Déjalo en el césped: sigue solo', main: 'start', mainLabel: 'Cortar'};
   // «Con error» y no «Avería»: fuera del cable o levantado no es una avería; debajo, el error concreto
@@ -1808,13 +1814,14 @@ function nowText(f, run, nx, unknownSched){
   if (f.chargeFail) return {v: 'Error al cargar', d: 'Está en la base pero no carga: revisa los contactos', main: 'start', mainLabel: 'Cortar'};
   if (f.stuck) return {v: 'Parado por atasco', d: 'Fuera de la base y sin error: lo más probable es que esté atascado', main: 'start', mainLabel: 'Cortar'};
   const a = f.activity;
-  if (a === 'mowing' || a === 'going_out') return {v: a === 'going_out' ? 'Saliendo a cortar' : 'Cortando', d: f.until ? 'Hasta ' + f.until : 'Hasta que termine o lo pares', main: 'pause', mainLabel: 'Pausa'};
+  if (a === 'mowing' || a === 'going_out') return {v: a === 'going_out' ? 'Saliendo a cortar' : ld && st('lawn_mower')?.state === 'edgecut' ? 'Cortando bordes' : 'Cortando', d: f.until ? 'Hasta ' + f.until : 'Hasta que termine o lo pares', main: 'pause', mainLabel: 'Pausa'};
   if (a === 'going_home') return {v: 'Volviendo a la base', d: next, main: 'start', mainLabel: 'Seguir'};  // «Seguir cortando» no cabía en el botón
   // con lluvia no sale: no se dice «en su franja, hasta las 14:00» como si fuera a cortar
   if (f.charging) return {v: 'Cargando en la base', d: f.rain ? 'Llueve: espera a que se seque' : run ? 'Sale a cortar al terminar de cargar' : next, main: 'start', mainLabel: 'Cortar'};
   // en la base dentro de su horario: decir por qué no sale (con SensorControl, el robot decide si el césped lo necesita)
   const sc = !ld && on('switch', 'sensorcontrol_ritmo_segun_crecimiento');
-  if (f.inBase) return {v: 'En la base', d: f.rain ? 'Llueve: espera a que se seque' : run ? (sc ? `Descansa: SensorControl ve que el césped no lo necesita. Puede salir hasta las ${until}` : `Puede salir a cortar hasta las ${until}`) : next, main: 'start', mainLabel: 'Cortar'};
+  if (!ld && !f.inBase && a === 'stopped_in_garden' && f.state !== 'paused') return {v: 'Parado en el jardín', d: 'Espera que alguien lo atienda: ve a verlo', main: 'start', mainLabel: 'Cortar'};
+  if (f.inBase || a === 'parked') return {v: 'En la base', d: f.rain ? 'Llueve: espera a que se seque' : run ? (sc ? `Descansa: SensorControl ve que el césped no lo necesita. Puede salir hasta las ${until}` : `Puede salir a cortar hasta las ${until}`) : next, main: 'start', mainLabel: 'Cortar'};
   if (f.state === 'paused') return {v: 'En pausa', d: run ? `Su franja dura hasta las ${until}` : next, main: 'start', mainLabel: 'Seguir'};
   if (run) return {v: 'Parado en su franja', d: `Debería cortar hasta las ${until}. ¿Lo has pausado tú?`, main: 'start', mainLabel: 'Seguir'};
   return {v: 'Parado', d: next, main: 'start', mainLabel: 'Cortar'};
@@ -2697,7 +2704,8 @@ addEventListener('keydown', e => {
     stage.classList.toggle('cap', !!cap);
     if (cap) { document.getElementById('capic').innerHTML = `<svg viewBox="0 0 24 24">${ICON[cap[0]]}</svg>`; document.getElementById('captxt').textContent = cap[1]; }
     // la etiqueta sale de las mismas clases que la escena: nunca dicen cosas distintas
-    const [lbl, col, ic] = cls.offline && !cls.upside ? [s.away ? 'Fuera de alcance' : 'Sin conexión', '#8a8f92', 'off'] : cls.upside ? ['Volcado', '#ff3b30', 'warn']
+    const roto = s.offline && !s.away && falla(s);
+    const [lbl, col, ic] = roto ? [roto, roto === 'Levantado' ? '#ff9f0a' : '#ff3b30', 'warn'] : cls.offline ? [s.away ? 'Fuera de alcance' : 'Sin conexión', '#8a8f92', 'off'] : cls.upside ? ['Volcado', '#ff3b30', 'warn']
       : cls.stuckl ? ['Atascado', '#ff3b30', 'warn'] : cls.slip ? ['Patinando', '#ff3b30', 'warn'] : cls.outwire ? ['Fuera del cable', '#ff3b30', 'warn']
       : cls.lifted ? ['Levantado', '#ff9f0a', 'up'] : cls.error ? ['Con error', '#ff3b30', 'warn']
       : cls.chargeFail ? ['Error al cargar', '#ff3b30', 'warn'] : cls.stuck ? ['Parado por atasco', '#ff9f0a', 'warn']

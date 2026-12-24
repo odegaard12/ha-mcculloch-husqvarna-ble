@@ -559,14 +559,15 @@ class McCullochRobCard extends HTMLElement {
     const offline = !mower || ['unavailable', 'unknown'].includes(mower.state);
     const err = val('error');
     const ldErr = kind === 'landroid' && err && !['no_error', 'unknown', 'rain_delay'].includes(err);
-    const charging = on('charging');
-    const lifted = on('lifted') || (kind === 'landroid' && err === 'lifted');
-    const upside = on('upside_down') || (kind === 'landroid' && err === 'upside_down');
-    const error = on('problem') || state === 'error' || state === 'fatal_error' || mower?.state === 'error' || (ldErr && !lifted && !upside);
+    // la nube de Worx tarda en quitar «cargando»: si ya está cortando, saliendo o volviendo, no carga
+    const charging = on('charging') && !(kind === 'landroid' && ['mowing', 'edgecut', 'starting', 'returning'].includes(mower?.state));
+    const cod = kind === 'landroid' || on('problem') ? err : null, fence = mower?.state === 'escaped_digital_fence';
+    const lifted = on('lifted') || cod === 'lifted', upside = on('upside_down') || cod === 'upside_down';
+    const error = on('problem') || fence || state === 'error' || state === 'fatal_error' || mower?.state === 'error' || (ldErr && !lifted && !upside);
     const moving = ['mowing', 'going_out', 'going_home'].includes(act) || (!act && ['mowing', 'edgecut'].includes(mower?.state));
     // volcado manda aunque se haya perdido la conexión: es como se quedó, y hay que ir a darle la vuelta
     const s0 = offline && !upside ? 'offline' : upside ? 'upside' : lifted && !error ? 'lifted' : error ? 'error' : charging ? 'charging'
-      : act === 'going_home' || mower?.state === 'returning' ? 'homing' : act === 'going_out' ? 'leaving'
+      : act === 'going_home' || mower?.state === 'returning' ? 'homing' : act === 'going_out' || mower?.state === 'starting' ? 'leaving'
       : moving ? 'mowing' : (on('in_station') || act === 'parked' || act === 'charging' || mower?.state === 'docked') ? 'docked'
       // la integración manda a «paused» también el robot apagado, esperando PIN o parado: eso no es una pausa
       : ['off', 'wait_for_safetypin', 'stopped'].includes(state) || act === 'stopped_in_garden' ? 'idle'
@@ -582,15 +583,16 @@ class McCullochRobCard extends HTMLElement {
     // McCulloch en horario («en funcionamiento») pero aparcado: pasa al mandarlo a casa desde su teclado
     const parkedStay = kind !== 'landroid' && !offline && s0 === 'docked' && state === 'in_operation' && act === 'parked';
     // parado con su botón STOP: rechaza todo lo que llega por Bluetooth hasta que alguien pulse START en él
-    const stopBtn = kind !== 'landroid' && !offline && state === 'stopped' && ['idle', 'docked'].includes(s0);
+    const stopBtn = kind !== 'landroid' && !offline && state === 'stopped' && !['upside', 'lifted', 'error'].includes(s0);
     const msg = stopBtn ? 'stopBtn' : chargeFail ? 'chargeFail' : stuck ? 'stuck' : act === 'stopped_in_garden' && s0 === 'idle' ? 'gardenStop' : parkedStay ? 'parkedStay' : null;
-    const s = msg === 'chargeFail' ? 'error' : s0;
-    const away = kind !== 'landroid' && offline && ['mowing', 'going_out', 'going_home'].includes(act) && Date.now() - new Date(mower?.last_changed).getTime() < 3 * 3600e3;  // perdió la señal cortando: lejos del receptor
-    const perdido = offline && !upside && !away && (ldErr || on('problem'));  // sin conexión, y lo último que dijo fue una avería
+    const s = msg === 'chargeFail' ? 'error' : msg === 'stopBtn' && s0 !== 'docked' ? 'idle' : s0;
+    const seen = new Date(st('last_seen')?.state).getTime() || new Date(mower?.last_changed).getTime();
+    const away = kind !== 'landroid' && offline && !upside && !lifted && !error && ['mowing', 'going_out', 'going_home'].includes(act) && Date.now() - seen < 3 * 3600e3;  // perdió la señal cortando: lejos del receptor
+    const perdido = offline && !upside && (error || lifted);  // sin conexión, y lo último que dijo fue una avería
     return {s, msg, away, perdido, col: ['stopBtn', 'stuck', 'gardenStop', 'parkedStay'].includes(msg) ? '#ff9f0a' : perdido ? COLOR.error : COLOR[s], bat, charging, offline, err, kind, rain, mower, ids, st,
       // averías con nombre propio, las mismas que en la app (levantado CON avería: atascado)
-      caso: (s !== 'error' && !perdido) || msg ? null : lifted || err === 'trapped' ? 'trapped' : /slip/.test(err || '') ? 'slipping'
-        : !on('in_station') && ['outside_wire', 'outside_working_area'].includes(err) ? 'outwire' : null};
+      caso: (s !== 'error' && !perdido) || msg ? null : lifted ? (error ? 'trapped' : 'lifted') : fence ? 'outwire' : err === 'trapped' ? 'trapped' : /slip/.test(err || '') ? 'slipping'
+        : !(kind === 'landroid' ? lm === 'docked' : on('in_station')) && ['outside_wire', 'outside_working_area'].includes(err) ? 'outwire' : perdido ? 'error' : null};
   }
 
   _update() {

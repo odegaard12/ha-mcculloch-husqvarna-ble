@@ -2,6 +2,14 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.85
+
+- **La app y la tarjeta dicen siempre lo mismo.** Se han cruzado más de mil estados posibles y se han corregido los que no cuadraban:
+  - Volcado, levantado o con error manda sobre «Parado (STOP)», «Fuera de alcance» y «Sin conexión», en el título, el dibujo, la barra y la tarjeta.
+  - Landroid: la tarjeta ya dice «Fuera del cable» cuando cruza una zona prohibida y «Saliendo de la base» al arrancar (ponía «Parado»), y no dice «Cargando» si ya está cortando.
+  - McCulloch: «Parado en el jardín» también en el título de la app.
+- Nueva comprobación `demo/cruce.py`, que repite ese cruce.
+
 ## 0.3.84
 
 - **La contraseña de la app se guarda como huella** (`APP_PASS_HASH`), no a la vista. La saca `python3 server.py --hash`. `APP_PASS` sigue valiendo si no hay huella. Si la huella está mal escrita, la app queda cerrada.
