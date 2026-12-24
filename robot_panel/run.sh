@@ -13,6 +13,7 @@ if [ -d /data ]; then
   [ -e /data/push_subs.json ] || echo '[]' > /data/push_subs.json
   [ -e /data/push_state.json ] || echo '{}' > /data/push_state.json
   [ -e /data/robots_cfg.json ] || echo '{}' > /data/robots_cfg.json   # nombre y contraseña de cada robot
-  for f in .app_secret vapid_private.pem push_subs.json push_state.json robots_cfg.json; do ln -sf /data/$f /app/$f; done
+  [ -e /data/push_subs_v.json ] || echo 0 > /data/push_subs_v.json   # versión de esa lista
+  for f in .app_secret vapid_private.pem push_subs.json push_subs_v.json push_state.json robots_cfg.json; do ln -sf /data/$f /app/$f; done
 fi
 exec /usr/bin/python3 /app/server.py

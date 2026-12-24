@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime
 from time import monotonic
 from typing import TYPE_CHECKING, Any
@@ -29,7 +31,9 @@ from .const import (
     LOGGER,
     MAX_INCIDENTS,
     MAX_MESSAGES,
+    ORDER_WAIT,
     PARAM_PROBES,
+    SAVE_SECONDS,
     SLOW_SECONDS,
 )
 
@@ -71,6 +75,8 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         # None = nunca leído; con 0.0, un equipo recién arrancado (monotonic < 600 s) se saltaba la primera lectura
         self._last_slow: float | None = None
+        self._saved: float | None = None  # cuándo se programó el último guardado a disco
+        self._bad_pin = 0  # rechazos seguidos del PIN
         # Las escrituras de varios pasos (programacion) no se mezclan con el sondeo periodico.
         self.op_lock = asyncio.Lock()
         # Último contacto con el robot: se guarda en disco para que «lleva X días sin conexión» sobreviva a reinicios.
@@ -153,17 +159,27 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             result = await self.mower.connect(device)
         except (BleakError, TimeoutError) as err:
+            # cerrado del todo: un enlace a medio abrir (sin canal ni PIN) se tomaba por bueno en el siguiente intento
+            await self._drop_link()
             await close_stale_connections_by_address(self.address)
             raise UpdateFailed(f"No conecta: {err or type(err).__name__}") from err
+        except BaseException:
+            await self._drop_link()
+            raise
+        if self._shutdown_requested:  # se descargó la integración mientras conectaba: no dejar el robot ocupado
+            await self._drop_link()
+            raise UpdateFailed("La integración se está cerrando")
         if result is not ResponseResult.OK:
             # sin cerrar, el enlace se quedaba abierto y la reautenticación no podía volver a conectar
             await self._drop_link()
-            if result is ResponseResult.INVALID_PIN:
+            self._bad_pin = self._bad_pin + 1 if result is ResponseResult.INVALID_PIN else 0
+            # dos seguidos: con la señal floja un «no» suelto no es el PIN, y pedirlo de nuevo deja de leer el robot
+            if self._bad_pin >= 2:
                 raise ConfigEntryAuthFailed("PIN incorrecto")
             if result is ResponseResult.NOT_ALLOWED:
                 await self._unpair_proxy()
             raise UpdateFailed(f"No conecta: {result.name}")
-        self._refused = 0
+        self._refused = self._bad_pin = 0
         if self.model is None:
             try:
                 self.model = await self.mower.get_model()
@@ -215,11 +231,15 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _read_messages(self) -> list[dict[str, Any]]:
         result, count = await self.read("GetNumberOfMessages")
+        if not self.mower.is_connected():  # se cortó: eso no es «sin avisos», y no borra los que ya se tenían
+            raise ValueError("se cortó al leer cuántos avisos hay")
         if result is not ResponseResult.OK or not count:
             return []
         messages = []
         for msg_id in range(max(0, count - MAX_MESSAGES), count):
             result, msg = await self.read("GetMessage", messageId=msg_id)
+            if not self.mower.is_connected():
+                raise ValueError(f"se cortó al leer el aviso {msg_id}")
             if result is ResponseResult.OK and msg:
                 messages.append({"id": msg_id, **msg})
         messages.sort(key=lambda m: m["time"], reverse=True)
@@ -233,11 +253,13 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise ValueError(f"no se pudieron leer las {expected} franjas")
         return tasks
 
-    async def command(self, fn) -> Any:
-        """Una orden de botón o del cortacésped: sin mezclarse con el sondeo, con el «no» del robot y los cortes
-        de Bluetooth como mensaje claro en HA (no una traza), y refrescando el estado después."""
+    @asynccontextmanager
+    async def ready(self) -> AsyncIterator[None]:
+        """Turno y conexión para una orden (sin mezclarse con el sondeo ni con una grabación del horario). Si no se
+        consigue en ORDER_WAIT la orden no se manda; una vez conectado, ya no se corta a medias."""
+        limit = asyncio.timeout(ORDER_WAIT)
         try:
-            async with self.op_lock:  # no mezclar con el sondeo ni con una grabación del horario
+            async with limit, self.op_lock:
                 try:
                     await self.ensure_connected()
                 except (UpdateFailed, BleakError, TimeoutError) as err:
@@ -246,6 +268,19 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     LOGGER.debug("Primer intento de conexión fallido (%s): se repite", err)
                     await asyncio.sleep(2)
                     await self.ensure_connected()
+                limit.reschedule(None)
+                yield
+        except TimeoutError as err:
+            if limit.expired():
+                raise HomeAssistantError(
+                    "El robot tarda en conectar y la orden NO se ha mandado. Prueba otra vez en un minuto") from err
+            raise
+
+    async def command(self, fn) -> Any:
+        """Una orden de botón o del cortacésped: sin mezclarse con el sondeo, con el «no» del robot y los cortes
+        de Bluetooth como mensaje claro en HA (no una traza), y refrescando el estado después."""
+        try:
+            async with self.ready():
                 result = await fn()
         except ConfigEntryAuthFailed as err:
             raise HomeAssistantError("El robot no acepta el PIN: vuelve a configurarlo en la integración") from err
@@ -261,8 +296,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_set_schedule(self, tasks: list[TaskInformation]) -> list[dict[str, Any]]:
         """Sustituye la programacion semanal del robot y devuelve la que queda grabada."""
         try:
-            async with self.op_lock:
-                await self.ensure_connected()
+            async with self.ready():
                 await self.mower.set_tasks(tasks)
                 # contadas: una lectura fallida da error, no «horario vacío» recién grabado
                 written = await self._read_tasks(len(tasks))
@@ -321,7 +355,10 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _update_locked(self) -> dict[str, Any]:
         await self.ensure_connected()
         if not self.supported:
-            await self.async_probe()
+            try:
+                await self.async_probe()
+            except (BleakError, TimeoutError) as err:
+                raise UpdateFailed(f"Se cortó durante el sondeo: {err or type(err).__name__}") from err
 
         data = dict(self.data or {})
         slow = self._last_slow is None or monotonic() - self._last_slow > SLOW_SECONDS
@@ -342,17 +379,24 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         raise UpdateFailed("El robot dejó de responder")
             if slow:
                 if "GetNumberOfMessages" in self.supported:
-                    data["messages"] = await self._read_messages()
+                    try:
+                        data["messages"] = await self._read_messages()
+                    except ValueError as err:
+                        LOGGER.debug("Avisos a medias, se conservan los de antes: %s", err)
                 if "GetNumberOfTasks" in self.supported:
                     try:
                         data["tasks"] = await self._read_tasks(data.get("GetNumberOfTasks"))
                     except ValueError as err:  # un turno ilegible no debe tirar todo el ciclo
                         LOGGER.debug("Programación no interpretable: %s", err)
-                self._last_slow = monotonic()
+                if self.mower.is_connected():  # si se cortó a mitad, las lecturas lentas se repiten en el próximo ciclo
+                    self._last_slow = monotonic()
         except (BleakError, TimeoutError, AttributeError) as err:
             await close_stale_connections_by_address(self.address)
             raise UpdateFailed(f"Error BLE: {err or type(err).__name__}") from err
         self.last_seen = dt_util.utcnow()
-        self._store.async_delay_save(self._stored, 300)  # a disco como mucho cada 5 min
+        # el retraso de HA se reinicia con cada llamada: pidiendo «dentro de 5 min» cada minuto no se guardaba nunca
+        if self._saved is None or monotonic() - self._saved >= SAVE_SECONDS:
+            self._saved = monotonic()
+            self._store.async_delay_save(self._stored, 5)
         self._note_incident(self.data or {}, data)
         return data

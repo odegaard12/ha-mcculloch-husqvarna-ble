@@ -269,6 +269,14 @@ class Command:
             raise ValueError(f"Data length mismatch. Read {dpos} bytes of {len(data)}")
         return response
 
+    def is_reply(self, response_data: bytearray) -> bool:
+        """¿Es la respuesta a este comando? (trae su mismo número de módulo y de comando)"""
+        return (
+            len(response_data) >= 17
+            and response_data[10] == 0x01
+            and response_data[12:16] == bytes((*self.major.to_bytes(2, "little"), self.minor, 0))
+        )
+
     def validate_command_response(self, response_data: bytearray) -> bool:
         if response_data[0] != 0x02:
             return False
@@ -352,9 +360,9 @@ class BLEClient:
             )
         return self.protocol
 
-    async def _get_response(self):
+    async def _get_response(self, timeout: float = 10):
         try:
-            data = await asyncio.wait_for(self.queue.get(), timeout=10)
+            data = await asyncio.wait_for(self.queue.get(), timeout=timeout)
 
         except TimeoutError:
             logger.debug("Unable to get response from device: '%s'", self.address)
@@ -365,6 +373,10 @@ class BLEClient:
     async def _write_data(self, data):
         logger.debug("Writing: %s", str(binascii.hexlify(data)))
 
+        # el enlace se cayó entre dos pasos de una orden: un corte, no un AttributeError sobre None
+        if self.client is None or self.write_char is None:
+            raise BleakError("Not connected")
+
         chunk_size = self.MTU_SIZE - 3
         for chunk in (
             data[i : i + chunk_size] for i in range(0, len(data), chunk_size)
@@ -373,8 +385,8 @@ class BLEClient:
 
         logger.debug("Finished writing")
 
-    async def _read_data(self):
-        data = await self._get_response()
+    async def _read_data(self, timeout: float = 10):
+        data = await self._get_response(timeout)
 
         if data is None:
             return None
@@ -409,7 +421,10 @@ class BLEClient:
 
         while len(data) < length:
             try:
-                data = data + await asyncio.wait_for(self.queue.get(), timeout=5)
+                chunk = await asyncio.wait_for(self.queue.get(), timeout=5)
+                if chunk is None:  # se desconectó a mitad de respuesta
+                    return None
+                data = data + chunk
             except TimeoutError:
                 logger.error(
                     "Unable to get full response from device '%s', currently have %s",
@@ -444,10 +459,11 @@ class BLEClient:
                 return None
 
         except asyncio.exceptions.CancelledError:
+            # se deja pasar: tragársela impedía parar la tarea de «mantener vivo» y los límites de tiempo
             logger.debug("Received CancelledError")
             if self.is_connected():
                 await self.disconnect()
-            return None
+            raise
         except BleakError as err:
             logger.warning("BLE communication failed: %s", err)
             if self.is_connected():
@@ -455,6 +471,18 @@ class BLEClient:
             raise
 
         return response_data
+
+    async def _exchange_locked(self, command: Command, request) -> bytearray | None:
+        """Petición y SU respuesta: una trama de otro comando (una lectura anterior que llegó tarde, un aviso
+        espontáneo) no se toma por buena si detrás viene la que toca."""
+        response = first = await self._request_response_locked(request)
+        for _ in range(3):
+            if response is None or command.is_reply(response):
+                break
+            logger.debug("Reply to another request: %s", binascii.hexlify(response))
+            response = await self._read_data(timeout=2)
+        response = response or first
+        return response if response is not None and len(response) >= 17 else None
 
     async def connect(self, device) -> ResponseResult:
         """
@@ -639,14 +667,16 @@ class BLEClient:
                 self.channel_id, (await self.get_protocol())["EnterOperatorPin"]
             )
             request = command.generate_request(code=self.pin)
-            response = await self._request_response(request)
+            async with self.lock:
+                response = await self._exchange_locked(command, request)
             if response is None:
                 return ResponseResult.UNKNOWN_ERROR
             result = self.get_response_result(response)
             # If the result is UNKNOWN_ERROR, assume the pin was invalid
+            # (solo si es la respuesta a esta petición: otra trama perdida no dice nada del PIN)
             return (
                 ResponseResult.INVALID_PIN
-                if result == ResponseResult.UNKNOWN_ERROR
+                if result == ResponseResult.UNKNOWN_ERROR and command.is_reply(response)
                 else result
             )
 

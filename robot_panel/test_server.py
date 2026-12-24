@@ -278,7 +278,72 @@ async def main():
             raw = await stale.read()
             assert stale.headers["X-Peer-Sig"] == psig(raw) and _json.loads(raw)["v"] == 9e12 and _json.loads(raw)["subs"] == []
             assert (await c6.post("/api/push/peer", data=b"[]", headers={"X-Peer-Sig": psig(b"[]")})).status == 400
+    # contraseña de un robot: ni soltando muchos intentos a la vez, ni entrando entre medias con el PIN de la app
+    async with TestClient(TestServer(server.make_app())) as c7:
+        await c7.post("/api/login", json={"pin": "4321"})
+        assert (await c7.post("/api/robots/clave", json={"id": "landroid", "nueva": "1357"})).status == 200
+        await c7.post("/api/robots/cerrar", json={"id": "landroid"})
+        prueba = lambda n: c7.post("/api/robots/abrir", json={"id": "landroid", "pin": str(n)})  # noqa: E731
+        codes = [r.status for r in await asyncio.gather(*(prueba(2000 + i) for i in range(15)))]
+        assert codes.count(403) == 5 and codes.count(429) == 10, codes
+        assert (await c7.post("/api/login", json={"pin": "4321"})).status == 200
+        assert (await prueba(1357)).status == 429
+        # la página: comprimida, y «no ha cambiado» para quien ya la tiene
+        (server.HERE / "robot" / "index.html").write_text(real, encoding="utf-8")
+        r = await c7.get("/", headers={"Accept-Encoding": "gzip"})
+        assert r.headers["Content-Encoding"] == "gzip" and int(r.headers["Content-Length"]) < 120_000, r.headers
+        r2 = await c7.get("/", headers={"If-None-Match": r.headers["ETag"]})
+        assert r2.status == 304 and not await r2.read() and r2.headers["Content-Security-Policy"]
+        assert (await c7.get("/", headers={"If-None-Match": '"otra"'})).status == 200
     del os.environ["ROBOTS"]
+    # varios móviles a la vez = una sola lectura de HA; tras una orden se lee de nuevo
+    from aiohttp import web
+    lecturas = []
+
+    async def states(_):
+        lecturas.append(1)
+        await asyncio.sleep(0.05)
+        return web.json_response([{"entity_id": "sensor.robot_cortacesped_bateria", "state": str(len(lecturas))},
+                                  {"entity_id": "sensor.otra_cosa", "state": "1"}])
+
+    ha = web.Application()
+    ha.router.add_get("/api/states", states)
+    ha.router.add_post("/api/services/button/press", lambda _: web.json_response([]))
+    async with TestServer(ha) as fake_ha:
+        antes = {k: os.environ.get(k) for k in ("HA_URL", "HA_TOKEN")}
+        os.environ.update(HA_URL=str(fake_ha.make_url("")).rstrip("/"), HA_TOKEN="x")
+        async with TestClient(TestServer(server.make_app())) as c8:
+            await c8.post("/api/login", json={"pin": "4321"})
+            got = [await r.json() for r in await asyncio.gather(*(c8.get("/api/estado") for _ in range(4)))]
+            assert len(lecturas) == 1 and all([s["entity_id"] for s in g] == ["sensor.robot_cortacesped_bateria"] for g in got)
+            orden = {"domain": "button", "service": "press", "entity_id": "button.robot_cortacesped_poner_en_hora"}
+            assert (await c8.post("/api/servicio", json=orden)).status == 200
+            assert (await (await c8.get("/api/estado")).json())[0]["state"] == "2"
+        for k, v in antes.items():
+            os.environ.pop(k) if v is None else os.environ.update({k: v})
+    # en Docker estos archivos son enlaces a /data: se escribe en el de verdad, sin romper el enlace
+    import push
+    base = server.HERE / "prueba_enlace"
+    base.mkdir(exist_ok=True)
+    real, enlace = base / "real.json", base / "enlace.json"
+    real.write_text("{}")
+    try:
+        enlace.symlink_to(real)
+    except OSError:
+        pass  # Windows sin permiso para crear enlaces
+    else:
+        server.write_atomic(enlace, b'{"a": 1}')
+        assert enlace.is_symlink() and real.read_text() == '{"a": 1}'
+        push._save(enlace, {"b": 2})
+        assert enlace.is_symlink() and real.read_text() == '{"b": 2}'
+        enlace.unlink()
+    real.unlink()
+    base.rmdir()
+    # el complemento avisa de que hay versión nueva por este número: siempre el de la integración
+    raiz = Path(__file__).parent
+    manifest = raiz.parent / "custom_components/mcculloch_rob/manifest.json"
+    if manifest.exists():
+        assert f'version: "{json.loads(manifest.read_text())["version"]}"' in (raiz / "config.yaml").read_text(encoding="utf-8")
     print("servidor: todo OK")
 
 

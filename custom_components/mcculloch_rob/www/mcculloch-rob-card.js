@@ -285,6 +285,7 @@ const SLUG = {bateria: 'battery', actividad: 'activity', estado: 'state', error:
 
 class McCullochRobCard extends HTMLElement {
   setConfig(config) {
+    this._mias = null;  // otra configuración: se repinta con el próximo dato
     if (!config || !config.entity || !config.entity.startsWith('lawn_mower.')) throw new Error('entity: lawn_mower.xxx');
     if (config.entity_2 && !config.entity_2.startsWith('lawn_mower.')) throw new Error('entity_2: lawn_mower.xxx');
     const imageChanged = this._config && (this._config.image !== config.image || this._config.model !== config.model), prevSel = this._sel;
@@ -397,7 +398,7 @@ class McCullochRobCard extends HTMLElement {
   }
 
   _tick() {
-    if (!this.isConnected || !this._fr) { this._raf = null; return; }  // tarjeta fuera de la pantalla: se para
+    if (!this.isConnected || !this._fr || this._lejos) { this._raf = null; return; }  // tarjeta fuera de la pantalla: se para
     const scene = this.shadowRoot.getElementById('scene'), bot = this.shadowRoot.querySelector('.bot');
     let f = 0;
     if (scene.dataset.s === 'mowing') {
@@ -431,11 +432,15 @@ class McCullochRobCard extends HTMLElement {
     else this._raf = null;
   }
 
-  _wake() { if (this._fr && !this._raf && this.isConnected) this._raf = requestAnimationFrame(() => this._tick()); }
+  _wake() { if (this._fr && !this._raf && this.isConnected && !this._lejos) this._raf = requestAnimationFrame(() => this._tick()); }
+
+  disconnectedCallback() { this._fuera = true; }
 
   connectedCallback() {
     // al volver a la pantalla, reanudar el bucle de fotogramas si estaba parado
-    if (this.shadowRoot) this._wake();
+    if (!this.shadowRoot) return;
+    this._wake();
+    if (this._fuera && !this._fr && this._hass) { this._tries = 0; this._setImage(); }  // se quitó a media carga: sin esto se quedaba sin 3D
   }
 
   static getConfigElement() { return document.createElement('mcculloch-rob-card-editor'); }
@@ -452,8 +457,13 @@ class McCullochRobCard extends HTMLElement {
   getGridOptions() { return {columns: 12, min_columns: 6, rows: 'auto'}; }
 
   set hass(hass) {
-    const first = !this._hass;
+    const first = !this._hass, antes = this._hass;
     this._hass = hass;
+    // HA avisa con cada cambio de cualquier entidad de la casa (varias veces por segundo): solo se repinta si cambió
+    // algo de estos robots, o cada 20 s por las horas y el «hace 5 min»
+    const s = hass.states, mias = this._mias;
+    if (!first && mias && mias.sel === this._sel && antes.entities === hass.entities && antes.devices === hass.devices && antes.locale === hass.locale
+      && Date.now() - mias.t < 2e4 && mias.ids.every(id => antes.states[id] === s[id])) return;
     if (!this.shadowRoot) this._build();
     else if (first) this._setImage();
     this._update();
@@ -492,13 +502,15 @@ class McCullochRobCard extends HTMLElement {
       mud.appendChild(m);
     }
     const scene = root.getElementById('scene');
+    // fuera de la vista (más abajo en el panel) no se anima: el móvil descansa
+    new IntersectionObserver(([e]) => { this._lejos = !e.isIntersecting; this._wake(); }).observe(scene);
     root.getElementById('rbar').addEventListener('click', e => {
       if (e.target.closest('input')) return;
       if (e.target.closest('[data-pen]')) { e.stopPropagation(); this._rename(e.target.closest('button')); return; }
       const b = e.target.closest('button'); if (!b || b.dataset.e === this._sel) return;
       this._sel = b.dataset.e;
       try { localStorage.setItem('mcrob_sel_' + this._config.entity, this._sel); } catch (err) { /* sin almacenamiento */ }
-      this._fr = null;
+      this._fr = null; this._tries = 0;
       scene.classList.remove('r3d', 'tint', 'swap'); void scene.offsetWidth; scene.classList.add('swap');
       setTimeout(() => scene.classList.remove('swap'), 400);
       root.getElementById('scene').dataset.s = '';
@@ -599,6 +611,7 @@ class McCullochRobCard extends HTMLElement {
     const c = this._config, h = this._hass, r = this.shadowRoot;
     if (!this._robots().some(x => x.entity === this._sel)) this._sel = c.entity;
     const robots = this._robots();
+    this._mias = {sel: this._sel, t: Date.now(), ids: ['sun.sun', ...robots.flatMap(x => [x.entity, ...Object.values(this._ids(x.entity))])]};
     // nombre: el que se le puso desde la tarjeta (registro de HA, igual en todos los móviles), si no el de la config
     const name = x => h.entities?.[x.entity]?.name || x.name || h.states[x.entity]?.attributes?.friendly_name || x.entity.split('.')[1];
     // barra de robots: solo con dos; cada uno con su foto, su color, su estado y su batería
@@ -758,8 +771,9 @@ class McCullochRobCard extends HTMLElement {
       const m = tasks.filter(t => t['on_' + DAYS[d]]).map(t => t.start_time_in_minutes).filter(x => k > 0 || x > nowMin).sort((a, b) => a - b)[0];
       if (m == null) continue;
       const hm = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      const dia = new Date(now); dia.setDate(dia.getDate() + k);  // por fecha: sumando 24 h, el cambio de hora daba otro día
       const day = k === 0 ? this._t('today') : k === 1 ? this._t('tomorrow')
-        : new Date(now.getTime() + k * 864e5).toLocaleDateString(this._hass.locale?.language, {weekday: 'short'});
+        : dia.toLocaleDateString(this._hass.locale?.language, {weekday: 'short'});
       return day + ' ' + hm;
     }
     return null;

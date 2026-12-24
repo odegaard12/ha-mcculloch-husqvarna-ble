@@ -228,7 +228,7 @@ class BleSignalSensor(RobEntity, RestoreEntity, SensorEntity):
     def __init__(self, coordinator) -> None:
         super().__init__(coordinator, "ble_rssi", "Señal Bluetooth")
         self._last: tuple[int, datetime, str | None] | None = None  # (dBm, cuándo, receptor)
-        self._hist: list[tuple[datetime, int]] = []  # una muestra cada ≥10 s, solo las últimas 24 h
+        self._hist: list[tuple[datetime, int]] = []  # una muestra cada ≥30 s, solo las últimas 24 h
         self._written = 0.0
 
     def _on_advert(self, info, _change) -> None:
@@ -236,7 +236,7 @@ class BleSignalSensor(RobEntity, RestoreEntity, SensorEntity):
         Solo escucha: no abre ni cierra ninguna conexión con el robot."""
         now = dt_util.utcnow()
         self._last = (info.rssi, now, info.source)
-        if not self._hist or (now - self._hist[-1][0]).total_seconds() >= 10:
+        if not self._hist or (now - self._hist[-1][0]).total_seconds() >= 30:
             self._hist.append((now, info.rssi))
             cut = now - timedelta(hours=24)
             while self._hist and (self._hist[0][0] < cut or len(self._hist) > 3000):
@@ -261,25 +261,22 @@ class BleSignalSensor(RobEntity, RestoreEntity, SensorEntity):
                               old.attributes.get("receptor"))
             except (KeyError, ValueError, TypeError):
                 pass
-
-    def _refresh(self) -> None:
+        # el último anuncio que HA recuerde, con SU hora: ponerle la de ahora en cada lectura daba por recién medida una
+        # señal de hace horas y escribía una fila en la base de datos cada minuto
         info = bluetooth.async_last_service_info(self.hass, self.coordinator.address, connectable=False)
         if info is not None:
-            self._last = (info.rssi, dt_util.utcnow(), info.source)
+            self._last = (info.rssi, dt_util.utcnow() - timedelta(seconds=max(0.0, monotonic() - info.time)), info.source)
 
     @property
     def available(self) -> bool:
-        self._refresh()
         return self._last is not None
 
     @property
     def native_value(self) -> int | None:
-        self._refresh()
         return self._last[0] if self._last else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        self._refresh()
         if not self._last:
             return None
         attrs: dict[str, Any] = {"medido": self._last[1].isoformat(), "receptor": self._last[2]}

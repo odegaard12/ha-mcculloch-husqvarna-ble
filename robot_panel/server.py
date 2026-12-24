@@ -157,6 +157,7 @@ def leer_hash(txt: str) -> tuple[bytes, bytes] | None:
 
 def write_atomic(path: Path, data: bytes) -> None:
     """Escribe entero o nada: un apagón a medias no deja el archivo vacío ni cortado."""
+    path = Path(os.path.realpath(path))  # en Docker es un enlace a /data: cambiarlo por un fichero lo perdía al reiniciar
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_bytes(data)
     tmp.chmod(0o600)
@@ -409,7 +410,7 @@ def make_app() -> web.Application:
 
     async def nombre(req):
         body = await body_of(req)
-        rid, name = body.get("id"), " ".join(str(body.get("name", "")).split())[:30]
+        rid, name = body.get("id"), " ".join(str(body.get("name", "")).encode(errors="ignore").decode().split())[:30]
         if rid not in ids or not name:
             return web.json_response({"error": "nombre no válido"}, status=400)
         if not is_open(req, rid):
@@ -419,12 +420,13 @@ def make_app() -> web.Application:
         replicate_soon()
         return web.json_response({"ok": True, "name": name})
 
+    # los fallos de la contraseña de un robot van en su propia cuenta (entrar con el PIN de la app borraba los suyos) y
+    # se miran con la petición ya leída: antes, muchas a la vez pasaban todas sin contar
     async def clave(req):
         """Poner, cambiar o quitar la contraseña de un robot. Si ya tiene, hace falta la actual."""
-        ip = client_ip(req)
+        body, ip = await body_of(req), "robot:" + client_ip(req)
         if too_many(ip):
             return web.json_response({"error": "Demasiados intentos. Espera unos minutos."}, status=429)
-        body = await body_of(req)
         rid, actual, nueva = body.get("id"), str(body.get("actual", "")), str(body.get("nueva", ""))
         if rid not in ids or (nueva and not re.fullmatch(r"\d{4,8}", nueva)):
             return web.json_response({"error": "La contraseña tiene que ser de 4 a 8 cifras."}, status=400)
@@ -445,10 +447,9 @@ def make_app() -> web.Application:
         return resp
 
     async def abrir(req):
-        ip = client_ip(req)
+        body, ip = await body_of(req), "robot:" + client_ip(req)
         if too_many(ip):
             return web.json_response({"error": "Demasiados intentos. Espera unos minutos."}, status=429)
-        body = await body_of(req)
         rid = body.get("id")
         if rid not in ids:
             return web.json_response({"error": "robot no válido"}, status=400)
@@ -493,35 +494,58 @@ def make_app() -> web.Application:
     token = os.environ.get("HA_TOKEN", "") or supervisor
     headers = {"Authorization": f"Bearer {token}"}
 
+    async def al_dia() -> None:
+        """Al arrancar y cada media hora, ponerse al día con la otra Pi (nombres y contraseñas): si estaba apagada más
+        rato del que se insiste tras un cambio, no lo recibía nunca."""
+        await replicate_cfg()
+        while peer:
+            await asyncio.sleep(1800)
+            await replicate_cfg(1)
+
     async def on_startup(app):
         app["http"] = ClientSession(timeout=ClientTimeout(total=20), headers=headers)
-        replicate_soon()  # al arrancar, ponerse al día con la otra Pi (nombres y contraseñas)
+        app["al_dia"] = asyncio.create_task(al_dia())
 
     async def on_cleanup(app):
+        app["al_dia"].cancel()
         await app["http"].close()
 
     def no_token():
         return web.json_response({"error": "Falta HA_TOKEN en robot_app.env"}, status=503)
 
-    async def index(_):
+    async def index(req):
         # la página lleva dentro su versión: si una copia guardada sin red es vieja, al volver la red se recarga sola
         try:
             html = (HERE / "robot" / "index.html").read_text(encoding="utf-8").replace("__APP_VERSION__", version)
         except OSError:  # (devuelto, no lanzado: así también lleva las cabeceras de seguridad)
             return web.Response(status=404, text="No encontrado")
-        return web.Response(text=html, content_type="text/html",
-                            headers={"Cache-Control": "no-cache", "Content-Security-Policy": csp(html)})
+        # con huella: el móvil que ya la tiene recibe «no ha cambiado» en vez de la página entera cada vez que se abre
+        headers = {"Cache-Control": "no-cache", "Content-Security-Policy": csp(html), "Vary": "Accept-Encoding"}
+        tag = hashlib.sha256(html.encode()).hexdigest()[:20]
+        if any(t.value == tag for t in req.if_none_match or ()):
+            resp = web.Response(status=304, headers=headers)
+        else:
+            resp = web.Response(text=html, content_type="text/html", headers=headers)
+        resp.etag = tag
+        return resp
+
+    # todos los estados de HA pesan mucho y cada móvil los pide cada 5 s: los que coinciden comparten la misma lectura
+    lectura: dict = {"t": -1e9, "data": None}
+    turno = asyncio.Lock()
 
     async def estado(req):
         if not token:
             return no_token()
-        try:
-            async with req.app["http"].get(f"{ha}/api/states") as r:
-                if r.status != 200:
-                    return web.json_response({"error": f"HA respondió {r.status}"}, status=502)
-                data = await r.json()
-        except (ClientError, TimeoutError) as e:
-            return unreachable(e)
+        async with turno:
+            if time.monotonic() - lectura["t"] > 2:
+                try:
+                    async with req.app["http"].get(f"{ha}/api/states") as r:
+                        if r.status != 200:
+                            return web.json_response({"error": f"HA respondió {r.status}"}, status=502)
+                        lectura.update(data=await r.json(), t=time.monotonic())
+                except (ClientError, TimeoutError) as e:
+                    return unreachable(e)
+            data = lectura["data"]
         # solo los robots que esta sesión puede ver: uno con contraseña no enseña nada hasta desbloquearlo
         seen = set(visible(req))
         out = [s for s in data if robot_of(s["entity_id"].split(".", 1)[1]) in seen]
@@ -586,6 +610,12 @@ def make_app() -> web.Application:
 
     async def ha_call(req, domain: str, service: str, data: dict, timeout: float = 90) -> tuple[bool, str | None]:
         """Un servicio de HA: (hecho, mensaje de error de HA si lo hay)."""
+        try:
+            return await _ha_call(req, domain, service, data, timeout)
+        finally:
+            lectura["t"] = -1e9  # tras una orden, la próxima lectura es nueva
+
+    async def _ha_call(req, domain: str, service: str, data: dict, timeout: float) -> tuple[bool, str | None]:
         try:
             async with req.app["http"].post(f"{ha}/api/services/{domain}/{service}", json=data,
                                             timeout=ClientTimeout(total=timeout)) as r:
@@ -770,6 +800,9 @@ def make_app() -> web.Application:
             resp.headers.setdefault("Cache-Control", "no-store")
         resp.headers.update(SECURITY_HEADERS)
         resp.headers.setdefault("Content-Security-Policy", csp())
+        # comprimido (la página pasa de 248 a 78 KB): por internet ya lo hace Cloudflare, en la red de casa nadie
+        if isinstance(resp, web.Response) and resp.status == 200 and resp.body and len(resp.body) > 1000:
+            resp.enable_compression()
         return resp
 
     app = web.Application(middlewares=[no_cache, auth])
@@ -795,6 +828,7 @@ def make_app() -> web.Application:
 
     from push import setup_push  # avisos de la web app (Web Push)
     app["push"] = setup_push(app, HERE, ha, token, robots, secret,
+                             tag=pin_tag,
                              info=lambda: {r["id"]: {"name": rname(r["id"]), "locked": bool(lock_of(r["id"]))} for r in robots},
                              visible=visible)
     app.router.add_post("/api/servicio", servicio)

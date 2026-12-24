@@ -95,6 +95,99 @@ async def test_reauth_updates_pin(hass: HomeAssistant, fake) -> None:
     assert entry.data["pin"] == "1234"
 
 
+async def test_one_pin_refusal_is_not_a_wrong_pin(hass: HomeAssistant, fake) -> None:
+    """Con la señal floja, un «no» suelto no pide el PIN de nuevo (y deja de leer el robot); dos seguidos, sí."""
+    from custom_components.mcculloch_rob.automower_ble.protocol import ResponseResult
+
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    coordinator.mower.connected = False
+    with patch.object(coordinator.mower, "connect", return_value=ResponseResult.INVALID_PIN):
+        await coordinator.async_refresh()
+        assert not coordinator.last_update_success and not list(entry.async_get_active_flows(hass, {"reauth"}))
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert list(entry.async_get_active_flows(hass, {"reauth"}))
+
+
+async def test_order_is_dropped_if_the_robot_takes_too_long(hass: HomeAssistant, fake) -> None:
+    """La app deja de esperar a los 90 s: la orden no puede salir minutos después, con el robot ya dado por parado."""
+    import asyncio
+
+    import pytest
+
+    from homeassistant.exceptions import HomeAssistantError
+
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    coordinator.mower.sent.clear()
+    with patch("custom_components.mcculloch_rob.coordinator.ORDER_WAIT", 0.05):
+        async with coordinator.op_lock:  # el sondeo, intentando conectar
+            with pytest.raises(HomeAssistantError, match="NO se ha mandado"):
+                await hass.services.async_call("button", "press", {"entity_id": "button.robot_cortacesped_cortar_1_hora"}, blocking=True)
+        # conectado, la orden no se corta a medias aunque tarde más que ese límite
+        async def slow(hours=3.0):
+            await asyncio.sleep(0.1)
+            coordinator.mower.sent.append(("override", {"hours": hours}))
+        with patch.object(coordinator.mower, "mower_override", slow):
+            await hass.services.async_call("button", "press", {"entity_id": "button.robot_cortacesped_cortar_3_horas"}, blocking=True)
+    assert [s for s in coordinator.mower.sent if s[0] == "override"] == [("override", {"hours": 3.0})]
+
+
+async def test_half_open_link_is_closed(hass: HomeAssistant, fake) -> None:
+    """Falla a mitad de la conexión (sin canal ni PIN): se cierra, no se da por conectada en el siguiente intento."""
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+
+    async def halfway(_device):
+        coordinator.mower.connected = True
+        raise TimeoutError
+
+    coordinator.mower.connected = False
+    with patch.object(coordinator.mower, "connect", halfway):
+        await coordinator.async_refresh()
+    assert not coordinator.last_update_success and not coordinator.mower.is_connected()
+
+
+async def test_data_reaches_the_disk_while_connected(hass: HomeAssistant, fake) -> None:
+    """HA vuelve a empezar la cuenta con cada petición de guardado: pedirlo «en 5 min» cada minuto no guardaba nunca."""
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    coordinator._saved = None
+    with (
+        patch.object(coordinator._store, "async_delay_save") as save,
+        patch("custom_components.mcculloch_rob.coordinator.monotonic") as clock,
+    ):
+        for minute in range(11):
+            clock.return_value = 1e6 + minute * 60
+            await coordinator.async_refresh()
+        assert save.call_count == 3  # al empezar, a los 5 y a los 10 min
+        assert all(call.args[1] <= 10 for call in save.call_args_list)
+
+
+async def test_failed_slow_read_keeps_messages(hass: HomeAssistant, fake) -> None:
+    from custom_components.mcculloch_rob.automower_ble.protocol import ResponseResult
+
+    from .test_integration import FakeMower
+
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    before = coordinator.data["messages"]
+    assert before
+    real = FakeMower.command_response
+
+    async def lost(self, name, warn_on_error=True, **kwargs):
+        if name == "GetMessage":
+            self.connected = False
+            return ResponseResult.UNKNOWN_ERROR, None
+        return await real(self, name, warn_on_error, **kwargs)
+
+    coordinator.force_slow()
+    with patch.object(FakeMower, "command_response", lost):
+        await coordinator.async_refresh()
+    assert coordinator.last_update_success and coordinator.data["messages"] == before
+
+
 async def test_diagnostics_hide_identity(hass: HomeAssistant, fake) -> None:
     entry = await _setup(hass)
     diag = await async_get_config_entry_diagnostics(hass, entry)

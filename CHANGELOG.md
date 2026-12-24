@@ -2,6 +2,37 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.86
+
+Revisión a fondo de la integración, el servidor, los avisos, la app y la tarjeta.
+
+**Integración (Bluetooth)**
+- **Pausa y reanudar ya no se dan por hechas sin saberlo.** Si el robot no contesta o dice que no, se mira qué está haciendo y, si no se ha parado, sale el error.
+- **Una orden que no consigue conectar en 60 s se descarta y lo dice.** Antes podía salir minutos después, cuando la app ya había dicho que no.
+- **Menos desconexiones:** el «mantener vivo» de la conexión anterior podía colarse en la nueva y tirarla, y una conexión a medio abrir se daba por buena.
+- Una respuesta que llega tarde ya no se toma por la de otra orden, y un «no» suelto con mala señal ya no pide el PIN otra vez.
+- Los datos se guardan en disco cada 5 minutos también con el robot conectado (no se guardaban nunca hasta parar Home Assistant).
+- Si se corta la lectura de los avisos, se conservan los que había.
+- La señal Bluetooth lleva la hora en que se midió de verdad, y escribe mucho menos en la base de datos.
+
+**Servidor y avisos**
+- La contraseña de un robot ya no se puede probar con muchos intentos a la vez ni entrando entre medias con el PIN.
+- Un aviso que no pudo salir (internet caído) se vuelve a intentar.
+- Al cambiar el PIN o la contraseña, los móviles que tenían la sesión abierta dejan de recibir avisos hasta que vuelvan a entrar.
+- Con dos servidores, se ponen al día solos cada media hora.
+- Como complemento o en Docker: nombres, contraseñas y avisos sobreviven a un reinicio, y vuelve a avisar de las versiones nuevas.
+- Más rápido: página comprimida, sin volver a bajarla si no cambió, y varios móviles comparten la misma lectura de Home Assistant.
+
+**App**
+- El diario ya no pierde las salidas que empiezan durante un corte de conexión, y dice cuándo volvió.
+- Al cambiar de robot no se mezclan las horas cortadas ni un horario a medio editar.
+- Con una orden en camino no se puede mandar otra encima.
+- Franja del Landroid que pasa de medianoche: se ve bien y ya no se acorta al abrirla.
+
+**Tarjeta**
+- Solo se repinta cuando cambia algo de sus robots (antes, con cada cambio de cualquier cosa de la casa) y no se anima fuera de la vista.
+- El día del próximo turno sale bien en la semana del cambio de hora.
+
 ## 0.3.85
 
 - **La app y la tarjeta dicen siempre lo mismo.** Se han cruzado más de mil estados posibles y se han corregido los que no cuadraban:

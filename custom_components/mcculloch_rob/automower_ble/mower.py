@@ -57,6 +57,9 @@ class Mower(BLEClient):
                 self._ensure_keep_alive()
                 return ResponseResult.OK
 
+            # el «mantener vivo» de la conexión anterior seguía despertando cada 15 s: si le tocaba a mitad de esta,
+            # escribía antes de abrir el canal, fallaba y la cerraba
+            await self._stop_keep_alive()
             status = await super().connect(device)
             if status == ResponseResult.OK:
                 self._ensure_keep_alive()
@@ -68,6 +71,13 @@ class Mower(BLEClient):
         if self.task is None or self.task.done():
             self.task = asyncio.create_task(self._keep_alive())
 
+    async def _stop_keep_alive(self) -> None:
+        task, self.task = self.task, None
+        if task is not None and task is not asyncio.current_task():
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+
     async def disconnect(self):
         """
         Disconnect from the mower, this should be called after every
@@ -77,11 +87,8 @@ class Mower(BLEClient):
         try:
             return await super().disconnect()
         finally:
-            if self.task is not None and self.task is not asyncio.current_task():
-                self.task.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await self.task
-                self.task = None
+            if self.task is not asyncio.current_task():
+                await self._stop_keep_alive()
 
     async def _keep_alive(self):
         """
@@ -104,7 +111,8 @@ class Mower(BLEClient):
         """
         command = Command(self.channel_id, (await self.get_protocol())[command_name])
         request = command.generate_request(**kwargs)
-        response = await self._request_response(request)
+        async with self.lock:
+            response = await self._exchange_locked(command, request)
         if response is None:
             return None
 
@@ -127,30 +135,10 @@ class Mower(BLEClient):
         This is useful for command buttons where Home Assistant should surface a
         clear command failure instead of only logging a low-level protocol warning.
         """
-        command = Command(self.channel_id, (await self.get_protocol())[command_name])
-        request = command.generate_request(**kwargs)
-        response = await self._request_response(request)
-        if response is None:
-            return ResponseResult.UNKNOWN_ERROR, None
-
-        result = ResponseResult(response[16])
-        if result is not ResponseResult.OK:
-            if warn_on_error:
-                logger.warning("%s returned %s", command_name, result.name)
-            else:
-                logger.debug("%s returned %s", command_name, result.name)
-            return result, None
-
-        try:
-            response_dict = command.parse_response(response)
-        except ValueError as err:
-            logger.debug("%s returned unparsable payload: %s", command_name, err)
-            return result, None
-        # Solo desenvolver el valor escalar; un dict con un unico campo con nombre
-        # (p.ej. GetAllDrivingSettings) se devuelve entero.
-        if response_dict is not None and list(response_dict) == ["response"]:
-            return result, response_dict["response"]
-        return result, response_dict
+        async with self.lock:
+            return await self.command_response_locked(
+                command_name, warn_on_error, **kwargs
+            )
 
     async def command_response_locked(
         self, command_name: str, warn_on_error: bool = True, **kwargs
@@ -158,7 +146,7 @@ class Mower(BLEClient):
         """Send a command while the caller already holds the BLE command lock."""
         command = Command(self.channel_id, (await self.get_protocol())[command_name])
         request = command.generate_request(**kwargs)
-        response = await self._request_response_locked(request)
+        response = await self._exchange_locked(command, request)
         if response is None:
             return ResponseResult.UNKNOWN_ERROR, None
 
@@ -172,7 +160,7 @@ class Mower(BLEClient):
 
         try:
             response_dict = command.parse_response(response)
-        except ValueError as err:
+        except (ValueError, IndexError) as err:
             logger.debug("%s returned unparsable payload: %s", command_name, err)
             return result, None
         # Solo desenvolver el valor escalar; un dict con un unico campo con nombre
@@ -349,12 +337,22 @@ class Mower(BLEClient):
                 (MowerActivity.GOING_OUT, MowerActivity.MOWING),
             )
 
-    async def mower_pause(self):
-        await self.command("Pause")
+    async def mower_pause(self) -> ResponseResult:
+        """Pause; sin respuesta o con un «no», se mira el estado: nunca se da por parado sin saberlo."""
+        async with self.lock:
+            result, _ = await self.command_response_locked("Pause", warn_on_error=False)
+            if result is ResponseResult.OK or not self.is_connected():
+                return result
+            await asyncio.sleep(2)
+            _, state = await self.command_response_locked("GetState", warn_on_error=False)
+            return ResponseResult.OK if state in (MowerState.PAUSED, MowerState.STOPPED) else result
 
-    async def mower_resume(self):
-        # The response validation is expected to fail
-        await self.command("StartTrigger")
+    async def mower_resume(self) -> ResponseResult:
+        async with self.lock:
+            return await self._start_trigger_locked(
+                "resume",
+                (MowerActivity.GOING_OUT, MowerActivity.MOWING, MowerActivity.GOING_HOME),
+            )
 
     async def mower_spot_cut(self) -> ResponseResult:
         """
@@ -433,7 +431,7 @@ class Mower(BLEClient):
         accepted_activities: tuple[MowerActivity, ...],
     ) -> ResponseResult:
         """Validate a StartTrigger result against the actual mower state."""
-        if result is ResponseResult.UNKNOWN_ERROR:
+        if result is ResponseResult.UNKNOWN_ERROR and self.is_connected():
             await asyncio.sleep(2)
             _, state = await self.command_response_locked(
                 "GetState", warn_on_error=False

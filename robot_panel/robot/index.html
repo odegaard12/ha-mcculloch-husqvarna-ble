@@ -1033,7 +1033,7 @@ const humanErr = m => {
   if (KIND === 'landroid') return /timeout|timed? ?out/i.test(m) ? 'la nube de Worx no contestó a tiempo. Espera un minuto y mira el estado antes de repetir.' : m;
   let s = ''; try { const v = val('sensor','senal_bluetooth'); if (v && !isNaN(v)) s = ` (señal ${v} dBm${v <= -88 ? ', muy floja' : ''})`; } catch(e) {}
   if (/NOT_ALLOWED/.test(m)) return 'El robot no acepta cambios ahora: está parado (STOP) o con el teclado en uso. Pulsa START en el robot y vuelve a intentarlo.';
-  if (/UNKNOWN_ERROR/.test(m)) return `El robot recibió la orden pero no arrancó: no dice por qué. Casi siempre es el Bluetooth cortándose a mitad${s}. Espera a que ponga «en directo» y repite.`;
+  if (/UNKNOWN_ERROR/.test(m)) return `El robot no confirmó la orden: mira qué está haciendo antes de repetirla. Casi siempre es el Bluetooth cortándose a mitad${s}.`;
   if (/cort[óo] la conexi|No se pudo hablar|No conecta|Timeout|timed? ?out|not connected|disconnect/i.test(m)) return `La orden no llegó al robot: se cortó el Bluetooth${s}. Espera a que ponga «en directo» y repite.`;
   return m;
 };
@@ -1289,7 +1289,11 @@ function pickRobot(id){
   const changed = r.id !== P;
   P = r.id; KIND = r.kind; document.body.dataset.kind = KIND;
   if (changed && !$('#dlg').hidden) $('#dlgc').click();  // una pregunta a medias era del otro robot
-  if (changed) editing = false;  // un horario a medio editar es de su robot: no pasa al otro
+  if (changed) {  // un horario a medio editar es de su robot: no pasa al otro, ni en pantalla ni con «Guardar»
+    editing = false; draft = []; original = '[]';
+    if ($('#tasks').contains(document.activeElement)) document.activeElement.blur();
+    $('#tasks').innerHTML = ''; $('#save').disabled = true;
+  }
   try { localStorage.setItem('robot', P); localStorage.setItem('robotKind', KIND); } catch(e) {}
   $('#sheet').hidden = true;
   if (!changed) { applyLock(); return renderRobots(); }
@@ -1477,6 +1481,7 @@ async function durante(accion, horas){
   const ctl = '.actions button,.chip', r0 = P;
   const enciende = apaga(ctl);
   const done = talking();
+  svcBusy++;
   try {
     const r = await api('api/durante', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({r: P, accion, horas})});
     if (r.status === 423) afterRobotsChange();
@@ -1485,7 +1490,7 @@ async function durante(accion, horas){
     ordPend = accion === 'cortar' && KIND !== 'landroid' && !ya ? {r: r0, t0: Date.now()} : null;
     toast((accion === 'cortar' ? (ordPend ? 'Orden aceptada: cortar ' : 'Cortando ') : 'Aparcado ') + (horas < 1 ? Math.round(horas * 60) + ' min' : horas + ' h') + ' ✓'); setTimeout(poll, 2500);
   } catch(e) { if (!locked) toast('No se pudo: ' + humanErr(e.message)); }
-  finally { done(); enciende(); if (Object.keys(states).length) render(); }
+  finally { done(); svcBusy--; enciende(); if (Object.keys(states).length) render(); }
 }
 let OFFLINE = false;  // sin conexión: los botones avisan en vez de esperar a que falle la orden
 document.querySelector('.actions').onclick = e => {
@@ -1629,7 +1634,7 @@ function ldEntries(){  // null = sin leer (sin conexión)
   return e.filter(x => DAYS.includes(x.day) && x.duration > 0).map(x => ({day: x.day, start: x.start, duration: x.duration, boundary: !!x.boundary}))
     .sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || a.start.localeCompare(b.start));
 }
-const slotLabel = x => `${cap(DLONG[DAYS.indexOf(x.day)])} ${x.start}–${hm(toMin(x.start) + x.duration)}`;
+const slotLabel = x => { const f = toMin(x.start) + x.duration; return `${cap(DLONG[DAYS.indexOf(x.day)])} ${x.start}–${hm(f > 1440 ? f - 1440 : f)}`; };
 function renderLdSched(){
   if (KIND !== 'landroid') return;
   const list = ldEntries();
@@ -1665,6 +1670,8 @@ async function ldSend(body, label, want, gone){
   } catch(e) { if (ldPend === mine) { ldPend = null; savePend(); renderLdSched(); } if (!locked) toast('No se pudo: ' + e.message); }
 }
 async function ldDialog(x){  // x: franja a cambiar, o null para añadir
+  // el robot la admite pero aquí solo se graban dentro del mismo día: al abrirla se acortaba a las 24:00 sin avisar
+  if (x && toMin(x.start) + x.duration > 1440) return toast('Esta franja pasa de medianoche: cámbiala en la app de Worx');
   const v = await ask({title: x ? 'Cambiar franja' : 'Añadir franja', ok: x ? 'Cambiar' : 'Añadir',
     text: 'Se manda sola y la nube de Worx tarda unos minutos en aplicarla.', fields: [
       {k: 'day', label: 'Día', type: 'select', options: DAYS.map((d, j) => [d, cap(DLONG[j])]), value: x?.day || DAYS[0]},
@@ -1836,6 +1843,7 @@ function drawDayBar(tasks){
 const ACT = {start: ['Cortar', '<path d="M8 5v14l11-7z"/>', 'currentColor'], pause: ['Pausa', '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>', 'currentColor'],
   dock: ['Base', '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', 'none']};  // «Base» con su casita: «A la base» no cabía en una línea
 function setActions(main, label){
+  if (svcBusy) return;  // con una orden en camino no se cambian: los nuevos salían activos y dejaban mandar otra encima
   const order = [main, ...['start', 'pause', 'dock'].filter(k => k !== main)];
   const html = order.map((k, i) => `<button${i === 0 ? ' class="main"' : ''} data-act="${k}"><svg viewBox="0 0 24 24" fill="${ACT[k][2]}"${ACT[k][2] === 'none' ? ' stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"' : ''}>${ACT[k][1]}</svg>${i === 0 && label ? label : ACT[k][0]}</button>`).join('');
   setHTML($('.actions'), html);
@@ -1866,7 +1874,7 @@ function renderWeek(tasks){
   $('#weekhours').textContent = tasks.length ? Math.round(total / 60) + ' h a la semana' : '';
   $('#week').innerHTML = tasks.length ? `<div class="week">${DAYS.map((d, i) => `<span${i === today ? ' style="font-weight:800"' : ''}>${DN[i]}</span><div class="bar">${segs[i].map(g => `<b style="left:${g.a / 14.4}%;width:${(g.b - g.a) / 14.4}%" title="${hm(g.a)}–${hm(g.b)}"></b>`).join('')}${i === today ? `<span class="now" style="left:${nowPct}%"></span>` : ''}</div>`).join('')}<div class="hours"><span>0h</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>` : '<div class="empty">El robot no tiene programación: solo corta cuando se lo mandas.</div>';
 }
-let editing = false, draft = [], original = '', schedLocked = false;
+let editing = false, draft = [], original = '', schedLocked = false, pintado = '';
 const TEMPLATES = [
   ['L–V 9–19', [{start:'09:00', end:'19:00', days:DAYS.slice(0,5)}]],  // textos cortos: caben dos o tres por fila
   ['Diario 8–20', [{start:'08:00', end:'20:00', days:[...DAYS]}]],
@@ -1885,7 +1893,9 @@ function loadEditor(tasks){
     return [{start: hm(t.start_time_in_minutes), end: '24:00', days, split: true},
             {start: '00:00', end: hm(e - 1440), days: DAYS.filter((d, i) => days.includes(DAYS[(i + 6) % 7])), split: true}];
   });
-  original = JSON.stringify(draft); drawEditor();
+  const igual = JSON.stringify(draft) + schedLocked + P;
+  if (igual === pintado && $('#tasks').childElementCount) return;  // cada 5 s se rehacía entero, a veces justo bajo el dedo
+  original = JSON.stringify(draft); drawEditor(); pintado = igual;
 }
 const endMin = s => s === '00:00' || s === '24:00' ? 1440 : toMin(s);
 function validate(t){
@@ -1901,6 +1911,7 @@ function solape(i){
   return d < 0 ? '' : `Se pisa con otra franja el ${DLONG[d]}`;
 }
 function drawEditor(){
+  pintado = '';  // lo pone loadEditor cuando lo dibujado es lo del robot, sin cambios a mano
   const dirty = JSON.stringify(draft) !== original;
   editing = dirty;  // deshecho a mano = sin cambios: vuelve a seguir al robot
   $('#dirty').hidden = !dirty; $('#discard').hidden = !dirty;
@@ -2357,24 +2368,31 @@ function renderDiary(){
   const SEQ = ACT7.filter(p => !['none', 'unknown', 'not_applicable'].includes(p.v)).filter((p, i, a) => !i || p.v !== a[i - 1].v);
   const BASEV = ['docked', 'charging', 'parked'], OUTV = ['mowing', 'going_out', 'edgecut', 'starting'];
   const kind = v => BASEV.includes(v) ? 'base' : OUTV.includes(v) ? 'out' : ['going_home', 'returning'].includes(v) ? 'home' : v === 'unavailable' ? 'off' : 'other';
-  const ev = [], runs = []; let run = null, prevK = null, prevA = 0, mowMs = 0, drops = 0, stops = 0;
+  const ev = [], runs = []; let run = null, prevK = null, prevA = 0, mowMs = 0, drops = 0, stops = 0, corte = null;
   SEQ.forEach((p, i) => {
     const s = {v: p.v, k: kind(p.v), a: p.t, b: i + 1 < SEQ.length ? SEQ[i + 1].t : Date.now()}, inDay = s.a >= A && s.a < B;
     const cut = s.v === 'mowing' || s.v === 'edgecut';
     if (cut) mowMs += Math.max(0, Math.min(s.b, B) - Math.max(s.a, A));
     if (run && cut) run.mow += s.b - s.a;
     if (run && s.k === 'off' && s.b - s.a >= 3 * 6e4) run.drops++;   // cortes de señal dentro de la salida
+    // un corte de conexión no es un estado del robot: si no, salir de la base durante uno borraba la salida del diario
+    if (s.k === 'off') {
+      corte = s.b - s.a > 5 * 6e4 ? s : null;
+      if (corte && inDay) { drops++; ev.push({t: s.a, c: 'off', h: 'Sin conexión', d: i + 1 >= SEQ.length ? 'sigue sin conexión desde hace ' + hhmm(Date.now() - s.a) : 'duró ' + hhmm(s.b - s.a)}); }
+      return;
+    }
+    if (corte && corte.a < A && inDay) ev.push({t: s.a, c: 'base', h: 'Volvió la conexión', d: 'llevaba ' + hhmm(s.a - corte.a) + ' sin ella'});
     if (s.k !== prevK) {
-      if (s.k === 'out' && prevK === 'base') { run = {a: s.a, b: null, mow: 0, drops: 0}; runs.push(run); if (inDay) ev.push({t: s.a, c: 'out', h: 'Salió a cortar'}); }
+      if (s.k === 'out' && prevK === 'base') { run = {a: s.a, b: null, mow: 0, drops: 0}; if (cut) run.mow = s.b - s.a; runs.push(run); if (inDay) ev.push({t: s.a, c: 'out', h: corte ? 'Ya estaba cortando' : 'Salió a cortar', d: corte ? 'salió mientras no había conexión' : ''}); }
       else if (s.k === 'out' && prevK === 'other' && run && s.a - prevA >= 2 * 6e4 && inDay) ev.push({t: s.a, c: 'out', h: 'Siguió cortando', d: 'tras estar parado ' + hhmm(s.a - prevA)});
       else if (s.k === 'base' && prevK && prevK !== 'base') {
         if (run) { run.b = s.a; if (inDay) ev.push({t: s.a, c: 'base', h: 'Llegó a la base', d: ['fuera ' + hhmm(s.a - run.a), run.mow >= 6e4 ? 'cortó ' + hhmm(run.mow) : '', run.drops ? run.drops + (run.drops === 1 ? ' corte' : ' cortes') + ' de señal' : ''].filter(Boolean).join(' · ')}); }
         else if (inDay) ev.push({t: s.a, c: 'base', h: 'En la base'});
         run = null;
       }
-      if (s.k === 'off' && s.b - s.a > 5 * 6e4 && inDay) { drops++; ev.push({t: s.a, c: 'off', h: 'Sin conexión', d: i + 1 >= SEQ.length ? 'sigue sin conexión desde hace ' + hhmm(Date.now() - s.a) : 'duró ' + hhmm(s.b - s.a)}); }
       prevK = s.k; prevA = s.a;
     }
+    corte = null;
   });
   // errores: cada vez que el robot pasa a uno (sin los rebotes de segundos ni los «levantado» de menos de 5 min, que es alguien cogiéndolo)
   const okE = v => !v || ['no_error', 'ninguno', 'unknown', 'unavailable', 'none', 'rain_delay'].includes(v);
@@ -2428,7 +2446,7 @@ async function loadWeekMow(){
           // sin lectura del contador en las 2 h previas a medianoche, la resta incluiría días anteriores: «sin datos»
           if (!known24 && c.some(p => p.t <= days[6].a && p.t >= days[6].a - 2 * 36e5)) { days[6].ms = Math.max(days[6].ms, (last - at(days[6].a)) * 36e5); known24 = ctr24 = true; }
         }
-      } catch(e) {}
+      } catch(e) { if (e.message === 'otro robot') return; }
     }
     const max = Math.max(36e5, ...days.map(d => d.ms)), tot = Math.max(days.reduce((s, d) => s + d.ms, 0), ctrWeek ? ctrWeekMs : 0);
     $('#wbars').innerHTML = days.map(d => `<div class="${d.today ? 'today' : ''}" title="${hhmm(d.ms)}"><b>${d.ms >= 6e4 ? hhmm(d.ms, true) : ''}</b><i style="height:${Math.round(d.ms / max * 110)}px"></i><span>${d.today ? 'hoy' : 'LMXJVSD'[d.dow]}</span></div>`).join('');
@@ -2483,7 +2501,8 @@ async function weekInc(e){
 }
 async function loadWeekSum(){
   if (locked || KIND === 'landroid') return;
-  const [reb, vue] = await Promise.all([weekInc('reinicios'), weekInc('vueltas')]);
+  const me = P, [reb, vue] = await Promise.all([weekInc('reinicios'), weekInc('vueltas')]);
+  if (me !== P) return;
   WS.reb = reb == null ? null : reb ? veces(reb) : 'ninguna vez';
   WS.vue = vue == null ? null : vue ? veces(vue) : 'ninguna vez';
   renderWeekSum();

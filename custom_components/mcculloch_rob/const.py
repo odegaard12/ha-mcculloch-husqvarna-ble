@@ -15,6 +15,10 @@ HUNT_INTERVAL = timedelta(seconds=10)
 # con un tope corto: a más espera se pasaría el rato en que el robot deja emparejar
 HUNT_TRIES = 6
 HUNT_MAX = timedelta(seconds=90)
+# una orden que no consigue conectar en este tiempo se descarta: la app deja de esperar a los 90 s, y un robot que
+# arranca minutos después, cuando ya se le dijo que no a quien la mandó, es peligroso
+ORDER_WAIT = 60
+SAVE_SECONDS = 300  # los datos leídos, a disco como mucho cada 5 min
 SLOW_SECONDS = 600  # estadisticas, ajustes, mensajes y programacion
 
 # Se leen en cada ciclo (si el robot los soporta). El resto, cada SLOW_SECONDS.

@@ -38,6 +38,7 @@ def _load(f: Path, default):
 
 
 def _save(f: Path, data) -> None:
+    f = Path(os.path.realpath(f))  # en Docker es un enlace a /data: cambiarlo por un fichero lo perdía al reiniciar
     tmp = f.with_name(f.name + ".tmp")  # entero o nada: un apagón a medias no deja la lista cortada
     tmp.write_text(json.dumps(data), encoding="utf-8")
     tmp.chmod(0o600)
@@ -76,7 +77,7 @@ def _due(cid: str, active: bool, wait: float) -> bool:
 
 
 def _valid_sub(s) -> bool:
-    return (isinstance(s, dict) and isinstance(s.get("endpoint"), str) and s["endpoint"].startswith("https://")
+    return (isinstance(s, dict) and isinstance(s.get("endpoint"), str) and s["endpoint"].startswith("https://") and "\\" not in s["endpoint"]
             and _push_host(s["endpoint"])
             and len(s["endpoint"]) < 1000 and isinstance(s.get("keys"), dict)
             and all(isinstance(s["keys"].get(k), str) and len(s["keys"][k]) < 200 for k in ("p256dh", "auth"))
@@ -84,7 +85,7 @@ def _valid_sub(s) -> bool:
 
 
 def setup_push(app: web.Application, here: Path, ha: str, token: str, robots: list[dict], secret: bytes,
-               info: Callable[[], dict], visible: Callable[[web.Request], list[str]]) -> dict:
+               info: Callable[[], dict], visible: Callable[[web.Request], list[str]], tag: str = "") -> dict:
     """robots: [{id, kind}]; info() -> {id: {"name", "locked"}}; visible(req) -> ids que ve esa sesión."""
     pem = here / "vapid_private.pem"
     subs_file, state_file = here / "push_subs.json", here / "push_state.json"
@@ -92,7 +93,9 @@ def setup_push(app: web.Application, here: Path, ha: str, token: str, robots: li
     peer = os.environ.get("PEER_URL", "").rstrip("/")
     vip = os.environ.get("VIP", "").strip()
     claim = os.environ.get("VAPID_SUB", "mailto:avisos@example.com")
-    subs: list[dict] = [s for s in _load(subs_file, []) if _valid_sub(s)]
+    # al cambiar el PIN o la contraseña se cierran las sesiones: esos móviles dejan también de recibir avisos hasta que
+    # vuelvan a entrar (la app se apunta sola). Las de antes de llevar la marca siguen
+    subs: list[dict] = [s for s in _load(subs_file, []) if _valid_sub(s) and s.get("tag", tag) == tag]
     errs = _load(here / "robot" / "errores_es.json", {})
 
     def err_text(kind: str, code: str | None) -> str:
@@ -218,7 +221,7 @@ def setup_push(app: web.Application, here: Path, ha: str, token: str, robots: li
             return web.json_response({"error": "avisos no configurados en el servidor"}, status=503)
         if not _valid_sub(sub):
             return web.json_response({"error": "suscripción no válida"}, status=400)
-        sub = {"endpoint": sub["endpoint"], "keys": {k: sub["keys"][k] for k in ("p256dh", "auth")}, "robots": visible(req)}
+        sub = {"endpoint": sub["endpoint"], "keys": {k: sub["keys"][k] for k in ("p256dh", "auth")}, "robots": visible(req), "tag": tag}
         if sub in subs:  # la app lo repite cada vez que se abre: sin cambios no se graba ni se copia a la otra Pi
             return web.json_response({"ok": True, "robots": sub["robots"]})
         subs[:] = [s for s in subs if s["endpoint"] != sub["endpoint"]] + [sub]
@@ -425,7 +428,15 @@ def setup_push(app: web.Application, here: Path, ha: str, token: str, robots: li
                         raise RuntimeError("HA rechazó el token")
                     await w.send_json({"id": 1, "type": "subscribe_entities", "entity_ids": watched})
                     backoff = 30
-                    async for msg in w:
+                    while True:
+                        try:
+                            msg = await w.receive(timeout=300)
+                        except TimeoutError:
+                            # nada nuevo en 5 min: se repasa por si un aviso no pudo salir (internet caído, tope del día)
+                            evaluate({})
+                            continue
+                        if msg.type.name in ("CLOSE", "CLOSING", "CLOSED", "ERROR"):
+                            break
                         ev = (msg.json() or {}).get("event") if msg.type.name == "TEXT" else None
                         if not ev:
                             continue
@@ -450,12 +461,19 @@ def setup_push(app: web.Application, here: Path, ha: str, token: str, robots: li
             await asyncio.sleep(backoff)
             backoff = min(backoff * 2, 600)
 
+    async def al_dia() -> None:
+        while peer:  # y cada media hora, por si la otra estuvo apagada más de lo que se insiste
+            await asyncio.sleep(1800)
+            await catch_up(1)
+
     async def start(app):
         catch_up_soon()  # al arrancar, ponerse al día con la otra Pi
+        app["push_al_dia"] = asyncio.create_task(al_dia())
         app["push_watch"] = asyncio.create_task(watch(app)) if (key and token) else asyncio.create_task(asyncio.sleep(0))
 
     async def stop(app):
         app["push_watch"].cancel()
+        app["push_al_dia"].cancel()
 
     app.on_startup.append(start)
     app.on_cleanup.append(stop)

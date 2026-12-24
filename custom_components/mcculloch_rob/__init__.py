@@ -177,8 +177,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         name = call.data["command"]
         if name not in protocol:
             raise ServiceValidationError(f"Comando desconocido: {name}")
-        async with coordinator.op_lock:
-            await coordinator.ensure_connected()
+        async with coordinator.ready():
             result, value = await coordinator.read(name, **call.data["params"])
         await coordinator.async_request_refresh()
         return {"command": name, "result": result.name, "value": value}
@@ -201,8 +200,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def mow_for(call: ServiceCall) -> None:
         """Corta ahora durante las horas indicadas, saltandose la programacion."""
         coordinator = _coordinator(hass, call.data.get("config_entry_id"))
-        async with coordinator.op_lock:
-            await coordinator.ensure_connected()
+        async with coordinator.ready():
             result = await coordinator.mower.mower_override(float(call.data["hours"]))
         if getattr(result, "name", "OK") != "OK":
             raise ServiceValidationError(f"El robot respondió {result.name}")
@@ -211,8 +209,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def park_for(call: ServiceCall) -> None:
         """Aparca en la base durante las horas indicadas; luego vuelve a la programacion."""
         coordinator = _coordinator(hass, call.data.get("config_entry_id"))
-        async with coordinator.op_lock:
-            await coordinator.ensure_connected()
+        async with coordinator.ready():
             result, _ = await coordinator.read("SetOverridePark", duration=int(float(call.data["hours"]) * 3600))
         if result.name != "OK":
             raise ServiceValidationError(f"El robot respondió {result.name}")
