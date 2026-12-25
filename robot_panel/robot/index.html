@@ -62,6 +62,7 @@ header.top h1{font-size:18px;margin:0;font-weight:750;flex:1}
 .rbar button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--k)}
 .rbar button:active{transform:scale(.94)}
 .rbar img{width:36px;height:27px;object-fit:contain;pointer-events:none}
+.rbar button img[src]{border-radius:50%}
 .rbar button.off img{filter:grayscale(1) opacity(.5)}
 .rbar .dotc{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border:2.5px solid var(--bg);box-shadow:none}
 .dotc{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c,#8a8f92);box-shadow:0 0 0 2px rgba(255,255,255,.5)}
@@ -122,7 +123,7 @@ body.stale .hero .nowb,body.stale .batchip,body.stale #alerts,body.stale .view:n
 @media (prefers-reduced-motion:reduce){.view.on,.sstate.bump,.app.swap .hero,.app.swap .view.on,.sheet .panel{animation:none}}
 /* el 3D se gira con el dedo (el desplazamiento vertical sigue siendo de la página) */
 .tilt img{transition:opacity .25s}
-.stage.loading .tilt img,.stage.loading .dock3d{opacity:0}
+.stage.loading .tilt img,.stage.loading .dock3d{opacity:0;transition:none}
 .stage.r3d .blades,.stage.r3d .trail{display:none}   /* brizna SVG y estela de CSS: el jardín de Blender ya trae la hierba y el carril segado */
 .stage.r3d .shine{display:none}  /* el brillo era para la foto plana; el render ya trae su luz */
 /* tirar hacia abajo para recargar */
@@ -352,7 +353,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 /* cifras en una línea pequeña al pie del bloque oscuro */
 .facts{display:flex;justify-content:space-between;gap:10px;padding:0 18px 16px;font-size:13px;color:rgba(255,255,255,.72)}
-.facts b{color:#fff}
+.facts b{color:#fff;white-space:nowrap}
 /* «Ahora»: frase de estado y barra del día */
 .nowb{padding:14px 18px 2px}
 .nowb small{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;opacity:.65;font-weight:700}
@@ -377,6 +378,11 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .pick .rtt h1{font-size:17px;line-height:1.2;overflow-wrap:break-word}  /* nombre largo: dos líneas, nunca cortado */
 /* móvil estrecho (SE) con varios robots: avatares más pequeños y la conexión solo con su puntito de color,
    para que el nombre quepa por palabras (antes se partía letra a letra: «Sant / abai / a») */
+@media (max-width:350px){  /* móviles pequeños o con la letra grande */
+  .srow:has(.stp){flex-wrap:wrap}.srow:has(.stp) .tx{flex-basis:calc(100% - 60px)}.srow .stp{margin-left:auto}
+  .actions{gap:6px;padding-inline:12px}.actions button{gap:4px;padding:0 4px;font-size:14px}.actions button svg{width:16px;height:16px}
+  .facts{font-size:12.5px;padding-inline:14px}
+}
 @media (max-width:380px){
   .days{gap:3px}.task{padding-inline:8px}.task .row{gap:6px}.task input::-webkit-calendar-picker-indicator{display:none}
   .rbar{gap:7px}.rbar button{width:38px;height:38px}.rbar img{width:31px;height:23px}
@@ -600,7 +606,8 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 .stage.r3d.slip .bot{width:min(54%,280px)}   /* algo más pequeño: que se vea el charco alrededor */
 /* Diario: lista del día con horas */
 .dnav{margin-left:auto;display:inline-flex;gap:6px}
-.dnav .chip{min-width:44px;min-height:44px;padding:4px 10px;font-size:16px;line-height:1}
+.dnav .chip{min-width:44px;min-height:44px;padding:0;justify-content:center}
+.dnav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .dnav .chip:disabled{opacity:.35}
 .dsum{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 6px;color:var(--muted);font-size:13px}
 .dsum b{color:var(--fg,inherit)}
@@ -812,7 +819,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
         </div>
         <div class="card" id="diarycard">
           <h2>Diario <span class="muted" id="diaryday"></span>
-            <span class="dnav"><button class="chip" id="dprev" aria-label="Día anterior">‹</button><button class="chip" id="dnext" aria-label="Día siguiente">›</button></span></h2>
+            <span class="dnav"><button class="chip" id="dprev" aria-label="Día anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button><button class="chip" id="dnext" aria-label="Día siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></span></h2>
           <div class="dsum" id="diarysum"></div>
           <ol class="diary" id="diary"></ol>
         </div>
@@ -1559,7 +1566,9 @@ function rxInfo(){
 // el robot contesta pero ya no reconoce al receptor: ni esperar ni acercarlo lo arregla, hay que ir a su teclado
 const PASOS_BT = 'PIN y Ajustes → Instalación → Bluetooth → Nuevo emparejamiento';
 const BOTON_BT = '<button class="chip" data-btn="conectar_ahora" data-hecho="Conectado">Probar ahora</button>';
-const pideEmparejar = () => st('sensor','ultima_conexion')?.attributes?.pide_emparejar === true;
+// ningún receptor lo oye (integración nueva): lejos, apagado o sin batería. Emparejarlo no sirve hasta que vuelva a oírse
+const nadieLoOye = () => st('sensor','ultima_conexion')?.attributes?.se_oye === false;
+const pideEmparejar = () => !nadieLoOye() && st('sensor','ultima_conexion')?.attributes?.pide_emparejar === true;
 function mcFalla(){
   const mal = on('binary_sensor','averia'), cod = val('sensor','error'), s = val('sensor','estado');
   // no todos los modelos dan el sensor de levantado/volcado: vale también el código de la avería
@@ -1587,7 +1596,8 @@ function readMcCulloch(){
   // con el receptor a la vista se sabe cuál de los dos falla: el ESP32 sin wifi o el robot fuera de alcance
   if (offline && st('lawn_mower')) al.push(`<div class="alert warn"><span>${rx && rx.off
     ? `<b>El receptor Bluetooth (ESP32) está sin wifi</b><br><small>Desde ${esc(fmtDate(rx.since))}. Sin él no se llega al robot: mira que esté enchufado y cerca del router.</small>`
-    : pideEmparejar() ? `<b>El robot pide emparejarse otra vez</b><br><small>${seen0 ? `Último contacto ${ago(seen0)}. ` : ''}El receptor lo oye, pero el robot ya no lo reconoce. En su teclado: ${PASOS_BT}. Después pulsa «Probar ahora» o espera un par de minutos. Mientras tanto sigue con su horario.</small>`
+    : pideEmparejar() ? `<b>El robot pide emparejarse otra vez</b><br><small>1. En su teclado: ${PASOS_BT}.<br>2. Pulsa «Probar ahora» o espera un par de minutos.<br>Mientras tanto sigue con su horario.</small>`
+    : nadieLoOye() ? `<b>Ningún receptor oye al robot</b><br><small>Está lejos, apagado o sin batería: ve a verlo y enciéndelo o llévalo a la base.${st('sensor','ultima_conexion').attributes.pide_emparejar ? ` Después habrá que emparejarlo en su teclado: ${PASOS_BT}.` : ' Se reconecta solo.'}</small>`
     : `<b>El robot no acepta la conexión Bluetooth</b><br><small>${val('sensor','ultima_conexion') ? `Último contacto ${ago(val('sensor','ultima_conexion'))}. ` : ''}${rx ? `El receptor está bien (wifi ${rx.dbm} dBm). ` : ''}Si lo ves en la base, despiértalo con el PIN y activa su Bluetooth en el propio robot, que solo deja conectar un rato. Si no, está lejos del receptor o sin batería. Se reconecta solo y mientras tanto sigue con su horario.</small>`}</span>${!(rx && rx.off) && ![undefined, 'unavailable'].includes(st('button','conectar_ahora')?.state) ? BOTON_BT : ''}</div>`);
   if (on('binary_sensor','averia')) al.push(errAlert(val('sensor','error'), 'Revisa el robot y confírmalo en su teclado; luego pulsa Cortar o Base.'));
   // levantado CON error (p. ej. carcasa atascada = «sensor de choque»): no sigue solo, hay que confirmarlo en el robot
@@ -1818,7 +1828,7 @@ function nowText(f, run, nx, unknownSched){
     d: 'Es lo último que dijo' + (f.lastSeen ? ', ' + f.lastSeen : '') + '. Ve a verlo', main: 'start', mainLabel: 'Cortar'};
   // McCulloch con más de 30 min sin datos: el robot rechaza el Bluetooth y la app no puede despertarlo
   if (sinRx) return {v: 'Receptor sin wifi', d: 'El receptor Bluetooth no responde: mira que esté enchufado' + (f.lastSeen ? ' · último dato ' + f.lastSeen : ''), main: 'start', mainLabel: 'Cortar'};
-  if (f.offline && KIND !== 'landroid' && f.offMin != null && f.offMin > 30) return {v: 'Sin Bluetooth', d: (pideEmparejar() ? 'El robot pide emparejarse otra vez: tienes los pasos aquí abajo' : 'El robot no acepta la conexión: despiértalo con el PIN y activa su Bluetooth. La app vuelve sola') + ' · último dato ' + f.lastSeen, main: 'start', mainLabel: 'Cortar'};
+  if (f.offline && KIND !== 'landroid' && f.offMin != null && f.offMin > 30) return {v: 'Sin Bluetooth', d: (nadieLoOye() ? 'Ningún receptor lo oye: está lejos, apagado o sin batería' : pideEmparejar() ? 'Pide emparejarse otra vez: tienes los pasos aquí abajo' : 'El robot no acepta la conexión: despiértalo con el PIN y activa su Bluetooth. La app vuelve sola') + ' · último dato ' + f.lastSeen, main: 'start', mainLabel: 'Cortar'};
   if (f.offline) return {v: 'Sin conexión', d: f.lastSeen ? 'Último dato ' + f.lastSeen : next, main: 'start', mainLabel: 'Cortar'};
   // parado con el botón STOP: no acepta nada por Bluetooth (ni horario, ni órdenes, ni ajustes) hasta que alguien pulse START en él
   if (!ld && !falla(f) && val('sensor','estado') === 'stopped') return {v: 'Parado (STOP)', d: 'No acepta órdenes desde la app. Pulsa START en el robot, con su PIN', main: 'start', mainLabel: 'Cortar'};
@@ -2036,7 +2046,7 @@ function renderDatos(){
     + row('Actividad', ACTIVITY[val('sensor','actividad')] || val('sensor','actividad'))
     + row('Error', val('binary_sensor','averia') == null ? null : on('binary_sensor','averia') ? errText(val('sensor','error')) : 'Sin errores')  // igual que el Landroid
     + row('En la base', yn('en_la_base')) + row('Cargando', yn('cargando'))
-    + row('Carga restante', val('sensor','carga_restante') != null ? Math.round(Number(val('sensor','carga_restante'))) + ' min' : null)
+    + row('Carga restante', Number(val('sensor','carga_restante')) > 0 ? Math.round(Number(val('sensor','carga_restante'))) + ' min' : null)
     + row('Señal del cable', val('sensor','calidad_senal_del_cable') != null ? val('sensor','calidad_senal_del_cable') + ' %' : null)
     + row('Temperatura interna', temp != null ? h1(Number(temp) / 10) + ' °C (estimada)' : null)
     + row('Levantado', yn('levantado')) + row('Choque ahora', yn('choque')) + row('Volcado', yn('volcado'))
@@ -2077,7 +2087,7 @@ function bleItem(add){
   // Lo que cuenta para colocar el receptor es el PEOR rato de las últimas 24 h (el rincón del jardín donde más se corta)
   const peor = at.peor_24h != null ? Math.min(Number(b), Number(at.peor_24h)) : Number(b), d = Math.round(peor);
   const hoy = at.peor_24h != null ? ' Últimas 24 h: peor ' + at.peor_24h + ', mejor ' + at.mejor_24h + ' dBm.' : '';
-  const viejo = m && Date.now() - new Date(m) > 15 * 60e3, de = hoy + (viejo ? ' Última medida ' + ago(m) + ' (con el robot conectado no emite nada que medir; se mide al salir a cortar).' : '');
+  const viejo = m && Date.now() - new Date(m) > 15 * 60e3, de = hoy + (viejo ? ' Última medida ' + ago(m) + (OFFLINE ? '.' : ' (con el robot conectado no emite nada que medir; se mide al salir a cortar).') : '');
   const txt = (e, t) => t + ' (' + (at.peor_24h != null ? 'peor ' : '') + d + ' dBm)';
   if (d < -85) add('bad', txt(0, 'Señal Bluetooth muy floja'), 'Se cortará a menudo. Acerca el receptor al robot o saca la antena de la caja.' + de);
   else if (d < -75) add('warn', txt(0, 'Señal Bluetooth justa'), 'Funciona, pero lejos de la base puede cortarse.' + de);
@@ -2101,7 +2111,7 @@ function healthItems(){
     else add(rx.dbm < -75 ? 'warn' : 'ok', 'Receptor Bluetooth conectado', 'Wifi ' + rx.dbm + ' dBm' + (rx.up != null ? ' · encendido hace ' + durMin(rx.up / 60) : '')); };
   if (val('sensor','estado') == null || OFFLINE) {  // OFFLINE: los sensores guardan su último valor y salía «sin averías» y «reloj en hora» sin saberlo
     const seen = val('sensor','ultima_conexion');
-    add('warn', 'Sin conexión con el robot', (seen ? 'Último contacto ' + ago(seen) + '. ' : '') + (pideEmparejar() ? 'Pide emparejarse otra vez: en su teclado, ' + PASOS_BT + '.' : 'No hay datos nuevos hasta que responda por Bluetooth.'));
+    add('warn', 'Sin conexión con el robot', (seen ? 'Último contacto ' + ago(seen) + '. ' : '') + (nadieLoOye() ? 'Ningún receptor lo oye: está lejos, apagado o sin batería.' : pideEmparejar() ? 'Pide emparejarse otra vez: en su teclado, ' + PASOS_BT + '.' : 'No hay datos nuevos hasta que responda por Bluetooth.'));
     rxItem(); bleItem(add); autoItems(add); return it;
   }
   rxItem();
@@ -2769,7 +2779,7 @@ addEventListener('keydown', e => {
   const showFrame = f => {
     f = ((Math.round(f) % 24) + 24) % 24;
     if (!FR.length) return;
-    if (has('upside')) { if (curSrc !== FR.volcado) { curSrc = imgEl.src = FR.volcado; curFrame = -1; } return; }
+    if (has('upside') && FR.volcado) { if (curSrc !== FR.volcado) { curSrc = imgEl.src = FR.volcado; curFrame = -1; } return; }
     if (!todas) f = f > 6 && f < 18 ? 12 : 0;   // aún llegan las vistas del giro: la de lado más parecida
     const k = (f === 0 || f === 12) ? wheelStep(f) : (xAntes = null, 0);
     const src = k ? WF[f][k] : FR[f];
@@ -2810,7 +2820,12 @@ addEventListener('keydown', e => {
       const wf = wheelFrames(dir); WR = dir === 'rob3d' ? {vuelta: 72, radio: .095} : {vuelta: 120, radio: .115};   // grados en que la llanta vuelve a verse igual (5 y 3 radios) y radio en metros
       preload([...wf[0], ...wf[12]]).then(() => { if (want === kind) WF = wf; }).catch(() => {});
       r3d = true; imgEl.onerror = null; stage.classList.add('r3d'); showFrame(0);
-      requestAnimationFrame(() => stage.classList.remove('loading'));
+      // la imagen anterior sigue puesta hasta que llega la nueva (la de volcado no viene en la precarga): se destapa entonces
+      const listo = n => { if (want !== kind) return;
+        if (!imgEl.complete) return void setTimeout(listo, 60, n);
+        if (!imgEl.naturalWidth && n < 5) { FR.volcado = null; curSrc = ''; return void setTimeout(listo, 300, n + 1); }
+        stage.classList.remove('loading'); };
+      requestAnimationFrame(() => listo(0));
       stage.classList.toggle('tint', kind === 'landroid' && dir === 'rob3d');
       document.getElementById('dock3d').src = `static/${dir}/base_side.webp?v=${dir === 'rob3d' ? 4 : 1}`;  // 3: cambió la dirección para que ningún móvil se quede con una copia rota guardada (25/11)
       // posición del LED dentro de la imagen de la base (la calcula to_web.py)

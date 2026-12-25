@@ -23,8 +23,9 @@ from homeassistant.const import (
     UnitOfLength,
     UnitOfTime,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
@@ -246,8 +247,24 @@ class BleSignalSensor(RobEntity, RestoreEntity, SensorEntity):
             self._written = monotonic()
             self.async_write_ha_state()
 
+    @callback
+    def _refresh(self, _now: datetime | None = None) -> None:
+        """HA solo llama a _on_advert cuando el anuncio CAMBIA: con el robot repitiendo siempre lo mismo, la señal se
+        quedaba con la hora de hace medio día. Cada 10 min se mira el último que oyó, con SU hora."""
+        info = bluetooth.async_last_service_info(self.hass, self.coordinator.address, connectable=False)
+        if info is None:
+            return
+        when = dt_util.utcnow() - timedelta(seconds=max(0.0, monotonic() - info.time))
+        if self._last and (when - self._last[1]).total_seconds() < 30:
+            return  # nada nuevo desde la última
+        self._last = (info.rssi, when, info.source)
+        self._hist = [*self._hist[-2999:], (when, info.rssi)]
+        if _now is not None:
+            self.async_write_ha_state()
+
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
+        self.async_on_remove(async_track_time_interval(self.hass, self._refresh, timedelta(minutes=10)))
         try:  # si algo falla aquí, solo se pierde el peor/mejor de 24 h: nunca debe tumbar los demás sensores
             self.async_on_remove(bluetooth.async_register_callback(
                 self.hass, self._on_advert,
@@ -264,9 +281,7 @@ class BleSignalSensor(RobEntity, RestoreEntity, SensorEntity):
                 pass
         # el último anuncio que HA recuerde, con SU hora: ponerle la de ahora en cada lectura daba por recién medida una
         # señal de hace horas y escribía una fila en la base de datos cada minuto
-        info = bluetooth.async_last_service_info(self.hass, self.coordinator.address, connectable=False)
-        if info is not None:
-            self._last = (info.rssi, dt_util.utcnow() - timedelta(seconds=max(0.0, monotonic() - info.time)), info.source)
+        self._refresh()
 
     @property
     def available(self) -> bool:
@@ -332,7 +347,8 @@ class LastSeenSensor(RobEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         # contesta, pero ya no reconoce al receptor: ni esperar ni acercarlo lo arregla, hay que ir al robot con el PIN
-        return {"pide_emparejar": self.coordinator.wants_pairing}
+        # «se_oye» en falso: está lejos, apagado o sin batería, y emparejarlo no sirve hasta que vuelva a oírse
+        return {"pide_emparejar": self.coordinator.wants_pairing, "se_oye": self.coordinator.in_reach}
 
 
 class RobSensor(RobEntity, SensorEntity):

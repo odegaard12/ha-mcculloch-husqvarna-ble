@@ -2,6 +2,16 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.89
+
+- **Al cambiar de robot ya no sale un momento el dibujo del otro.** Con el móvil o la red lentos se veía el McCulloch bajo el nombre del Landroid hasta que llegaba el suyo. En la app y en la tarjeta.
+- **Móviles pequeños o con la letra grande:** los ajustes del Landroid ya no se salen de la pantalla, y los botones y las horas cortadas caben en su línea.
+- El aviso de «pide emparejarse» va en dos pasos y el botón «Probar ahora» se ve sin mover la pantalla.
+- **«Ningún receptor oye al robot».** Si está lejos, apagado o sin batería, la app lo dice así, en vez de mandarte a emparejarlo.
+- La señal Bluetooth se pone al día cada 10 minutos. Home Assistant solo avisa cuando el anuncio del robot cambia, y podía quedarse con la hora de medio día antes.
+- «Pide emparejarse» se recuerda al reiniciar Home Assistant.
+- Diario: flechas de día más grandes y centradas. «Carga restante» solo sale si está cargando.
+
 ## 0.3.88
 
 - **«Probar ahora»: después de emparejar el robot en su teclado, se conecta en el momento** y dice si ha ido bien, sin esperar al siguiente intento (hasta 90 s). En la app, en la tarjeta y como botón «Conectar ahora» del dispositivo.

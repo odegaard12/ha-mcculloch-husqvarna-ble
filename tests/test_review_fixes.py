@@ -287,6 +287,52 @@ async def test_connect_now_button(hass: HomeAssistant, fake) -> None:
     assert not [s for s in coordinator.mower.sent if not s[0].startswith(("Get", "Is"))]  # conectar no mueve nada
 
 
+async def test_knows_if_the_robot_is_heard(hass: HomeAssistant, fake) -> None:
+    """«Se oye» cambia aunque un fallo siga a otro, y «pide emparejarse» se guarda en disco sin haber conectado."""
+    from custom_components.mcculloch_rob.automower_ble.protocol import ResponseResult
+
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+
+    def attrs() -> dict:
+        return hass.states.get("sensor.robot_cortacesped_ultima_conexion").attributes
+
+    assert attrs()["se_oye"] is True
+    coordinator.mower.connected = False
+    with patch.object(coordinator.mower, "connect", return_value=ResponseResult.NOT_ALLOWED):
+        with patch.object(coordinator._store, "async_delay_save") as save:
+            await coordinator.async_refresh()
+        assert attrs()["pide_emparejar"] and attrs()["se_oye"]
+        assert save.call_args.args[0]()["wants_pairing"] is True
+        with patch("custom_components.mcculloch_rob.coordinator.bluetooth.async_ble_device_from_address", return_value=None):
+            await coordinator.async_refresh()
+            assert attrs()["se_oye"] is False
+        await coordinator.async_refresh()
+        assert attrs()["se_oye"] is True
+
+
+async def test_signal_is_refreshed_without_changes(hass: HomeAssistant, fake) -> None:
+    """El robot repite siempre el mismo anuncio y HA no avisa: la señal se mira cada 10 min, con la hora en que se oyó."""
+    from datetime import datetime, timedelta
+    from time import monotonic
+    from types import SimpleNamespace
+
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from homeassistant.util import dt as dt_util
+
+    info = SimpleNamespace(rssi=-90, time=monotonic() - 900, source="CERCA", manufacturer_data={})
+    with patch("custom_components.mcculloch_rob.sensor.bluetooth.async_last_service_info", return_value=info):
+        await _setup(hass)
+        assert hass.states.get("sensor.robot_cortacesped_senal_bluetooth").state == "-90"
+        info.rssi, info.time = -71, monotonic() - 120
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=10, seconds=1))
+        await hass.async_block_till_done()
+    state = hass.states.get("sensor.robot_cortacesped_senal_bluetooth")
+    assert state.state == "-71" and state.attributes["receptor"] == "CERCA"
+    assert 110 < (dt_util.utcnow() - datetime.fromisoformat(state.attributes["medido"])).total_seconds() < 180
+
+
 async def test_diagnostics_hide_identity(hass: HomeAssistant, fake) -> None:
     entry = await _setup(hass)
     diag = await async_get_config_entry_diagnostics(hass, entry)

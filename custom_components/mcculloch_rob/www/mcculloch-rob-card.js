@@ -105,6 +105,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .b3d .fx{position:absolute;inset:0;z-index:2;pointer-events:none}
 .r3d.s-mowing .b3d{animation:none}            /* con renders el giro lo hacen los fotogramas */
 .b3d.back .rear{transform:scaleX(-1)}           /* de espaldas: recortes al otro lado */
+.scene.loading .bot img{opacity:0}   /* al cambiar de robot, hasta que llega el suyo */
 .r3d .bot img{filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
 /* Landroid sin renders propios: el modelo del McCulloch teñido de naranja */
 .tint .bot img,.tint .dockw img{filter:hue-rotate(-24deg) saturate(1.35) drop-shadow(0 10px 12px rgba(0,0,0,.35))}
@@ -355,8 +356,11 @@ class McCullochRobCard extends HTMLElement {
     const ld = this._kind(this._sel) === 'landroid', own = this._sel === this._config.entity && this._config.image;
     const srcs = [own, BASE + this._dir3d(this._sel) + 'turn_00.webp' + VER, BASE + 'rob3d/turn_00.webp' + VER, BASE + 'robot.webp' + VER, BASE + 'robot.svg' + VER].filter(Boolean);
     img.onerror = () => { srcs.shift(); if (srcs.length) img.src = srcs[0]; else img.onerror = null; };
+    // nunca el robot anterior con el nombre de este: ni su foto (sigue puesta hasta que llega la nueva) ni sus vistas
+    const scene = this.shadowRoot.getElementById('scene');
+    this._fr = null; scene.classList.add('loading'); img.onload = () => scene.classList.remove('loading');
     img.src = srcs[0];
-    if (!own) this._load3d(ld); else { this._fr = null; this.shadowRoot.getElementById('scene').classList.remove('r3d', 'tint'); }
+    if (!own) this._load3d(ld); else scene.classList.remove('r3d', 'tint');
   }
 
   // Robot renderizado en Blender: 24 vistas cada 15°. Al cortar, el giro del final de cada pasada es real.
@@ -712,7 +716,7 @@ class McCullochRobCard extends HTMLElement {
     r.getElementById('next').textContent = nextTxt;
     // fuera de alcance: cuándo se supo de él por última vez (sensor siempre disponible)
     // sin la entidad (nombre mal escrito o integración quitada) no es un problema de Bluetooth ni de la nube
-    let offTxt = !mower ? `${this._t('noEntity')}: ${this._sel}` : this._t(kind === 'landroid' ? 'offlineLd' : q.st('last_seen')?.attributes?.pide_emparejar ? 'pairMsg' : 'offlineMsg');
+    let offTxt = !mower ? `${this._t('noEntity')}: ${this._sel}` : this._t(kind === 'landroid' ? 'offlineLd' : q.st('last_seen')?.attributes?.pide_emparejar && q.st('last_seen').attributes.se_oye !== false ? 'pairMsg' : 'offlineMsg');
     let seen = new Date(q.st('last_seen')?.state), seenKey = 'lastSeen';
     // «Última conexión» sin dato (HA recién arrancado): al menos la última lectura, como hace la app
     if (offline && mower && isNaN(seen) && q.st('battery')?.last_updated) { seen = new Date(q.st('battery').last_updated); seenKey = 'lastReading'; }

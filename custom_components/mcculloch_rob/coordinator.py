@@ -88,6 +88,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._good_source: str | None = None  # receptor de la última conexión buena: es el que está emparejado
         self._stray_since: float | None = None  # desde cuándo solo se le oye por otro
         self.wants_pairing = False  # el robot contesta pero ya no reconoce al receptor: hay que ir con el PIN
+        self.in_reach: bool | None = None  # ¿lo oye ahora algún receptor? (None = aún no se ha mirado)
         self._advert: dict[int, bytes] = {}  # lo último que decía el robot en su anuncio
         self._advert_try = -1e9
         self._unpaired: dict[str, float] = {}  # receptor -> cuándo se le borró el emparejamiento
@@ -181,7 +182,14 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if value != self.wants_pairing:
             self.wants_pairing = value
             self._pairing_issue()
+            if self.data is not None:  # sin conexión no hay otro guardado, y un reinicio lo olvidaba
+                self._store.async_delay_save(self._stored, 5)
             self.async_update_listeners()  # HA no avisa a las entidades cuando un fallo sigue a otro
+
+    def _set_in_reach(self, value: bool) -> None:
+        if value != self.in_reach:
+            self.in_reach = value
+            self.async_update_listeners()
 
     def _pairing_issue(self) -> None:
         """También en Ajustes → Reparaciones de HA, para quien no use ni la app ni la tarjeta. Se quita sola al conectar."""
@@ -210,6 +218,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         device = bluetooth.async_ble_device_from_address(
             self.hass, self.address, connectable=True
         )
+        self._set_in_reach(device is not None)
         if device is None:
             self._refused = 0  # no se le ve: mirar no ocupa el Bluetooth, y al volver se insiste otra vez
             raise UpdateFailed(f"{self.address} no está al alcance de ningún receptor Bluetooth: acerca el robot o el receptor")
