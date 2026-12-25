@@ -28,6 +28,7 @@ const T = {
     pick2: 'Segundo robot (opcional): otro McCulloch o un Landroid', name2: 'Nombre del segundo robot (opcional)',
     model: 'Modelo 3D del primer robot (vacío = automático)',
     image: 'Foto propia del primer robot (opcional): URL de un PNG/WebP transparente',
+    worxCut: 'La nube de Worx tiene cortada la conexión con Home Assistant y la orden no ha salido. Vuelve sola, casi siempre en menos de media hora.',
     rename: 'Cambiar el nombre', renameFail: 'No se pudo cambiar el nombre (hace falta un usuario administrador)',
   },
   en: {
@@ -51,6 +52,7 @@ const T = {
     pick2: 'Second mower (optional): another McCulloch or a Landroid', name2: 'Second mower name (optional)',
     model: '3D model of the first mower (empty = automatic)',
     image: 'Own photo of the first mower (optional): URL of a transparent PNG/WebP',
+    worxCut: 'The Worx cloud connection to Home Assistant is down, so the command was not sent. It comes back on its own, usually within half an hour.',
     rename: 'Rename', renameFail: 'Could not rename (an administrator user is needed)',
   },
 };
@@ -540,7 +542,7 @@ class McCullochRobCard extends HTMLElement {
   // una orden que falla (robot que dice que no, Bluetooth cortado) sale como aviso de HA, no se pierde en silencio
   _call(domain, service, entity_id) {
     return this._hass.callService(domain, service, {entity_id}).catch(err => this.dispatchEvent(new CustomEvent('hass-notification', {
-      detail: {message: err?.message || String(err)}, bubbles: true, composed: true})));
+      detail: {message: /MQTT is not connected/i.test(err?.message) ? this._t('worxCut') : err?.message || String(err)}, bubbles: true, composed: true})));
   }
 
   // Entidades hermanas del robot, por dispositivo: el McCulloch por su clave de traducción; el Landroid por

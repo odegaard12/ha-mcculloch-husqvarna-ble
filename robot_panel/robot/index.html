@@ -1033,8 +1033,10 @@ const hhmm = (ms, corto) => { const m = Math.round(ms / 6e4); if (m < 60) return
 function toast(m, sticky){ const t = $('#toast'); t.textContent = m; t.dataset.talk = sticky ? '1' : ''; t.classList.add('show'); clearTimeout(toast.t); if (!sticky) toast.t = setTimeout(() => t.classList.remove('show'), Math.max(3200, String(m).length * 55)); }  // los mensajes largos se quedan lo que hace falta para leerlos
 // el robot contesta NOT_ALLOWED a todo lo que llega por Bluetooth mientras está parado con STOP o con alguien en su teclado
 // el porqué en claro: el robot solo da códigos (NOT_ALLOWED, UNKNOWN_ERROR) y HA textos técnicos de Bluetooth
+let ldEspera = null;  // robot al que se le mandó algo con la nube de Worx cortada: al volver se dice
 const humanErr = m => {
   m = m || '';
+  if (/MQTT is not connected/i.test(m)) { ldEspera = P; return 'la nube de Worx tiene cortada la conexión con Home Assistant y la orden no ha salido. Vuelve sola, casi siempre en menos de media hora: te aviso aquí.'; }
   if (/failed to fetch|load failed|networkerror/i.test(m)) return 'este móvil se quedó sin conexión. La orden pudo no llegar: mira el estado antes de repetir.';
   if (/No llego a Home Assistant/.test(m)) return 'Home Assistant no contesta. La orden pudo no llegar: mira el estado antes de repetir.';
   if (KIND === 'landroid') return /timeout|timed? ?out/i.test(m) ? 'la nube de Worx no contestó a tiempo. Espera un minuto y mira el estado antes de repetir.' : m;
@@ -1685,7 +1687,7 @@ async function ldSend(body, label, want, gone){
     const r = await postJSON('api/franja', {r: mine.r, ...body});
     if (r.status === 423) afterRobotsChange();
     if (!r.ok) throw new Error(await errorOf(r));
-  } catch(e) { if (ldPend === mine) { ldPend = null; savePend(); renderLdSched(); } if (!locked) toast('No se pudo: ' + e.message); }
+  } catch(e) { if (ldPend === mine) { ldPend = null; savePend(); renderLdSched(); } if (!locked) toast('No se pudo: ' + humanErr(e.message)); }
 }
 async function ldDialog(x){  // x: franja a cambiar, o null para añadir
   // el robot la admite pero aquí solo se graban dentro del mismo día: al abrirla se acortaba a las 24:00 sin avisar
@@ -1747,6 +1749,10 @@ function readLandroid(){
   else if (errOn) al.push(errAlert(err, 'Revísalo y pulsa OK en el robot; luego Cortar o Base.'));
   else if (noCode) al.push(`<div class="alert"><span><b>⚠ El robot marca error pero no dice cuál</b><br><small>La nube de Worx no manda el motivo. A veces es un tropiezo breve y se quita solo en unos minutos; si dura, mira dónde está (atascado, levantado o fuera del cable) y pulsa OK en el robot.</small></span></div>`);
   else if (stuck) al.push(`<div class="alert"><span><b>⚠ Parado por atasco</b><br><small>Lleva ${Math.round(mins)} min parado fuera de la base y no ha dado ningún error: lo más probable es que esté atascado (también puede estar levantado o no ver el cable). Ve a verlo y pulsa START.</small></span></div>`);
+  // los datos llegan por otro camino: con esto cortado el robot se ve bien pero no entra ninguna orden (Worx corta, y la integración tarda de 1 a 30 min en volver)
+  const nube = st('binary_sensor','mqtt'), corte = !offline && nube?.state === 'off';
+  if (corte) al.push(`<div class="alert warn"><span><b>Ahora no le llegan órdenes</b><br><small>La nube de Worx cortó la conexión con Home Assistant ${esc(ago(nube.last_changed || nube.last_updated))}. Ni cortar ni cambiar el horario funciona hasta que vuelva, casi siempre en menos de media hora. Si tienes prisa: START en el robot o la app de Worx.</small></span></div>`);
+  else if (ldEspera === P && nube?.state === 'on') { ldEspera = null; toast('La nube de Worx ya está conectada: repite la orden'); }
   const wait = durTxt(st('sensor','retraso_por_lluvia_restante'));
   if (!offline && rain) al.push(`<div class="alert info">Llueve: el robot espera${wait ? ` alrededor de ${wait}` : ''} a que se seque el césped.</div>`);
   const prog = val('sensor','progreso_diario'), zone = val('select','zona');
@@ -2062,13 +2068,18 @@ function renderDatos(){
   const msgs = st('sensor','ultimo_aviso')?.attributes?.avisos || [];
   const total = st('sensor','ultimo_aviso')?.attributes?.total;
   $('#msgcount').textContent = total ? total + ' en la memoria' : '';
-  $('#msgs').innerHTML = msgs.length ? msgs.map(x => `<div class="msg"><span class="dot s${esc(x.gravedad)}"></span><div><b>${esc(errText(x.texto))}</b><br><small>${fmtDate(x.fecha)}${Number(x.codigo) ? ` · código ${esc(x.codigo)}` : ''}</small></div></div>`).join('') : '<div class="empty">Sin avisos.</div>';
+  $('#msgs').innerHTML = msgs.length ? juntaAvisos(msgs).map(x => `<div class="msg"><span class="dot s${esc(x.gravedad)}"></span><div><b>${esc(porVeces(x))}</b><br><small>${fmtDate(x.fecha)}${Number(x.codigo) ? ` · código ${esc(x.codigo)}` : ''}</small></div></div>`).join('') : '<div class="empty">Sin avisos.</div>';
   renderIncidents();
   renderHealth();
   renderAll();
 }
 
 /* ---------- salud del robot e informe (McCulloch) ---------- */
+// el robot apunta el mismo aviso varias veces seguidas (5 «inclinado» en 5 s): juntos, con cuántas veces y la hora del último
+const juntaAvisos = l => l.reduce((o, x) => { const u = o[o.length - 1];
+  if (u && u.texto === x.texto && Math.abs(new Date(u.primero) - new Date(x.fecha)) < 6e4) { u.veces++; u.primero = x.fecha; } else o.push({...x, veces: 1, primero: x.fecha});
+  return o; }, []);
+const porVeces = x => errText(x.texto) + (x.veces > 1 ? ' ×' + x.veces : '');
 // caja negra de la integración: qué medía el robot en cada parada por avería (inclinación y balanceo, tal cual los da él)
 const incidents = () => st('sensor','ultimo_incidente')?.attributes?.incidentes || [];
 const incText = i => [i.bateria != null ? 'batería ' + i.bateria + ' %' : null, i.minutos_fuera != null ? i.minutos_fuera + ' min después de salir' : null,
@@ -2167,7 +2178,7 @@ function buildReport(){
     + `<h2>Ahora mismo</h2>` + tb(null, [['Estado', STATE[n('estado')] || n('estado')], ['Actividad', ACTIVITY[n('actividad')] || n('actividad')], ['Batería', n('bateria') != null ? n('bateria') + ' %' : null], ['En la base', val('binary_sensor','en_la_base') != null ? (on('binary_sensor','en_la_base') ? 'sí' : 'no') : null], ['Cargando', val('binary_sensor','cargando') != null ? (on('binary_sensor','cargando') ? 'sí' : 'no') : null], ['Modo garaje', val('switch','modo_garaje') != null ? (on('switch','modo_garaje') ? 'activado' : 'apagado') : null]])
     + `<h2>Uso acumulado</h2>` + tb(null, [['En marcha', hh(n('tiempo_total_en_marcha'))], ['Cortando', hh(n('tiempo_total_cortando'))], ['Cargando', hh(n('tiempo_total_cargando'))], ['Buscando la base', hh(n('tiempo_total_buscando_la_base'))], ['Ciclos de carga', n('ciclos_de_carga')], ['Choques', n('choques')], ['Cuchillas desde el último cambio', hh(n('uso_de_las_cuchillas'))]])
     + `<h2>Horario guardado en el robot</h2>` + (sched.length ? tb(['Horas', 'Días'], sched) : leidas ? '<p>Sin franjas.</p>' : '<p>Sin leer todavía: el robot no ha conectado.</p>')
-    + `<h2>Últimos avisos (${av.length} de ${st('sensor','ultimo_aviso')?.attributes?.total || '?'})</h2>` + (av.length ? tb(['Fecha', 'Aviso'], av.map(x => [fmtDate(x.fecha), errText(x.texto)])) : '<p>Sin avisos.</p>')
+    + `<h2>Últimos avisos (${av.length} de ${st('sensor','ultimo_aviso')?.attributes?.total || '?'})</h2>` + (av.length ? tb(['Fecha', 'Aviso'], juntaAvisos(av).map(x => [fmtDate(x.fecha), porVeces(x)])) : '<p>Sin avisos.</p>')
     + (incidents().length ? `<h2>Cómo estaba al pararse</h2>` + tb(['Fecha', 'Avería', 'Datos'], incidents().map(i => [fmtDate(i.fecha), errText(i.texto), incText(i) || '–'])) : '')
     + `<h2>Ficha</h2>` + tb(null, [['Modelo', 'McCulloch ROB S800'], ['Nº de serie', n('numero_de_serie') && 'acaba en ' + String(n('numero_de_serie')).slice(-3)], ['Software', n('version_software')], ['Firmware', n('firmware_aplicacion')], ['Reloj del robot', n('reloj_del_robot') ? fmtDate(n('reloj_del_robot')) : null]]);
 }

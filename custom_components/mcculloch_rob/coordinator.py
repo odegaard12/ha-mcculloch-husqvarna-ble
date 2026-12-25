@@ -313,13 +313,26 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise ValueError("se cortó al leer cuántos avisos hay")
         if result is not ResponseResult.OK or not count:
             return []
-        messages = []
-        for msg_id in range(max(0, count - MAX_MESSAGES), count):
+
+        async def one(msg_id: int) -> dict[str, Any] | None:
             result, msg = await self.read("GetMessage", messageId=msg_id)
             if not self.mower.is_connected():
                 raise ValueError(f"se cortó al leer el aviso {msg_id}")
-            if result is ResponseResult.OK and msg:
-                messages.append({"id": msg_id, **msg})
+            return {"id": msg_id, **msg} if result is ResponseResult.OK and msg else None
+
+        # el nº 0 es el más nuevo (visto en un S800: con la memoria llena, leer los últimos números daba los más VIEJOS).
+        # Se miran los dos extremos por si otro modelo los numera al revés
+        ends = {0: await one(0)}
+        if count > 1:
+            ends[count - 1] = await one(count - 1)
+        first, last = ends[0], ends[count - 1]
+        reverse = bool(first and last and last["time"] > first["time"])
+        newest = last if reverse else first
+        old = (self.data or {}).get("messages") or []
+        if newest and old and old[0] == newest and len(old) == min(count, MAX_MESSAGES):
+            return old  # ninguno nuevo: no hace falta releerlos todos
+        ids = range(count - 1, max(-1, count - 1 - MAX_MESSAGES), -1) if reverse else range(min(count, MAX_MESSAGES))
+        messages = [m for i in ids if (m := ends[i] if i in ends else await one(i))]
         messages.sort(key=lambda m: m["time"], reverse=True)
         return messages
 

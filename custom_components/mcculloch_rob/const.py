@@ -51,5 +51,5 @@ PARAM_PROBES = (
     ("GetLoopSignalStrength", "signalType", range(0, 4)),
 )
 
-MAX_MESSAGES = 10
+MAX_MESSAGES = 25  # de los 50 que guarda el robot
 MAX_INCIDENTS = 20

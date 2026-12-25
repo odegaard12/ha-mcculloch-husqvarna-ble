@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -186,6 +187,37 @@ async def test_failed_slow_read_keeps_messages(hass: HomeAssistant, fake) -> Non
     with patch.object(FakeMower, "command_response", lost):
         await coordinator.async_refresh()
     assert coordinator.last_update_success and coordinator.data["messages"] == before
+
+
+@pytest.mark.parametrize("newest_first", [True, False])
+async def test_reads_the_newest_messages(hass: HomeAssistant, fake, newest_first: bool) -> None:
+    """Con la memoria llena (50) se leían los 10 más viejos. Vale para los dos órdenes, y no relee si no hay uno nuevo."""
+    from custom_components.mcculloch_rob.automower_ble.protocol import ResponseResult
+
+    from .test_integration import FakeMower
+
+    real, now, asked = FakeMower.command_response, 1_800_000_000, []
+
+    async def full(self, name, warn_on_error=True, **kwargs):
+        if name == "GetNumberOfMessages":
+            return ResponseResult.OK, 50
+        if name == "GetMessage":
+            asked.append(i := kwargs["messageId"])
+            age = i if newest_first else 49 - i
+            return ResponseResult.OK, {"time": now - 3600 * age, "code": 13, "severity": 2}
+        return await real(self, name, warn_on_error, **kwargs)
+
+    with patch.object(FakeMower, "command_response", full):
+        coordinator = (await _setup(hass)).runtime_data
+        assert [m["time"] for m in coordinator.data["messages"]] == [now - 3600 * k for k in range(25)]
+        asked.clear()
+        coordinator.force_slow()
+        await coordinator.async_refresh()
+        assert sorted(asked) == [0, 49]
+        now += 1800  # uno nuevo
+        coordinator.force_slow()
+        await coordinator.async_refresh()
+        assert coordinator.data["messages"][0]["time"] == now and len(coordinator.data["messages"]) == 25
 
 
 async def test_waits_for_the_paired_receiver(hass: HomeAssistant, fake) -> None:

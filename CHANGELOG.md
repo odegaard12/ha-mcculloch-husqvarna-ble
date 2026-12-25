@@ -2,6 +2,13 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.90
+
+- **La lista de avisos enseñaba los más viejos, no los últimos.** El robot guarda 50 y el número 0 es el más nuevo; se leían los del final. Ahora salen los 25 últimos, con el de hoy arriba, también en «Último aviso» y en el informe.
+- **Landroid: la app dice cuándo no le llegan órdenes.** A veces la nube de Worx corta la conexión con Home Assistant: el robot se ve bien, pero no entra ni «Cortar» ni un cambio de horario. Ahora sale un aviso, el error se entiende y, al volver, la app te dice que ya puedes repetir. La tarjeta también lo explica.
+- Los avisos solo se vuelven a leer cuando hay uno nuevo: menos tráfico por Bluetooth.
+- El mismo aviso repetido en un minuto sale una vez, con «×5».
+
 ## 0.3.89
 
 - **Al cambiar de robot ya no sale un momento el dibujo del otro.** Con el móvil o la red lentos se veía el McCulloch bajo el nombre del Landroid hasta que llegaba el suyo. En la app y en la tarjeta.
