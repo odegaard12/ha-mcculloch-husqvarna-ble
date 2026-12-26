@@ -95,6 +95,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._advert_try = -1e9
         self._no_since: float | None = None  # desde cuándo el receptor de siempre recibe «no autorizado»
         self._noes = 0  # y cuántas veces
+        self.pairing_by_hand = False  # alguien ha pulsado «Conectar ahora»: lo único que permite borrar un emparejamiento
         self._unpaired: dict[str, float] = {}  # receptor -> cuándo se le borró el emparejamiento
 
     async def async_load(self) -> None:
@@ -136,7 +137,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             LOGGER.debug("Al cerrar el enlace: %s", err)
 
     def _bond_lost(self) -> bool:
-        """¿Se da por perdido el emparejamiento? Mientras no, no se borra ni se pide ir al robot."""
+        """¿Se da por perdido el emparejamiento? Mientras no, no se pide ir al robot."""
         return self.wants_pairing or (
             self._no_since is not None and monotonic() - self._no_since >= BOND_GRACE and self._noes >= BOND_TRIES)
 
@@ -235,7 +236,9 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._refused = 0
             raise UpdateFailed(f"Esperando al receptor de siempre: {stray}")
         self._refused += 1
-        self.mower.may_unpair = self._bond_lost()
+        # un permiso por pulsación: el segundo intento no puede llevarse el emparejamiento recién hecho
+        self.mower.may_unpair = by_hand = self.pairing_by_hand and self.wants_pairing
+        self.pairing_by_hand = False
         try:
             result = await self.mower.connect(device)
         except (BleakError, TimeoutError) as err:
@@ -265,8 +268,9 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         LOGGER.debug("Rechazo %d: el emparejamiento no se toca todavía", self._noes)
                         raise UpdateFailed("El robot rechaza ahora al receptor: se sigue intentando")
                     self._set_wants_pairing(True)
-                if self._bond_lost():
-                    await self._unpair_proxy()
+                if self.wants_pairing:
+                    if by_hand:
+                        await self._unpair_proxy()
                     raise UpdateFailed("el robot no reconoce al receptor Bluetooth: hay que emparejarlo otra vez en su teclado")
             raise UpdateFailed(f"No conecta: {result.name}")
         self._refused = self._bad_pin = self._noes = 0

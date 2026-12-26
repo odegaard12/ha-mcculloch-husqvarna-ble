@@ -2,6 +2,10 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.92
+
+- **El emparejamiento Bluetooth ya no se borra solo nunca.** La 0.3.91 aún lo daba por perdido y lo borraba tras 45 minutos de rechazos. Ahora solo se puede sustituir cuando el robot pide emparejarse y alguien pulsa «Conectar ahora» (en la app, «Probar ahora»).
+
 ## 0.3.91
 
 - **El emparejamiento Bluetooth ya no se pierde por un corte.** Tras un corte, el robot puede contestar «no autorizado» un rato, y se arregla reiniciando el receptor. Desde la 0.3.73 la integración borraba el emparejamiento a la primera, y entonces había que ir al robot con el PIN. Ahora no lo toca hasta llevar 45 minutos y 15 rechazos seguidos, y hasta entonces tampoco te manda ir.

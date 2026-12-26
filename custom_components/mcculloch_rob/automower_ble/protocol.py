@@ -336,7 +336,7 @@ class BLEClient:
         self.pin = pin
         self.MTU_SIZE = 20
         self.SETUP_DELAY = 1.0
-        self.may_unpair = True  # ¿se puede borrar un emparejamiento que el robot rechaza? HA lo quita mientras pueda ser pasajero
+        self.may_unpair = True  # ¿se puede borrar un emparejamiento que el robot rechaza? HA solo lo deja si alguien pulsa «Conectar ahora»
 
         self.lock = asyncio.Lock()
         self.queue: asyncio.Queue[bytearray] = asyncio.Queue()

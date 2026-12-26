@@ -49,9 +49,9 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 
 | | |
 |---|---|
-| **Versión** | 0.3.91 (integración, tarjeta y app) |
+| **Versión** | 0.3.92 (integración, tarjeta y app) |
 | **Probado en** | McCulloch ROB S800 y Worx Landroid L |
-| **Bluetooth** | se reconecta solo; sin conexión reintenta cada 10 s y, si el robot rechaza el emparejamiento, borra el viejo en el receptor y empareja de nuevo |
+| **Bluetooth** | se reconecta solo; sin conexión reintenta cada 10 s, y el emparejamiento nunca se borra solo: solo se sustituye al pulsar «Conectar ahora» |
 | **Punto débil conocido** | el robot solo deja emparejar un rato tras activar su Bluetooth; si lo olvida hay que despertarlo con el PIN y activárselo (la app lo avisa como «Sin Bluetooth») |
 | **Aunque no haya conexión** | el robot sigue cortando por su propio horario |
 

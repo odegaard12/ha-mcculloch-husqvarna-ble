@@ -85,4 +85,8 @@ class RobButton(LiveEntity, ButtonEntity):
         return self.entity_description.key in ("connect", "probe") or super().available
 
     async def async_press(self) -> None:
-        await self.coordinator.command(lambda: self.entity_description.press_fn(self.coordinator))
+        self.coordinator.pairing_by_hand = self.entity_description.key == "connect"
+        try:
+            await self.coordinator.command(lambda: self.entity_description.press_fn(self.coordinator))
+        finally:
+            self.coordinator.pairing_by_hand = False

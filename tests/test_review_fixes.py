@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
@@ -446,14 +447,14 @@ async def test_refused_connection_backs_off(hass: HomeAssistant, fake) -> None:
 
 
 async def test_a_passing_rejection_does_not_lose_the_pairing(hass: HomeAssistant, fake) -> None:
-    """25/12: corte en la base, un «no autorizado» y el emparejamiento bueno borrado. Ahora hacen falta 45 min y 15 «no»."""
+    """25/12: corte en la base, un «no autorizado» y el emparejamiento bueno borrado. Solo se borra pulsando «Conectar ahora»."""
     from custom_components.mcculloch_rob.automower_ble.protocol import ResponseResult
 
     coordinator = (await _setup(hass)).runtime_data
     mod = "custom_components.mcculloch_rob.coordinator."
 
-    async def noes(minutes: int, times: int) -> int:
-        """Borrados que hace en un rato así de largo con tantos rechazos."""
+    async def noes(minutes: int, times: int) -> bool:
+        """¿Pide ir al robot tras un rato así de largo con tantos rechazos? Borrar, nunca."""
         await coordinator.async_refresh()
         assert coordinator.last_update_success and coordinator._noes == 0 and not coordinator.wants_pairing
         coordinator.mower.connected = False
@@ -466,14 +467,30 @@ async def test_a_passing_rejection_does_not_lose_the_pairing(hass: HomeAssistant
             for k in range(times):
                 clock = 1e6 + minutes * 60 * k / max(1, times - 1)
                 await coordinator.async_refresh()
-                assert coordinator.mower.may_unpair is False or coordinator.wants_pairing
-            assert coordinator.wants_pairing is bool(unpair.call_count)
-            return unpair.call_count
+                assert coordinator.mower.may_unpair is False
+            assert not unpair.called
+            return coordinator.wants_pairing
 
-    assert await noes(1, 1) == 0
-    assert await noes(30, 40) == 0  # muchos, pero poco rato: el receptor aún se está reiniciando
-    assert await noes(300, 5) == 0  # mucho rato, pero casi sin oírlo
-    assert await noes(45, 15) == 1
+    assert not await noes(1, 1)
+    assert not await noes(30, 40)  # muchos, pero poco rato: el receptor aún se está reiniciando
+    assert not await noes(300, 5)  # mucho rato, pero casi sin oírlo
+    assert await noes(45, 15)
+    assert await noes(3000, 60)  # ni en dos días
+
+    coordinator.mower.connected = False
+    coordinator._set_wants_pairing(True)
+    allowed = []
+
+    async def connect(*_args, **_kwargs):
+        allowed.append(coordinator.mower.may_unpair)
+        return ResponseResult.NOT_ALLOWED
+
+    with patch.object(coordinator, "_unpair_proxy") as unpair, patch.object(coordinator.mower, "connect", connect):
+        for key, wipes in (("sondear_comandos", 0), ("conectar_ahora", 1)):
+            with pytest.raises(HomeAssistantError):
+                await hass.services.async_call("button", "press", {"entity_id": f"button.robot_cortacesped_{key}"}, blocking=True)
+            assert unpair.call_count == wipes and not coordinator.pairing_by_hand
+        assert allowed.count(True) == 1 and len(allowed) > 2  # reintenta, pero sin volver a borrar
 
 
 async def test_rejection_keeps_the_pairing_of_the_other_proxy(hass: HomeAssistant, fake) -> None:
@@ -494,18 +511,20 @@ async def test_rejection_keeps_the_pairing_of_the_other_proxy(hass: HomeAssistan
     near = proxy("cerca", "aa:00:00:00:00:02", "AA:00:00:00:00:00")
     far = proxy("lejos", "", "BB:00:00:00:00:00")
 
-    async def wiped(result: ResponseResult, source: str | None) -> tuple[int, int]:
+    async def wiped(result: ResponseResult, source: str | None, by_hand: bool = True) -> tuple[int, int]:
         coordinator.mower.connected, coordinator.mower.source = False, source
         with (
             patch.object(hass.config_entries, "async_entries", return_value=[near, far]),
             patch.object(coordinator.mower, "connect", return_value=result),
         ):
+            coordinator.pairing_by_hand = by_hand
             await coordinator.async_refresh()
         return tuple(p.runtime_data.client.bluetooth_device_unpair.await_count for p in (near, far))
 
     assert await wiped(ResponseResult.UNKNOWN_ERROR, "BB:00:00:00:00:00") == (0, 0)  # un corte
     assert await wiped(ResponseResult.NOT_ALLOWED, "AA:00:00:00:00:02") == (0, 0)  # el primer «no» puede ser pasajero
     coordinator._no_since, coordinator._noes = -1e9, 99  # lleva mucho rechazando
+    assert await wiped(ResponseResult.NOT_ALLOWED, "AA:00:00:00:00:02", by_hand=False) == (0, 0)  # solo, nunca
     assert await wiped(ResponseResult.NOT_ALLOWED, None) == (0, 0)  # un «no» sin saber a cuál
     assert await wiped(ResponseResult.NOT_ALLOWED, "BB:00:00:00:00:00") == (0, 1)
     assert await wiped(ResponseResult.NOT_ALLOWED, "BB:00:00:00:00:00") == (0, 1)  # no en cada intento

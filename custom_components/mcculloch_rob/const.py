@@ -52,7 +52,7 @@ PARAM_PROBES = (
 )
 
 # «No autorizado» casi siempre es el receptor atascado tras un corte: reiniciándolo vuelve con el emparejamiento que ya
-# tenía. Borrarlo a la primera obligaba a ir al robot con el PIN, así que solo se da por perdido tras todo esto
+# tenía. Hasta que no pase todo esto no se pide ir al robot. El emparejamiento no se borra solo NUNCA (ver `pairing_by_hand`)
 BOND_GRACE = 45 * 60  # segundos rechazando
 BOND_TRIES = 15  # y rechazos
 

@@ -480,7 +480,7 @@
   "issues": {
     "wants_pairing": {
       "title": "The mower wants to be paired again",
-      "description": "The Bluetooth receiver can hear the mower, but the mower no longer recognises it and refuses the connection.\n\nOn the mower keypad: PIN and **Settings → Installation → Bluetooth → New pairing**. Then press the device's **Conectar ahora** (connect now) button, or wait a couple of minutes.\n\nThe mower keeps following its schedule meanwhile. This notice goes away once it connects."
+      "description": "The Bluetooth receiver can hear the mower, but the mower no longer recognises it and refuses the connection.\n\nOn the mower keypad: PIN and **Settings → Installation → Bluetooth → New pairing**. Then press the device's **Conectar ahora** (connect now) button.\n\nThe mower keeps following its schedule meanwhile. This notice goes away once it connects."
     }
   }
 }
