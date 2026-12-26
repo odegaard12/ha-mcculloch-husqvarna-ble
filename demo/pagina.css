@@ -12,7 +12,7 @@ button,select{font:inherit;color:inherit}
 /* el móvil está de pie en el mismo jardín que sale en la app */
 .jardin{position:relative;min-height:100svh;display:grid;grid-template-columns:minmax(0,560px) 410px;justify-content:center;gap:clamp(32px,7vw,120px);padding:clamp(28px,6vh,72px) 28px 36px;background:linear-gradient(var(--cielo1),var(--cielo2) 62%);overflow:hidden}
 /* el dibujo no empalma consigo mismo: dos mitades en espejo desde el centro */
-.jardin::before,.jardin::after{content:"";position:absolute;bottom:0;left:50%;width:50%;height:min(36%,340px);background:url(app/static/escenas/reposo.webp) 0 0/max(740px,51vw) auto no-repeat;transition:filter .5s}
+.jardin::before,.jardin::after{content:"";position:absolute;bottom:0;left:50%;width:50%;height:min(33%,300px);background:url(app/static/escenas/reposo.webp) 0 0/max(740px,51vw) auto no-repeat;transition:filter .5s}
 .jardin::after{left:0;transform:scaleX(-1)}
 [data-luz=tarde] .jardin::before,[data-luz=tarde] .jardin::after{filter:sepia(.28) saturate(1.15) brightness(.86) hue-rotate(-8deg)}
 [data-luz=noche] .jardin::before,[data-luz=noche] .jardin::after{filter:brightness(.42) saturate(.7) hue-rotate(14deg)}
@@ -25,14 +25,17 @@ legend{padding:0 0 6px;font-weight:750}
 .situaciones button:hover{border-color:var(--tinta)}
 .situaciones button[aria-pressed=true]{border-color:var(--amarillo);border-left-width:9px;padding-left:10px;font-weight:700}
 .luz{display:flex;gap:22px;align-self:end}
-.situaciones .luz button{width:auto;padding:6px 0;min-height:40px;border:0;border-bottom:3px solid transparent;font-weight:400}
+.situaciones .luz button{width:auto;padding:6px 0;min-width:44px;min-height:44px;text-align:center;border:0;border-bottom:3px solid transparent;font-weight:400}
 .situaciones .luz button[aria-pressed=true]{border-color:var(--amarillo);font-weight:700}
 .elige{display:none}
+/* qué hace la app en la situación elegida; alto fijo para que nada salte al cambiar */
+.mando{display:flex;flex-direction:column}.situaciones{order:1}
+.que{min-height:3em;margin:0;font-weight:650;max-width:46ch}
 .movil{align-self:center;width:410px;height:min(820px,calc(100svh - 72px));min-height:560px;padding:10px;border-radius:48px;background:#0c0d0e;box-shadow:0 0 0 1.5px #3b3f42 inset,0 26px 44px -10px rgba(8,20,6,.55)}
 .movil iframe{display:block;width:100%;height:100%;border:0;border-radius:38px;background:#f2f3f1}
 
 .casa{display:grid;grid-template-columns:420px minmax(0,460px);justify-content:center;align-items:center;gap:clamp(32px,7vw,110px);padding:clamp(56px,10vh,110px) 28px;background:#111;color:#e8ebe9}
-.tarjeta{min-height:560px;--card-background-color:#1c1c1c;--ha-card-background:#1c1c1c;--primary-text-color:#eee;--secondary-text-color:#9fb0b0;--primary-font-family:system-ui,"Segoe UI",Roboto,sans-serif}
+.tarjeta{min-height:500px;--card-background-color:#1c1c1c;--ha-card-background:#1c1c1c;--primary-text-color:#eee;--secondary-text-color:#9fb0b0;--primary-font-family:system-ui,"Segoe UI",Roboto,sans-serif}
 .tarjeta>*{display:block;border-radius:12px;overflow:hidden}
 .enlaces{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:22px}
 a{color:inherit;text-decoration-color:var(--amarillo);text-decoration-thickness:3px;text-underline-offset:6px;font-weight:650;padding:8px 0}
@@ -50,7 +53,7 @@ footer{background:#111;color:#98a19c;font-size:14px;padding:0 28px 40px;text-ali
   .situaciones{display:block;margin:0}.situaciones fieldset{display:none}
   .elige{display:block;font-weight:700;margin-top:6px}
   .elige select{display:block;width:100%;height:48px;margin-top:6px;padding:0 12px;border:0;border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2312202b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 14px center/20px no-repeat;appearance:none;color:#12202b;font-weight:500;font-size:16px}
-  .mando{display:flex;flex-direction:column}.situaciones{order:1}.luz{margin-top:8px}
+  .que{margin-top:14px;min-height:4.5em}.luz{margin-top:8px}
   .movil{width:min(100%,410px);height:min(780px,88svh);padding:6px;border-radius:34px}.movil iframe{border-radius:28px}
   .casa{grid-template-columns:minmax(0,420px);padding:44px 16px}
   .texto{order:-1}

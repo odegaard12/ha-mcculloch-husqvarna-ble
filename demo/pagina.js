@@ -10,6 +10,7 @@ for (const f of document.querySelectorAll('fieldset')) {
 }
 const marca = () => {
   botones.forEach(b => b.setAttribute('aria-pressed', b.dataset.e === escena)); elige.value = escena;
+  document.getElementById('que').textContent = botones.find(b => b.dataset.e === escena).dataset.que;
   luces.forEach(b => b.setAttribute('aria-pressed', b.dataset.luz === luz)); raiz.dataset.luz = luz;
 };
 const pon = e => { escena = e; history.replaceState(null, '', '#' + e); marca(); D?.escena(e); eligeRobot(); };
@@ -20,7 +21,7 @@ luces.forEach(b => b.onclick = () => { luz = b.dataset.luz; RELOJ(luz); marca();
 
 // las claves con las que la integración da nombre a cada entidad: la tarjeta las busca así
 const CLAVE = {actividad: 'activity', estado: 'state', bateria: 'battery', error: 'error', averia: 'problem', cargando: 'charging', proximo_arranque: 'next_start',
-  cortar_1_hora: 'mow_1h', cortar_3_horas: 'mow_3h', aparcar_hasta_el_proximo_turno: 'park_next', volver_a_la_programacion: 'resume_schedule', programacion_tareas: 'schedule', orden_manual: 'override', ultima_conexion: 'last_seen', en_la_base: 'in_station', levantado: 'lifted', volcado: 'upside_down'};
+  cortar_1_hora: 'mow_1h', cortar_3_horas: 'mow_3h', aparcar_hasta_el_proximo_turno: 'park_next', volver_a_la_programacion: 'resume_schedule', programacion_tareas: 'schedule', orden_manual: 'override', modo: 'mode', ultima_conexion: 'last_seen', en_la_base: 'in_station', levantado: 'lifted', volcado: 'upside_down'};
 function hass(){
   const states = {}, entities = {};
   for (const s of D.estados()) {

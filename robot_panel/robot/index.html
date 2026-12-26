@@ -20,7 +20,7 @@
 :root{color-scheme:light;
   --bg:#f2f3f1; --card:#fff; --ink:#17191a; --muted:#646a66; --line:#e3e5e2;
   --brand:#ffc20e; --brand-ink:#17191a; --brand-soft:#fff4cc;
-  --ok:#2e8b3a; --ok-soft:#e2f2e3; --warn:#a86200; --warn-soft:#fff0d2; --bad:#c0362c; --bad-soft:#fde2de; --info:#1767c2; --info-soft:#e0ecfb;
+  --ok:#256f2f; --ok-soft:#e2f2e3; --warn:#955600; --warn-soft:#fff0d2; --bad:#b22f26; --bad-soft:#fde2de; --info:#1767c2; --info-soft:#e0ecfb;
   --shadow:0 1px 2px rgba(0,0,0,.05),0 10px 30px rgba(0,0,0,.06);
   --hero:#1b1d1f; --hero2:#2b2e31; --nav:rgba(255,255,255,.92);
 }
@@ -591,6 +591,16 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 .stage.golden .campo,.stage.golden .brisa,.stage.golden .bush{filter:sepia(.28) saturate(1.15) brightness(.86) hue-rotate(-8deg)}   /* primera y última hora: luz cálida */
 .stage.night .bot,.stage.night .dockw{filter:brightness(.78) saturate(.9)}
 .stage.golden .bot,.stage.golden .dockw{filter:sepia(.14) brightness(.94)}
+/* espera por la lluvia: cielo cubierto y luz gris; las gotas, solo si el sensor dice que llueve ahora */
+.lluvia{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .8s;background:linear-gradient(rgba(152,163,172,.62),rgba(140,152,160,.2) 38%,transparent 62%)}
+.stage.rain .lluvia{opacity:1}.stage.night.rain .lluvia{opacity:.45}
+.lluvia::before,.lluvia::after{content:"";position:absolute;inset:-270px -12%;display:none;rotate:7deg;will-change:transform}
+.lluvia::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='150'%3E%3Cpath d='M2.7 26v12M15.8 39v7M23.4 102v11M44.4 15v8M51.2 92v9M65.5 27v9M70.4 6v12M88.5 69v8M92.5 74v12M111.8 95v7M122.9 86v12M129.1 63v8M138.8 71v7M158.0 76v7M169.0 79v11' stroke='%23e6eef5' stroke-opacity='0.42' stroke-width='0.8' stroke-linecap='round'/%3E%3C/svg%3E");animation:gotas .62s linear infinite;--alto:150px}
+.lluvia::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='260'%3E%3Cpath d='M5.0 108v25M32.9 115v18M57.1 66v16M78.7 118v26M127.7 132v24M144.3 179v21M157.0 172v19M180.6 51v26M220.6 70v18' stroke='%23e6eef5' stroke-opacity='0.5' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");animation:gotas .58s linear infinite;--alto:260px}
+.stage.gotas .lluvia::before,.stage.gotas .lluvia::after{display:block}
+@keyframes gotas{to{transform:translateY(var(--alto))}}
+.stage.rain:not(.night) .campo,.stage.rain:not(.night) .brisa{filter:saturate(.55) brightness(.74)}
+.stage.rain:not(.night) .bot,.stage.rain:not(.night) .dockw{filter:saturate(.8) brightness(.86)}
 .stage.offline .campo,.stage.offline .brisa,.stage.offline .bush{filter:grayscale(.9) brightness(.62)}
 .stage.night.offline .campo,.stage.night.offline .brisa,.stage.night.offline .bush{filter:grayscale(.85) brightness(.45)}
 .stage.offline .bot{filter:grayscale(1) brightness(.85) contrast(.9)}
@@ -619,7 +629,7 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 .diary small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
 .diary li.out{--c:#47d35a}.diary li.base{--c:#3fa9ff}.diary li.err{--c:#ff3b30}.diary li.err b{color:#ff3b30}.diary li.off{--c:#8a8f92}
 .diary .empty{display:block;padding:10px 0}.diary .empty::before,.diary:has(.empty)::before{display:none}
-@media (prefers-reduced-motion:reduce){.stage *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.stage *,.stage *::before,.stage *::after{animation:none!important}}
 footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
 /* PIN */
 .lock{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 50% 0%,#2b2e31,#0f1011);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:18px;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom))}
@@ -722,6 +732,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
               </div>
               <div class="bush front"><img src="static/escenas/hierba_delante.webp?v=1" alt="" draggable="false"></div>
               <canvas class="brisa" id="brisa" aria-hidden="true"></canvas>
+              <div class="lluvia"></div>
               <div class="blades" id="blades"></div>
             </div>
             <span class="sstate" id="sstate"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span>—</span></span>
@@ -1736,7 +1747,7 @@ function readLandroid(){
   // 2) parado fuera de la base y sin ningún error: no es «aparcado», es que algo le pasa
   const stuck = !offline && !charging && !errOn && !fence && ls === 'idle' && mins >= 3 && !chargeFail;
   const activity = ['mowing', 'edgecut'].includes(ls) ? 'mowing' : ls === 'starting' ? 'going_out' : ls === 'returning' ? 'going_home' : ls === 'docked' ? (charging ? 'charging' : 'parked') : null;
-  const flags = {kind: 'landroid', battery: bat, activity, state: ls === 'paused' ? 'paused' : null, charging, offline, rain,
+  const flags = {kind: 'landroid', battery: bat, activity, state: ls === 'paused' ? 'paused' : null, charging, offline, rain, gotas: on('binary_sensor','sensor_de_lluvia'),
     lifted: err === 'lifted', upsideDown: err === 'upside_down', collision: false,
     error: ls === 'error' || fence || (errOn && !['lifted', 'upside_down'].includes(err) && !chargeFail), chargeFail, stuck,
     inBase: ls === 'docked', errCode: fence ? 'outside_wire' : err, errorText: fence ? 'Salió de la zona permitida (Off Limits)' : noCode ? 'El robot marca error pero no dice cuál' : errText(err)};
@@ -1846,9 +1857,11 @@ function nowText(f, run, nx, unknownSched){
   if (f.stuck) return {v: 'Parado por atasco', d: 'Fuera de la base y sin error: lo más probable es que esté atascado', main: 'start', mainLabel: 'Cortar'};
   const a = f.activity;
   if (a === 'mowing' || a === 'going_out') return {v: a === 'going_out' ? 'Saliendo a cortar' : ld && st('lawn_mower')?.state === 'edgecut' ? 'Cortando bordes' : 'Cortando', d: f.until ? 'Hasta ' + f.until : 'Hasta que termine o lo pares', main: 'pause', mainLabel: 'Pausa'};
-  if (a === 'going_home') return {v: 'Volviendo a la base', d: next, main: 'start', mainLabel: 'Seguir'};  // «Seguir cortando» no cabía en el botón
+  if (a === 'going_home') return {v: 'Volviendo a la base', d: run ? `Su franja dura hasta las ${until}` : next, main: 'start', mainLabel: 'Seguir'};  // «Seguir cortando» no cabía en el botón
+  // si la franja se acaba antes que la carga, hoy ya no sale
+  let queda = run ? run.start_time_in_minutes + run.duration_in_minutes - new Date().getHours() * 60 - new Date().getMinutes() : 0; if (queda > 1440) queda -= 1440;
   // con lluvia no sale: no se dice «en su franja, hasta las 14:00» como si fuera a cortar
-  if (f.charging) return {v: 'Cargando en la base', d: f.rain ? 'Llueve: espera a que se seque' : run ? 'Sale a cortar al terminar de cargar' : next, main: 'start', mainLabel: 'Cortar'};
+  if (f.charging) return {v: 'Cargando en la base', d: f.rain ? 'Llueve: espera a que se seque' : run && !(f.chargeMin >= queda) ? 'Sale a cortar al terminar de cargar' : next, main: 'start', mainLabel: 'Cortar'};
   // en la base dentro de su horario: decir por qué no sale (con SensorControl, el robot decide si el césped lo necesita)
   const sc = !ld && on('switch', 'sensorcontrol_ritmo_segun_crecimiento');
   if (!ld && !f.inBase && a === 'stopped_in_garden' && f.state !== 'paused') return {v: 'Parado en el jardín', d: 'Espera que alguien lo atienda: ve a verlo', main: 'start', mainLabel: 'Cortar'};
@@ -2721,6 +2734,7 @@ addEventListener('keydown', e => {
       mowing: !s.offline && s.activity === 'mowing' && !s.lifted && !s.upsideDown,
       homing: !s.offline && s.activity === 'going_home',
       leaving: !s.offline && s.activity === 'going_out',
+      rain: !s.offline && !!s.rain, gotas: !s.offline && !!s.gotas,
       paused: !s.offline && !moving && !s.charging && !s.error && !s.lifted && !s.upsideDown && s.state === 'paused',
     };
     for (const [k, v] of Object.entries(cls)) stage.classList.toggle(k, !!v);
@@ -2856,8 +2870,7 @@ addEventListener('keydown', e => {
       const ph = an && an.currentTime != null ? (an.currentTime % 14000) / 14000 : 0;
       return ph < .4 ? 0 : ph < .5 ? (ph - .4) / .1 * 12 : ph < .9 ? 12 : 12 + (ph - .9) / .1 * 12;
     }
-    if (has('homing') || has('leaving') || has('upside') || has('docked') || has('charging') || has('slip')) return 0;   // patina: de lado, con las ruedas girando
-    return Math.sin((performance.now() - t0) / 2600) * 1.2;  // quieto: se balancea un poco
+    return 0;   // parado es parado: con STOP o sin conexión giraba solo sobre sí mismo
   }
   // con la escena fuera de la vista (más abajo en la página, o en otra pestaña de la app) no se dibuja nada: batería
   let ala = true; new IntersectionObserver(e => { ala = e[e.length - 1].isIntersecting; }).observe(stage);

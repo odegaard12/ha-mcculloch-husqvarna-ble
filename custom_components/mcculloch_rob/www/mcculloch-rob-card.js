@@ -15,7 +15,7 @@ const T = {
     stuck: 'Parado por atasco', stuckMsg: 'Lleva varios minutos parado fuera de la base y sin ningún error: lo más probable es que esté atascado. Ve a verlo.',
     gardenStop: 'Parado en el jardín', gardenStopMsg: 'Se ha parado en el jardín y espera que alguien lo atienda.',
     parkedStay: 'Aparcado en su horario', parkedStayMsg: 'Está en horario pero se quedó aparcado (pasa al mandarlo a casa desde su teclado). Pulsa «Volver al horario».',
-    stopBtn: 'Parado (STOP)', trapped: 'Atascado', slipping: 'Patinando', outwire: 'Fuera del cable', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', until: 'Corta hasta las',
+    stopBtn: 'Parado (STOP)', trapped: 'Atascado', slipping: 'Patinando', outwire: 'Fuera del cable', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', until: 'Corta hasta las', slot: 'Su franja dura hasta las',
     liftedMsg: 'Déjalo en el césped y sigue solo.', upsideMsg: 'Dale la vuelta y confírmalo en el robot.',
     errHintMc: 'Revisa el robot y confírmalo en su teclado.', errHintLd: 'Revísalo y pulsa OK en el robot.',
     mow1: 'Cortar 1 h', mow3: 'Cortar 3 h', parkNext: 'Aparcar hasta el próximo turno', resume: 'Volver al horario', edgecut: 'Cortar solo los bordes', connect: 'Probar a conectar ahora',
@@ -39,7 +39,7 @@ const T = {
     stuck: 'Stopped, probably stuck', stuckMsg: 'It has been stopped away from the dock for several minutes with no error: it is probably stuck. Go and check it.',
     gardenStop: 'Stopped in the garden', gardenStopMsg: 'It stopped in the garden and is waiting for someone.',
     parkedStay: 'Parked during its schedule', parkedStayMsg: 'It is within its schedule but stayed parked (this happens when sent home from its keypad). Press “Resume schedule”.',
-    stopBtn: 'Stopped (STOP)', trapped: 'Stuck', slipping: 'Slipping', outwire: 'Outside the wire', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', until: 'Mowing until',
+    stopBtn: 'Stopped (STOP)', trapped: 'Stuck', slipping: 'Slipping', outwire: 'Outside the wire', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', until: 'Mowing until', slot: 'Its slot runs until',
     liftedMsg: 'Put it back on the lawn and it carries on.', upsideMsg: 'Turn it over and confirm on the mower.',
     errHintMc: 'Check the mower and confirm on its keypad.', errHintLd: 'Check it and press OK on the mower.',
     mow1: 'Mow 1 h', mow3: 'Mow 3 h', parkNext: 'Park until next run', resume: 'Resume schedule', edgecut: 'Cut edges only', connect: 'Try to connect now',
@@ -214,6 +214,16 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .night .bot,.night .dockw{filter:brightness(.78) saturate(.9)}
 .night.s-offline .bot{filter:grayscale(1) brightness(.5)}
 .night .campo,.night .bush{filter:brightness(.34) saturate(.7) hue-rotate(12deg)}
+/* espera por la lluvia: cielo cubierto y luz gris; las gotas, solo si el sensor dice que llueve ahora */
+.lluvia{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .8s;background:linear-gradient(rgba(152,163,172,.62),rgba(140,152,160,.2) 38%,transparent 62%)}
+.scene.rain .lluvia{opacity:1}.scene.night.rain .lluvia{opacity:.45}
+.lluvia::before,.lluvia::after{content:"";position:absolute;inset:-270px -12%;display:none;rotate:7deg;will-change:transform}
+.lluvia::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='150'%3E%3Cpath d='M2.7 26v12M15.8 39v7M23.4 102v11M44.4 15v8M51.2 92v9M65.5 27v9M70.4 6v12M88.5 69v8M92.5 74v12M111.8 95v7M122.9 86v12M129.1 63v8M138.8 71v7M158.0 76v7M169.0 79v11' stroke='%23e6eef5' stroke-opacity='0.42' stroke-width='0.8' stroke-linecap='round'/%3E%3C/svg%3E");animation:gotas .62s linear infinite;--alto:150px}
+.lluvia::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='260'%3E%3Cpath d='M5.0 108v25M32.9 115v18M57.1 66v16M78.7 118v26M127.7 132v24M144.3 179v21M157.0 172v19M180.6 51v26M220.6 70v18' stroke='%23e6eef5' stroke-opacity='0.5' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");animation:gotas .58s linear infinite;--alto:260px}
+.scene.gotas .lluvia::before,.scene.gotas .lluvia::after{display:block}
+@keyframes gotas{to{transform:translateY(var(--alto))}}
+.scene.rain:not(.night) .campo{filter:saturate(.55) brightness(.74)}
+.scene.rain:not(.night) .bot,.scene.rain:not(.night) .dockw{filter:saturate(.8) brightness(.86)}
 .s-offline .campo,.s-offline .bush{filter:grayscale(.9) brightness(.62)}
 .night.s-offline .campo,.night.s-offline .bush{filter:grayscale(.85) brightness(.45)}
 .dockw{z-index:1}.bot{z-index:2}
@@ -248,7 +258,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 @keyframes mowpass{0%{left:66%;bottom:12%}40%{left:34%;bottom:13%}50%{left:34%;bottom:13%}90%{left:66%;bottom:12%}100%{left:66%;bottom:12%}}
 @keyframes home3d{0%{left:98%;opacity:0}14%{opacity:1}78%{left:64%;opacity:1}92%{left:63%;opacity:1}100%{left:63%;opacity:0}}
 @keyframes leave3d{0%,15%{left:50%;opacity:1}88%{opacity:1}100%{left:95%;opacity:0}}
-@media (prefers-reduced-motion:reduce){.scene *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.scene *,.scene *::before,.scene *::after{animation:none!important}}
 `;
 
 const HTML = `
@@ -260,6 +270,7 @@ const HTML = `
     <div class="corte"><div class="campo"><img class="tira" src="${BASE}escenas/siega/vuelta_11.webp${VER}" alt="" draggable="false"></div></div>
     <div class="bush back"><img src="${BASE}escenas/hierba_atras.webp${VER}" alt="" draggable="false"></div>
     <div class="bot"><div class="sh"></div><div class="b3d"><div class="rear"><div class="fx" id="fx"></div><div class="mudfx" id="mudfx"></div></div><img alt="" draggable="false"></div><span class="glow"></span></div>
+    <div class="lluvia"></div>
     <div class="bush front"><img src="${BASE}escenas/hierba_delante.webp${VER}" alt="" draggable="false"></div>
     <div class="campo front"><img src="${BASE}escenas/siega_delante.webp${VER}" alt="" draggable="false"></div>
     <div class="campo front corto"><img src="${BASE}escenas/reposo_delante.webp${VER}" alt="" draggable="false"></div>
@@ -287,7 +298,7 @@ const HTML = `
 const SLUG = {bateria: 'battery', actividad: 'activity', estado: 'state', error: 'error', proximo_arranque: 'next_start',
   cargando: 'charging', averia: 'problem', en_la_base: 'in_station', levantado: 'lifted', volcado: 'upside_down',
   cortar_1_hora: 'mow_1h', cortar_3_horas: 'mow_3h', aparcar_hasta_el_proximo_turno: 'park_next',
-  volver_a_la_programacion: 'resume_schedule', conectar_ahora: 'connect', programacion_tareas: 'schedule', orden_manual: 'override', ultima_conexion: 'last_seen'};
+  volver_a_la_programacion: 'resume_schedule', conectar_ahora: 'connect', programacion_tareas: 'schedule', orden_manual: 'override', modo: 'mode', ultima_conexion: 'last_seen'};
 
 class McCullochRobCard extends HTMLElement {
   setConfig(config) {
@@ -661,6 +672,7 @@ class McCullochRobCard extends HTMLElement {
     const h24 = new Date().getHours(), alt = this._hass?.states?.['sun.sun']?.attributes?.elevation;
     scene.classList.toggle('night', alt == null ? h24 < 7 || h24 >= 21 : alt < -5);
     scene.classList.toggle('golden', alt != null && alt >= -5 && alt < 6);
+    scene.classList.toggle('rain', !offline && !!q.rain); scene.classList.toggle('gotas', !offline && !!q.rain && q.st('rain')?.state === 'on');
     const slip = !offline && q.caso === 'slipping', stuckl = !offline && (q.msg === 'stuck' || q.caso === 'trapped');
     if (scene.classList.contains('slip') !== slip || scene.classList.contains('stuckl') !== stuckl) { scene.classList.toggle('slip', slip); scene.classList.toggle('stuckl', stuckl); this._wake(); }
     const pill = r.getElementById('pill');
@@ -703,7 +715,9 @@ class McCullochRobCard extends HTMLElement {
     // el sensor guarda el último valor: si ya pasó (robot lejos), vale más el horario
     const nxOk = nx && !['unknown', 'unavailable', ''].includes(nx.state) && new Date(nx.state) > Date.now() - 6e4;
     const until = kind !== 'landroid' && ['mowing', 'leaving'].includes(s) ? this._until(tasks, q.st('override')) : null;
-    if (until) nextTxt = this._t('until') + ' ' + until;
+    // vuelve a la base en mitad de su franja: aún puede salir hoy, «Próximo corte: el viernes» engañaba. Aparcado a propósito, no
+    const slot = kind !== 'landroid' && s === 'homing' && q.st('mode')?.state !== 'home' && !['forcedpark', 'forcedmow'].includes(q.st('override')?.state) ? this._until(tasks) : null;
+    if (until || slot) nextTxt = this._t(until ? 'until' : 'slot') + ' ' + (until || slot);
     else if (!nxOk && fromSchedule) {
       nextTxt = this._t('next') + ' · ' + fromSchedule + (stale || offline ? ' · ' + this._t('lastData') : '');
     } else if (nxOk) {

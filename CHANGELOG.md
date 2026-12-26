@@ -2,6 +2,14 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.94
+
+- **Cuando el Landroid espera por la lluvia, llueve.** Salía con sol y cielo azul. Ahora el cielo se cubre y caen gotas; si ya no llueve pero espera a que se seque, queda nublado. En la app y en la tarjeta.
+- **Parado es parado.** Con STOP, sin conexión o fuera del cable, en la app el robot giraba solo sobre sí mismo.
+- **Volviendo a la base en mitad de su franja** decía «Próximo corte: el viernes», aunque aún podía volver a salir ese día. Ahora dice hasta qué hora dura la franja. Y al cargar ya no promete salir si la franja se acaba antes que la carga.
+- Los avisos y «en directo» se leen mejor: colores con más contraste.
+- La demostración explica con una frase qué pasa en cada situación.
+
 ## 0.3.93
 
 - **La animación de patinar en el barro es más natural.** El robot queda metido en el charco, se balancea en vez de temblar, y el barro sale de la rueda de atrás hacia atrás y cae por su peso. Igual en la app y en la tarjeta.

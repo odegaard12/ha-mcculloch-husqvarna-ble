@@ -24,18 +24,19 @@
 <section class="jardin">
   <div class="mando">
     <h1>Mi robot</h1>
-    <p>Tu cortacésped, desde el móvil y desde Home Assistant. Esta es la app de verdad con un robot inventado: dale órdenes, cámbiale el horario o mételo en un charco.</p>
+    <p>Tu cortacésped, desde el móvil y desde Home Assistant. Esta es la app de verdad con un robot inventado: elige qué le pasa y tócalo todo.</p>
     <div class="situaciones" id="situaciones">
       <fieldset><legend>McCulloch</legend>
-        <button data-e="cortando">Cortando</button><button data-e="volviendo">Volviendo a la base</button><button data-e="cargando">Cargando</button><button data-e="patina">Patinando en el barro</button><button data-e="atascado">Atascado</button><button data-e="volcado">Volcado</button><button data-e="stop">Parado con STOP</button><button data-e="sinbluetooth">Sin Bluetooth</button>
+        <button data-e="cortando" data-que="Ves hasta qué hora corta y cuánto lleva hoy. Prueba a pausarlo o a mandarlo a la base.">Cortando</button><button data-e="volviendo" data-que="Vuelve solo cuando le queda poca batería. Con «Seguir» le dices que no pare.">Volviendo a la base</button><button data-e="cargando" data-que="Te dice si saldrá otra vez al terminar de cargar o cuándo le toca.">Cargando</button><button data-e="patina" data-que="Una rueda resbala y no avanza. La app te dice qué mirar antes de volver a mandarlo.">Patinando en el barro</button><button data-e="atascado" data-que="Algo le levanta la carcasa. Te explica dónde mirar y qué pulsar en el robot.">Atascado</button><button data-e="volcado" data-que="Está boca abajo. Si has activado los avisos, te llega uno al móvil.">Volcado</button><button data-e="stop" data-que="Con el botón STOP pulsado no obedece a nadie. La app apaga las órdenes y te dice por qué.">Parado con STOP</button><button data-e="sinbluetooth" data-que="No se llega al robot. Te enseña el último dato, de cuándo es y qué hacer para recuperarlo.">Sin Bluetooth</button>
       </fieldset>
       <fieldset><legend>Landroid</legend>
-        <button data-e="ld_cortando">Cortando</button><button data-e="ld_cargando">Cargando</button><button data-e="ld_lluvia">Esperando por la lluvia</button><button data-e="ld_atascado">Atascado</button><button data-e="ld_volcado">Volcado</button><button data-e="ld_cable">Fuera del cable</button>
+        <button data-e="ld_cortando" data-que="La misma app con otra marca: cambian el color, los ajustes y las órdenes.">Cortando</button><button data-e="ld_cargando" data-que="Cuánta batería lleva y cuándo le toca salir.">Cargando</button><button data-e="ld_lluvia" data-que="Ha llovido y espera en la base. Te dice cuánto le queda.">Esperando por la lluvia</button><button data-e="ld_atascado" data-que="Se ha enganchado. Te dice qué mirar y qué pulsar en el robot.">Atascado</button><button data-e="ld_volcado" data-que="Está boca abajo. Si has activado los avisos, te llega uno al móvil.">Volcado</button><button data-e="ld_cable" data-que="Se salió del cable o no lo detecta. Te dice qué partes revisar.">Fuera del cable</button>
       </fieldset>
       <div class="luz" role="group" aria-label="Luz del jardín"><button data-luz="dia">Día</button><button data-luz="tarde">Atardecer</button><button data-luz="noche">Noche</button></div>
     </div>
     <label class="elige">Qué le pasa al robot
       <select id="elige"></select></label>
+    <p class="que" id="que" aria-live="polite"></p>
   </div>
   <div class="movil"><iframe id="app" src="app/" title="App «Mi robot» con datos inventados"></iframe></div>
 </section>

@@ -9,7 +9,7 @@
   const tarea = (ini, dur, dias) => ({start_time_in_minutes: ini, duration_in_minutes: dur, ...Object.fromEntries(DIAS.map((d, i) => ['on_' + d, dias.includes(i) ? 1 : 0]))});
   let tareas = [tarea(600, 240, [0, 2, 4]), tarea(1020, 150, [5])];
   let franjas = [2, 3].map(i => ({day: DIAS[i], start: i === 2 ? '09:00' : '16:00', duration: 120, boundary: false})).concat({day: 'sunday', start: '10:00', duration: 90, boundary: true});
-  const ajustes = {modo_eco: 'off', sensorcontrol_ritmo_segun_crecimiento: 'on', modo_garaje: 'off', modo_pausa: 'off', bloqueo: 'on', off_limits: 'off'};
+  const ajustes = {modo_eco: 'off', modo_garaje: 'off', modo_pausa: 'off', bloqueo: 'on', off_limits: 'off'};
   const numeros = {pasar_el_cable: 30, retraso_por_lluvia: 90, extension_de_tiempo: 0, par_motor: 0};
   const base = {act: 'parked', estado: 'restricted', lm: 'docked', bat: 100, base: true};
   const fuera = {act: 'stopped_in_garden', estado: 'error', lm: 'error', bat: 58, base: false};
@@ -55,7 +55,7 @@
     const S = {
       bateria: Math.round(m.bat), estado: m.estado, actividad: m.act, modo, carga_restante: m.carga || 0, ultima_conexion: iso(t - (m.hace || 4) * 1e3), reloj_del_robot: iso(t),
       tiempo_total_en_marcha: 412.6, tiempo_total_cortando: 371.4, tiempo_total_cargando: 298.2, tiempo_total_buscando_la_base: 41.2, uso_de_las_cuchillas: cuchillas,
-      choques: 96, ciclos_de_carga: 318, sensibilidad_sensorcontrol: 3, marcha_atras_al_salir_cm: 60, pasar_el_cable_cm: numeros.pasar_el_cable, calidad_senal_del_cable: 100, cabeceo: 2, alabeo: 1,
+      choques: 96, ciclos_de_carga: 318, marcha_atras_al_salir_cm: 60, pasar_el_cable_cm: numeros.pasar_el_cable, calidad_senal_del_cable: 100, cabeceo: 2, alabeo: 1,
       nombre: 'Demo', numero_de_serie: 'DEMO-0001', version_software: 'Demostración', firmware_aplicacion: 'Demostración',
     };
     for (const k in S) a('sensor', k, S[k]);
@@ -68,7 +68,7 @@
     a('sensor', 'ultimo_aviso', aviso.texto, {total: 1, avisos: [aviso]});
     a('sensor', 'ultimo_incidente', aviso.texto, {incidentes: [{fecha: aviso.fecha, texto: aviso.texto, bateria: 66, minutos_fuera: 48, inclinacion: 9}]});
     for (const [k, v] of Object.entries({cargando: m.act === 'charging', averia: m.err, en_la_base: m.base, levantado: m.levantado, volcado: m.volcado, choque: false, pin_aceptado: true})) a('binary_sensor', k, si(v));
-    for (const k of ['modo_eco', 'sensorcontrol_ritmo_segun_crecimiento', 'modo_garaje']) a('switch', k, ajustes[k]);
+    for (const k of ['modo_eco', 'modo_garaje']) a('switch', k, ajustes[k]);
     a('number', 'pasar_el_cable', numeros.pasar_el_cable, {min: 20, max: 40, step: 1});
 
     b('lawn_mower', '', l.lm);
