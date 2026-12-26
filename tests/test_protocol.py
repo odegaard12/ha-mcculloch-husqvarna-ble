@@ -191,3 +191,21 @@ async def test_cancelling_an_order_is_not_swallowed() -> None:
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
+
+
+@pytest.mark.parametrize("may_unpair", [False, True])
+async def test_rejection_only_unpairs_when_allowed(may_unpair: bool) -> None:
+    """«Insufficient authorization» puede ser pasajero: el emparejamiento solo se borra si HA ya lo da por perdido."""
+    wiped = []
+
+    async def unpair(self) -> None:
+        wiped.append(1)
+
+    async def refuse(self, _char, _handler) -> None:
+        raise BleakError("Insufficient authorization")
+
+    async with linked() as (mower, _robot):
+        mower.may_unpair = may_unpair
+        with patch.object(Client, "start_notify", refuse), patch.object(Client, "unpair", unpair, create=True):
+            assert await mower.connect(DEVICE) is ResponseResult.NOT_ALLOWED
+        assert not mower.is_connected() and len(wiped) == may_unpair

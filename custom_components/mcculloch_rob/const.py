@@ -51,5 +51,10 @@ PARAM_PROBES = (
     ("GetLoopSignalStrength", "signalType", range(0, 4)),
 )
 
+# «No autorizado» casi siempre es el receptor atascado tras un corte: reiniciándolo vuelve con el emparejamiento que ya
+# tenía. Borrarlo a la primera obligaba a ir al robot con el PIN, así que solo se da por perdido tras todo esto
+BOND_GRACE = 45 * 60  # segundos rechazando
+BOND_TRIES = 15  # y rechazos
+
 MAX_MESSAGES = 25  # de los 50 que guarda el robot
 MAX_INCIDENTS = 20

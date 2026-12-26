@@ -1041,6 +1041,7 @@ const humanErr = m => {
   if (/No llego a Home Assistant/.test(m)) return 'Home Assistant no contesta. La orden pudo no llegar: mira el estado antes de repetir.';
   if (KIND === 'landroid') return /timeout|timed? ?out/i.test(m) ? 'la nube de Worx no contestó a tiempo. Espera un minuto y mira el estado antes de repetir.' : m;
   let s = ''; try { const v = val('sensor','senal_bluetooth'); if (v && !isNaN(v)) s = ` (señal ${v} dBm${v <= -88 ? ', muy floja' : ''})`; } catch(e) {}
+  if (/rechaza ahora al receptor/.test(m)) return 'El robot no acepta ahora al receptor. Suele arreglarse solo en unos minutos; no hace falta que vayas.';
   if (/no reconoce al receptor/.test(m)) return 'El robot sigue sin reconocer al receptor. Haz los pasos en su teclado y vuelve a pulsar «Probar ahora».';
   if (/al alcance de ningún receptor/.test(m)) return 'Ningún receptor oye ahora al robot: está lejos o sin batería.';
   if (/Esperando al receptor/.test(m)) return 'Ahora solo lo oye un receptor que está lejos. Espera un minuto y prueba otra vez.';

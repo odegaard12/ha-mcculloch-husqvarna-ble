@@ -2,6 +2,11 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.91
+
+- **El emparejamiento Bluetooth ya no se pierde por un corte.** Tras un corte, el robot puede contestar «no autorizado» un rato, y se arregla reiniciando el receptor. Desde la 0.3.73 la integración borraba el emparejamiento a la primera, y entonces había que ir al robot con el PIN. Ahora no lo toca hasta llevar 45 minutos y 15 rechazos seguidos, y hasta entonces tampoco te manda ir.
+- Un corte a mitad de la conexión ya no cuenta como rechazo.
+
 ## 0.3.90
 
 - **La lista de avisos enseñaba los más viejos, no los últimos.** El robot guarda 50 y el número 0 es el más nuevo; se leían los del final. Ahora salen los 25 últimos, con el de hoy arriba, también en «Último aviso» y en el informe.

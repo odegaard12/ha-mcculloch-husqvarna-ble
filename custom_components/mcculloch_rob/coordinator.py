@@ -32,6 +32,8 @@ from .const import (
     LOGGER,
     MAX_INCIDENTS,
     MAX_MESSAGES,
+    BOND_GRACE,
+    BOND_TRIES,
     ORDER_WAIT,
     PARAM_PROBES,
     SAVE_SECONDS,
@@ -91,6 +93,8 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.in_reach: bool | None = None  # ¿lo oye ahora algún receptor? (None = aún no se ha mirado)
         self._advert: dict[int, bytes] = {}  # lo último que decía el robot en su anuncio
         self._advert_try = -1e9
+        self._no_since: float | None = None  # desde cuándo el receptor de siempre recibe «no autorizado»
+        self._noes = 0  # y cuántas veces
         self._unpaired: dict[str, float] = {}  # receptor -> cuándo se le borró el emparejamiento
 
     async def async_load(self) -> None:
@@ -130,6 +134,11 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self.mower.disconnect()
         except Exception as err:  # noqa: BLE001 - ya estaba cerrado o a medio cerrar
             LOGGER.debug("Al cerrar el enlace: %s", err)
+
+    def _bond_lost(self) -> bool:
+        """¿Se da por perdido el emparejamiento? Mientras no, no se borra ni se pide ir al robot."""
+        return self.wants_pairing or (
+            self._no_since is not None and monotonic() - self._no_since >= BOND_GRACE and self._noes >= BOND_TRIES)
 
     async def _unpair_proxy(self) -> None:
         """«Insufficient authorization»: el robot olvidó el emparejamiento y el receptor ESP32 guarda uno viejo.
@@ -226,6 +235,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._refused = 0
             raise UpdateFailed(f"Esperando al receptor de siempre: {stray}")
         self._refused += 1
+        self.mower.may_unpair = self._bond_lost()
         try:
             result = await self.mower.connect(device)
         except (BleakError, TimeoutError) as err:
@@ -247,14 +257,20 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if self._bad_pin >= 2:
                 raise ConfigEntryAuthFailed("PIN incorrecto")
             if result is ResponseResult.NOT_ALLOWED:
-                await self._unpair_proxy()
                 # el «no» a otro receptor no dice nada del emparejamiento bueno
                 if self._good_source in (None, getattr(self.mower, "source", None)):
+                    self._no_since = self._no_since or monotonic()
+                    self._noes += 1
+                    if not self._bond_lost():
+                        LOGGER.debug("Rechazo %d: el emparejamiento no se toca todavía", self._noes)
+                        raise UpdateFailed("El robot rechaza ahora al receptor: se sigue intentando")
                     self._set_wants_pairing(True)
-                if self.wants_pairing:
+                if self._bond_lost():
+                    await self._unpair_proxy()
                     raise UpdateFailed("el robot no reconoce al receptor Bluetooth: hay que emparejarlo otra vez en su teclado")
             raise UpdateFailed(f"No conecta: {result.name}")
-        self._refused = self._bad_pin = 0
+        self._refused = self._bad_pin = self._noes = 0
+        self._no_since = None
         self._good_source = getattr(self.mower, "source", None) or self._good_source
         self._stray_since = None
         self._set_wants_pairing(False)

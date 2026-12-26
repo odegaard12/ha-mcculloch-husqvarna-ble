@@ -336,6 +336,7 @@ class BLEClient:
         self.pin = pin
         self.MTU_SIZE = 20
         self.SETUP_DELAY = 1.0
+        self.may_unpair = True  # ¿se puede borrar un emparejamiento que el robot rechaza? HA lo quita mientras pueda ser pasajero
 
         self.lock = asyncio.Lock()
         self.queue: asyncio.Queue[bytearray] = asyncio.Queue()
@@ -576,6 +577,8 @@ class BLEClient:
                             ",".join(char.properties),
                             e,
                         )
+                        if not self.is_connected():  # se cortó a medias: no es un rechazo
+                            return ResponseResult.UNKNOWN_ERROR
                         if (
                             char.uuid == "98bd0002-0b0e-421a-84e5-ddbf75dc6de4"
                             or char.uuid == "98bd0003-0b0e-421a-84e5-ddbf75dc6de4"
@@ -620,6 +623,10 @@ class BLEClient:
                         if self.is_connected():
                             await self.disconnect()
                         return ResponseResult.UNKNOWN_ERROR
+                    if not self.may_unpair:
+                        if self.is_connected():
+                            await self.disconnect()
+                        return ResponseResult.NOT_ALLOWED
                     # emparejamiento viejo (el robot lo olvidó): borrarlo en el receptor y repetir
                     try:
                         await self.client.unpair()

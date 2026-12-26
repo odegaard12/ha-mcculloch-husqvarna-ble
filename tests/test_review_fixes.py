@@ -272,6 +272,8 @@ async def test_says_when_it_wants_pairing(hass: HomeAssistant, fake) -> None:
         return hass.states.get("sensor.robot_cortacesped_ultima_conexion").attributes["pide_emparejar"]
 
     assert not await refused("LEJOS")
+    assert not await refused("CERCA")  # a la primera, no: puede ser pasajero
+    coordinator._no_since, coordinator._noes = -1e9, 99  # lleva mucho rechazando
     assert await refused("CERCA")
     assert coordinator._stored()["wants_pairing"] and coordinator._stored()["source"] == "CERCA"
     with patch.object(coordinator, "async_request_refresh", AsyncMock()) as ask:
@@ -304,6 +306,7 @@ async def test_connect_now_button(hass: HomeAssistant, fake) -> None:
         await hass.async_block_till_done()
 
     coordinator.mower.connected = False
+    coordinator._no_since, coordinator._noes = -1e9, 99  # lleva mucho rechazando
     with patch.object(coordinator.mower, "connect", return_value=ResponseResult.NOT_ALLOWED):
         await coordinator.async_refresh()
         await hass.async_block_till_done()
@@ -331,6 +334,7 @@ async def test_knows_if_the_robot_is_heard(hass: HomeAssistant, fake) -> None:
 
     assert attrs()["se_oye"] is True
     coordinator.mower.connected = False
+    coordinator._no_since, coordinator._noes = -1e9, 99  # lleva mucho rechazando
     with patch.object(coordinator.mower, "connect", return_value=ResponseResult.NOT_ALLOWED):
         with patch.object(coordinator._store, "async_delay_save") as save:
             await coordinator.async_refresh()
@@ -441,6 +445,37 @@ async def test_refused_connection_backs_off(hass: HomeAssistant, fake) -> None:
     assert coordinator.last_update_success and coordinator.update_interval.total_seconds() == 60
 
 
+async def test_a_passing_rejection_does_not_lose_the_pairing(hass: HomeAssistant, fake) -> None:
+    """25/12: corte en la base, un «no autorizado» y el emparejamiento bueno borrado. Ahora hacen falta 45 min y 15 «no»."""
+    from custom_components.mcculloch_rob.automower_ble.protocol import ResponseResult
+
+    coordinator = (await _setup(hass)).runtime_data
+    mod = "custom_components.mcculloch_rob.coordinator."
+
+    async def noes(minutes: int, times: int) -> int:
+        """Borrados que hace en un rato así de largo con tantos rechazos."""
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success and coordinator._noes == 0 and not coordinator.wants_pairing
+        coordinator.mower.connected = False
+        clock = 1e6
+        with (
+            patch.object(coordinator, "_unpair_proxy") as unpair,
+            patch.object(coordinator.mower, "connect", return_value=ResponseResult.NOT_ALLOWED),
+            patch(mod + "monotonic", side_effect=lambda: clock),
+        ):
+            for k in range(times):
+                clock = 1e6 + minutes * 60 * k / max(1, times - 1)
+                await coordinator.async_refresh()
+                assert coordinator.mower.may_unpair is False or coordinator.wants_pairing
+            assert coordinator.wants_pairing is bool(unpair.call_count)
+            return unpair.call_count
+
+    assert await noes(1, 1) == 0
+    assert await noes(30, 40) == 0  # muchos, pero poco rato: el receptor aún se está reiniciando
+    assert await noes(300, 5) == 0  # mucho rato, pero casi sin oírlo
+    assert await noes(45, 15) == 1
+
+
 async def test_rejection_keeps_the_pairing_of_the_other_proxy(hass: HomeAssistant, fake) -> None:
     """Dos receptores: el «no» a uno no borra el emparejamiento del otro, y un corte de señal no borra ninguno."""
     from types import SimpleNamespace
@@ -469,6 +504,8 @@ async def test_rejection_keeps_the_pairing_of_the_other_proxy(hass: HomeAssistan
         return tuple(p.runtime_data.client.bluetooth_device_unpair.await_count for p in (near, far))
 
     assert await wiped(ResponseResult.UNKNOWN_ERROR, "BB:00:00:00:00:00") == (0, 0)  # un corte
+    assert await wiped(ResponseResult.NOT_ALLOWED, "AA:00:00:00:00:02") == (0, 0)  # el primer «no» puede ser pasajero
+    coordinator._no_since, coordinator._noes = -1e9, 99  # lleva mucho rechazando
     assert await wiped(ResponseResult.NOT_ALLOWED, None) == (0, 0)  # un «no» sin saber a cuál
     assert await wiped(ResponseResult.NOT_ALLOWED, "BB:00:00:00:00:00") == (0, 1)
     assert await wiped(ResponseResult.NOT_ALLOWED, "BB:00:00:00:00:00") == (0, 1)  # no en cada intento
