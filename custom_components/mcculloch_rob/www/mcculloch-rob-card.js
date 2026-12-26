@@ -226,17 +226,18 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .rear{position:absolute;inset:0;z-index:2;pointer-events:none}
 .rear .fx{position:absolute;inset:0}
 .mudfx{position:absolute;inset:0;display:none}.slip .mudfx{display:block}
-.mudfx i{position:absolute;bottom:4%;opacity:0;animation:mudfly 1.15s cubic-bezier(.2,.6,.4,1) infinite;background:url(${BASE}escenas/grumos.webp${VER}) calc(var(--k) * 100% / 7) 50%/800% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
-@keyframes mudfly{0%{opacity:0;transform:translate(0,0) scale(.5)}8%{opacity:1}45%{transform:translate(calc(var(--dx) * .55),var(--dy)) rotate(120deg) scale(1)}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) * -.25 + 26px)) rotate(300deg) scale(.85)}}
-.slip .bot img{animation:slipjit .16s linear infinite}
-@keyframes slipjit{25%{transform:translate(-1.5px,.5px) rotate(-.6deg)}75%{transform:translate(1.5px,-.5px) rotate(.6deg)}}
+.mudfx i{position:absolute;bottom:15%;left:79%;opacity:0;animation:mudfly .8s infinite,mudback .8s linear infinite;background:url(${BASE}escenas/grumos.webp${VER}) calc(var(--k) * 100% / 7) 50%/800% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+@keyframes mudfly{0%{opacity:0;transform:scale(.5);animation-timing-function:cubic-bezier(.2,.6,.5,1)}10%{opacity:1}42%{transform:translateY(var(--dy)) rotate(80deg);animation-timing-function:cubic-bezier(.5,0,.8,.4)}88%{opacity:1}100%{opacity:0;transform:translateY(5px) rotate(200deg)}}
+@keyframes mudback{to{translate:var(--dx) 0}}   /* a lo ancho va siempre igual de rápido; arriba y abajo, con la gravedad: sale de la rueda de atrás y cae en el charco */
+.slip .bot img{animation:slipjit 1.7s ease-in-out infinite;transform-origin:30% 86%;-webkit-mask:linear-gradient(#000 83%,transparent 88%);mask:linear-gradient(#000 83%,transparent 88%)}   /* el pie de las ruedas, metido en el barro */
+@keyframes slipjit{0%,100%{transform:none}16%{transform:translateX(-1.6%) rotate(-.5deg)}30%{transform:translateX(-1.1%) rotate(.3deg)}52%{transform:translateX(.7%) rotate(1.1deg)}66%{transform:translateX(.3%) rotate(.7deg)}80%{transform:translateX(-.5%) rotate(.9deg)}}   /* tira hacia delante, no agarra, y vuelve al hoyo hundiendo la parte de atrás */
 .stuckl .bot img{animation:wobble 2.8s ease-in-out infinite}
 @keyframes wobble{50%{transform:rotate(1.1deg)}}
 /* mismas posiciones y tamaños que la app (escena de 238 px, como la app en un móvil: el render y el jardín comparten cámara) */
 .r3d .bot{bottom:12%;width:min(64%,310px)}
 .r3d.s-mowing .bot{width:min(68%,310px)}
 .ld3d .bot,.ld3d .dockw{translate:0 23.7%}  /* sus imágenes traen más margen por debajo de las ruedas */
-.r3d.slip .bot{width:min(54%,310px)}
+.r3d.slip .bot{width:min(54%,310px);bottom:27%}   /* a la altura del charco: dentro de él, no delante */
 .r3d.stuckl .bot{bottom:17%}
 .r3d.s-upside .bot.bot{translate:none;bottom:10%;width:min(68%,310px)}   /* render propio, patas arriba de verdad (volcado.py) */
 .r3d.s-lifted .bot{bottom:30%}
@@ -420,7 +421,7 @@ class McCullochRobCard extends HTMLElement {
     const s = scene.dataset.s, slip = scene.classList.contains('slip');
     let k = 0;
     if (this._wf && (f === 0 || f === 12) && (slip || s === 'homing' || s === 'leaving' || s === 'mowing')) {
-      if (slip) k = Math.floor(performance.now() / 55) % 12;
+      if (slip) k = Math.floor(performance.now() / 18) % 12;
       else {
         const r = bot.getBoundingClientRect(), x = r.left - scene.getBoundingClientRect().left, d = this._xb == null ? 0 : x - this._xb;
         this._xb = x;
@@ -504,9 +505,9 @@ class McCullochRobCard extends HTMLElement {
       fx.appendChild(b);
     }
     const mud = root.getElementById('mudfx');  // barro que salta al patinar (grumos de Blender)
-    for (let i = 0; i < 40; i++) {
-      const m = document.createElement('i'), z = (4 + Math.random() * 11 + (i % 7 === 0 ? 7 : 0)) * 1.3;
-      m.style.cssText = `--k:${i % 8};left:${58 + Math.random() * 32}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;--dx:${(-60 + Math.random() * 150).toFixed(0)}px;--dy:${-(30 + Math.random() * 90).toFixed(0)}px;animation-delay:-${(Math.random() * 1.15).toFixed(2)}s`;
+    for (let i = 0; i < 34; i++) {
+      const m = document.createElement('i'), z = i % 9 ? 3 + Math.random() * 6 : 11;
+      m.style.cssText = `--k:${i % 8};width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;--dx:${(18 + Math.random() * 92).toFixed(0)}px;--dy:${-(8 + Math.random() * 46).toFixed(0)}px;animation-delay:${(-Math.random() * 2).toFixed(2)}s;animation-duration:${(.6 + Math.random() * .4).toFixed(2)}s`;
       mud.appendChild(m);
     }
     const scene = root.getElementById('scene');

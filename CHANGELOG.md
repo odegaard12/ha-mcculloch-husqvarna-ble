@@ -2,6 +2,10 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.93
+
+- **La animación de patinar en el barro es más natural.** El robot queda metido en el charco, se balancea en vez de temblar, y el barro sale de la rueda de atrás hacia atrás y cae por su peso. Igual en la app y en la tarjeta.
+
 ## 0.3.92
 
 - **El emparejamiento Bluetooth ya no se borra solo nunca.** La 0.3.91 aún lo daba por perdido y lo borraba tras 45 minutos de rechazos. Ahora solo se puede sustituir cuando el robot pide emparejarse y alguien pulsa «Conectar ahora» (en la app, «Probar ahora»).

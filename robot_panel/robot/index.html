@@ -528,16 +528,15 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 .stage.offline .glow{opacity:.5;background:radial-gradient(closest-side,rgba(138,143,146,.5),transparent);animation:breathe 3s ease-in-out infinite}
 /* escenas de error: la imagen cuenta lo que pasa */
 /* patina: vibra en el sitio, charco de barro debajo y barro que sale despedido por detrás */
-.stage.slip .bot img{animation:slipjit .16s linear infinite}
-@keyframes slipjit{25%{transform:translate(-1.5px,.5px) rotate(-.6deg)}75%{transform:translate(1.5px,-.5px) rotate(.6deg)}}
 /* patina: barro por todas partes (grumos que saltan, charco con roderas, salpicaduras pegadas a la carcasa) */
 .stage.slip .bot .shadow{background:radial-gradient(closest-side,rgba(60,36,16,.95),rgba(60,36,16,.5) 60%,transparent);height:24%;bottom:-3%}
 .mudfx{position:absolute;inset:0;display:none}
 .stage.slip .mudfx{display:block}
 /* grumos de barro húmedo renderizados en Blender (tira de 8): cada uno coge el suyo con --k */
-.mudfx i{position:absolute;bottom:4%;opacity:0;animation:mudfly 1.15s cubic-bezier(.2,.6,.4,1) infinite;
+.mudfx i{position:absolute;bottom:15%;left:79%;opacity:0;animation:mudfly .8s infinite,mudback .8s linear infinite;
   background:url(static/escenas/grumos.webp?v=1) calc(var(--k) * 100% / 7) 50%/800% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
-@keyframes mudfly{0%{opacity:0;transform:translate(0,0) scale(.5)}8%{opacity:1}45%{transform:translate(calc(var(--dx) * .55),var(--dy)) rotate(120deg) scale(1)}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) * -.25 + 26px)) rotate(300deg) scale(.85)}}
+@keyframes mudfly{0%{opacity:0;transform:scale(.5);animation-timing-function:cubic-bezier(.2,.6,.5,1)}10%{opacity:1}42%{transform:translateY(var(--dy)) rotate(80deg);animation-timing-function:cubic-bezier(.5,0,.8,.4)}88%{opacity:1}100%{opacity:0;transform:translateY(5px) rotate(200deg)}}
+@keyframes mudback{to{translate:var(--dx) 0}}   /* a lo ancho va siempre igual de rápido; arriba y abajo, con la gravedad: sale de la rueda de atrás y cae en el charco */
 .mudpool{position:absolute;left:8%;right:-6%;bottom:-9%;height:26%;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s;
   background:
     radial-gradient(ellipse 14% 34% at 74% 52%,rgba(255,235,200,.22),transparent 60%),radial-gradient(ellipse 11% 28% at 38% 56%,rgba(255,235,200,.18),transparent 60%),
@@ -553,8 +552,8 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
     radial-gradient(ellipse 5% 6% at 52% 62%,#4c331b,transparent 80%),radial-gradient(ellipse 4% 5% at 71% 36%,#5e3f22,transparent 80%),radial-gradient(ellipse 5% 7% at 30% 66%,#4c331b,transparent 80%),
     linear-gradient(to top,rgba(70,45,22,.95) 0,rgba(88,58,30,.8) 16%,rgba(88,58,30,.35) 30%,transparent 46%)}
 .stage.slip .mudcoat{opacity:1}
-.stage.slip .bot img{animation:slipjit .16s linear infinite}
-@keyframes slipjit{25%{transform:translate(-1.5px,.5px) rotate(-.6deg)}75%{transform:translate(1.5px,-.5px) rotate(.6deg)}}
+.stage.slip .bot img{animation:slipjit 1.7s ease-in-out infinite;transform-origin:30% 86%;-webkit-mask:linear-gradient(#000 83%,transparent 88%);mask:linear-gradient(#000 83%,transparent 88%)}   /* el pie de las ruedas, metido en el barro */
+@keyframes slipjit{0%,100%{transform:none}16%{transform:translateX(-1.6%) rotate(-.5deg)}30%{transform:translateX(-1.1%) rotate(.3deg)}52%{transform:translateX(.7%) rotate(1.1deg)}66%{transform:translateX(.3%) rotate(.7deg)}80%{transform:translateX(-.5%) rotate(.9deg)}}   /* tira hacia delante, no agarra, y vuelve al hoyo hundiendo la parte de atrás */
 .stage.stuckl .bot{bottom:17%}
 .stage.stuckl .body3d{transform:rotateZ(9deg);transform-origin:88% 92%}
 .stage.stuckl .bot img{animation:wobble 2.8s ease-in-out infinite}
@@ -603,7 +602,7 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 .stage.slip .campo{opacity:1}
 .stage.slip .campo .barro{display:block}
 .stage.slip .mudpool{display:none}
-.stage.r3d.slip .bot{width:min(54%,280px)}   /* algo más pequeño: que se vea el charco alrededor */
+.stage.r3d.slip .bot{width:min(54%,280px);bottom:27%}   /* algo más pequeño y a la altura del charco: dentro de él, no delante */
 /* Diario: lista del día con horas */
 .dnav{margin-left:auto;display:inline-flex;gap:6px}
 .dnav .chip{min-width:44px;min-height:44px;padding:0;justify-content:center}
@@ -2667,8 +2666,8 @@ addEventListener('keydown', e => {
   for (let i = 0; i < 18; i++) { const b = document.createElement('b'); b.style.setProperty('--k', i % 8); b.style.left = (70 + Math.random() * 20) + '%'; b.style.setProperty('--dx', (20 + Math.random() * 70) + 'px'); b.style.setProperty('--dy', -(30 + Math.random() * 60) + 'px'); b.style.animationDelay = (Math.random() * 1) + 's'; fx.appendChild(b); }
   // barro que salta (patinando): grumos de varios tamaños que suben y caen con la gravedad
   { const m = document.getElementById('mudfx'); let h = '';
-    for (let i = 0; i < 72; i++) { const z = 4 + Math.random() * 11 + (i % 7 === 0 ? 7 : 0);
-      h += `<i style="--k:${i % 8};left:${58 + Math.random() * 32}%;width:${(z * 1.3).toFixed(1)}px;height:${(z * 1.3).toFixed(1)}px;--dx:${(-60 + Math.random() * 150).toFixed(0)}px;--dy:${-(30 + Math.random() * 90).toFixed(0)}px;animation-delay:-${(Math.random() * 1.15).toFixed(2)}s;animation-duration:${(.8 + Math.random() * .7).toFixed(2)}s"></i>`; }
+    for (let i = 0; i < 34; i++) { const z = i % 9 ? 3 + Math.random() * 6 : 11, t = (.6 + Math.random() * .4).toFixed(2), d = (-Math.random() * 2).toFixed(2);
+      h += `<i style="--k:${i % 8};width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;--dx:${(18 + Math.random() * 92).toFixed(0)}px;--dy:${-(8 + Math.random() * 46).toFixed(0)}px;animation-delay:${d}s;animation-duration:${t}s"></i>`; }
     m.innerHTML = h; }
   // hierba en primer plano para dar profundidad: dos capas (detrás más baja y oscura), cada brizna con su
   // degradado de la base a la punta, inclinaciones distintas y alguna florecilla
@@ -2777,7 +2776,7 @@ addEventListener('keydown', e => {
   let WR = {vuelta: 72, radio: .095}, girado = 0, xAntes = null, ANCHO = .787;
   const wheelStep = f => {
     if (!WF) { xAntes = null; return 0; }
-    if (has('slip')) return Math.floor(performance.now() / 55) % 12;
+    if (has('slip')) return Math.floor(performance.now() / 18) % 12;
     if (!has('mowing') && !has('homing') && !has('leaving')) { xAntes = null; return 0; }
     const r = botEl.getBoundingClientRect(), x = r.left - scene.getBoundingClientRect().left;
     const d = xAntes == null ? 0 : x - xAntes;
