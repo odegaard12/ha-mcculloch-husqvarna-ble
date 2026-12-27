@@ -802,6 +802,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
         <div class="card">
           <h2>Batería · últimas 24 h <span class="muted" id="sparkinfo"></span></h2>
           <svg class="spark" id="spark" viewBox="0 0 300 90" preserveAspectRatio="none"></svg>
+          <div class="tlh"><span>-24 h</span><span>-18</span><span>-12</span><span>-6</span><span>ahora</span></div>
         </div>
         <div class="card">
           <h2>Cortado · 7 días <span class="muted" id="weekmowtot"></span></h2>
@@ -916,7 +917,12 @@ try {
 document.body.dataset.kind = KIND;
 const $ = s => document.querySelector(s);
 // imagen que falta (la foto del robot no va en el repo): se pone la de respaldo
-const imgAlt = i => { const a = i.dataset?.alt; if (a) { delete i.dataset.alt; i.src = a; } };
+const imgAlt = i => {
+  const a = i.dataset?.alt; if (a) { delete i.dataset.alt; i.src = a; return; }
+  // con mala cobertura una imagen puede fallar una vez: se pide otra vez (hasta 4), si no se quedaba rota hasta recargar
+  const n = +(i.dataset?.n || 0), s = i.src;
+  if (i.tagName === 'IMG' && !i.onerror && n < 4) { i.dataset.n = n + 1; setTimeout(() => { if (i.src === s) i.src = s; }, 1500 * (n + 1)); }
+};
 document.addEventListener('error', e => imgAlt(e.target), true);
 document.querySelectorAll('img[data-alt]').forEach(i => { if (i.complete && !i.naturalWidth) imgAlt(i); });
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -946,7 +952,8 @@ const ERR = {no_loop_signal:'Sin señal del cable',outside_working_area:'Fuera d
   locked:'Bloqueado con PIN en el robot',battery_temperature_error:'Batería demasiado caliente o fría',battery_trunk_open_timeout:'Tapa de la batería abierta demasiado tiempo',wire_sync:'Sincronizando el cable',charging_station_docking_error:'Error al acoplarse a la base',hbi_error:'Error interno del robot',ota_error:'Error al actualizar el robot',map_error:'Error de mapa',excessive_slope:'Pendiente demasiado fuerte',unreachable_zone:'Zona inalcanzable',unreachable_charging_station:'Base inalcanzable',insufficient_sensor_data:'Faltan datos de los sensores',camera_error:'Error de cámara',rfid_reader_error:'Error del lector RFID',headlight_error:'Error del faro',missing_charging_station:'No encuentra la base',blade_height_adjustment_blocked:'Altura de corte bloqueada'};
 // textos de todas las averías (los mismos que la integración y la tarjeta); ERR queda de respaldo sin red
 let ERRS = {};
-fetch('static/errores_es.json?v=1', {cache: 'no-cache'}).then(r => r.json()).then(j => { ERRS = j; if (Object.keys(states).length) render(); try { renderDiary(); } catch (_) {} }).catch(() => {});
+const cargaErrs = (n = 1) => fetch('static/errores_es.json?v=1', {cache: 'no-cache'}).then(r => r.json()).then(j => { ERRS = j; if (Object.keys(states).length) { render(); loadErrors(); } try { renderDiary(); } catch (_) {} }).catch(() => { if (n < 6) setTimeout(cargaErrs, 2000 * n, n + 1); });
+cargaErrs();
 const errText = c => {
   if (!c) return '—';
   if (/^desconocido_\d+$/.test(c)) return 'Error desconocido (código ' + c.split('_')[1] + ')';
@@ -1239,7 +1246,7 @@ async function svc(domain, service, entity_id, label, extra = {}, quiet = false)
 
 /* ---------- navegación ---------- */
 function show(v){
-  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('nav.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false'); });
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   try { localStorage.setItem('vista', v); } catch(e) {}
   if (v === 'inicio') dispatchEvent(new Event('resize'));
@@ -2561,7 +2568,7 @@ async function loadHistory(){
     if (pts.length < 2) { $('#spark').innerHTML = '<text x="150" y="48" text-anchor="middle" fill="currentColor" opacity=".5" font-size="11">Sin datos de batería en estas 24 h</text>'; return; }
     const t0 = Date.now() - 864e5, x = t => Math.max(0, (t - t0) / 864e5 * 300), y = v => 84 - v * 0.78;
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ') + ` L300,${y(pts.at(-1).v).toFixed(1)}`;
-    $('#spark').innerHTML = `<path d="${d} L300,88 L${x(pts[0].t).toFixed(1)},88Z" fill="var(--brand-soft)"/><path d="${d}" fill="none" stroke="var(--brand)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;
+    $('#spark').innerHTML = `<path d="${d} L300,88 L${x(pts[0].t).toFixed(1)},88Z" fill="var(--brand-soft)"/><path d="M0,45H300" stroke="currentColor" opacity=".18" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="var(--brand)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;
     const vs = pts.map(p => p.v); $('#sparkinfo').textContent = `${Math.min(...vs)}–${Math.max(...vs)} %`;
   } catch(e) { lastHist = 0; }  // sin red: se vuelve a pedir en cuanto vuelva
 }

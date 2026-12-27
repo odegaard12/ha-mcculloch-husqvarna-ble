@@ -49,7 +49,7 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 
 | | |
 |---|---|
-| **Versión** | 0.3.97 (integración, tarjeta y app) |
+| **Versión** | 0.3.98 (integración, tarjeta y app) |
 | **Probado en** | McCulloch ROB S800 y Worx Landroid L |
 | **Bluetooth** | se reconecta solo; sin conexión reintenta cada 10 s, y el emparejamiento nunca se borra solo: solo se sustituye al pulsar «Conectar ahora» |
 | **Punto débil conocido** | el robot solo deja emparejar un rato tras activar su Bluetooth; si lo olvida hay que despertarlo con el PIN y activárselo (la app lo avisa como «Sin Bluetooth») |
@@ -203,7 +203,7 @@ El plazo de "sin conexión" se cuenta con el sensor **Última conexión**, que l
 | `mcculloch_rob.set_schedule` | Sustituye el horario: `tasks: [{start: "10:00", end: "14:00", days: [monday, wednesday]}]` |
 | `mcculloch_rob.mow_for` | Corta ahora durante `hours` (0,5–24), saltándose el horario |
 | `mcculloch_rob.park_for` | Aparca durante `hours` (0,5–168) y luego vuelve al horario |
-| `mcculloch_rob.send_command` | Envía cualquier comando del protocolo (avanzado) |
+| `mcculloch_rob.send_command` | Envía cualquier comando del protocolo (avanzado, solo administradores) |
 | `mcculloch_rob.probe` | Lista qué comandos responde tu modelo |
 
 El sensor **Error** sale traducido en HA y lleva el atributo `descripcion` con el texto en español, para usarlo en automatizaciones.

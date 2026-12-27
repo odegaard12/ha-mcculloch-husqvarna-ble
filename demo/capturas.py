@@ -76,14 +76,14 @@ def tarjetas(nav, url: str) -> None:
     p = nav.new_page(viewport={"width": 1100, "height": 1500}, device_scale_factor=1.4)
     p.goto(url)
     p.evaluate("document.getElementById('tarjeta').scrollIntoView()")
-    while not p.evaluate("!!document.querySelector('mcculloch-rob-card')?.shadowRoot?.querySelector('.rbar button')"):
+    while not p.evaluate("!!document.querySelector('mcculloch-rob-card')?.shadowRoot?.querySelector('.rbar [data-e]')"):
         p.wait_for_timeout(200)  # wait_for_function no vale: la política de la página no deja
     p.wait_for_timeout(3000)
     for nombre, escenas in TARJETAS.items():
         fotos = []
         for e in escenas:
             p.evaluate("""e => { const w = document.getElementById('app').contentWindow; w.DEMO.escena(e); w.dispatchEvent(new Event('demo'));
-              document.querySelector('mcculloch-rob-card').shadowRoot.querySelectorAll('.rbar button')[w.DEMO.robot(e) === 'landroid' ? 1 : 0].click(); }""", e)
+              document.querySelector('mcculloch-rob-card').shadowRoot.querySelectorAll('.rbar [data-e]')[w.DEMO.robot(e) === 'landroid' ? 1 : 0].click(); }""", e)
             p.wait_for_timeout(2500)
             caja = p.evaluate("(() => { const r = document.querySelector('mcculloch-rob-card').getBoundingClientRect(); return {x: r.x, y: r.y, width: r.width, height: r.height}; })()")
             fotos.append(imagen(p.screenshot(clip=caja)))

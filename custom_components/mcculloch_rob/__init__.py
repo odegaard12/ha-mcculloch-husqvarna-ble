@@ -14,7 +14,7 @@ from homeassistant.const import CONF_ADDRESS, CONF_CLIENT_ID, CONF_PIN, Platform
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, Event, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from bleak.exc import BleakError
-from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError, ServiceValidationError, Unauthorized
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
@@ -171,7 +171,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return wrapped
 
     async def send_command(call: ServiceCall) -> ServiceResponse:
-        """Envia cualquier comando del protocolo y devuelve la respuesta cruda."""
+        """Envia cualquier comando del protocolo y devuelve la respuesta cruda. Solo administradores."""
+        if call.context.user_id:  # sin usuario es una automatizacion
+            user = await hass.auth.async_get_user(call.context.user_id)
+            if user is None or not user.is_admin:
+                raise Unauthorized(context=call.context)
         coordinator = _coordinator(hass, call.data.get("config_entry_id"))
         protocol = await coordinator.mower.get_protocol()
         name = call.data["command"]

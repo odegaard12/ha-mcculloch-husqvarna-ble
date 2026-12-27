@@ -191,6 +191,24 @@ async def test_switch_and_service(hass: HomeAssistant, fake) -> None:
     assert ("override", {"hours": 3.0}) in FakeMower.instances[-1].sent
 
 
+async def test_send_command_solo_admin(hass: HomeAssistant, fake) -> None:
+    """Un usuario normal de la casa no puede mandar comandos crudos al robot; un administrador, si."""
+    from homeassistant.core import Context
+    from homeassistant.exceptions import Unauthorized
+    await _setup(hass)
+    # el primer usuario que se crea es el propietario (siempre administrador): el normal, despues
+    admin = await hass.auth.async_create_user("admin", group_ids=["system-admin"])
+    normal = await hass.auth.async_create_user("normal", group_ids=["system-users"])
+    assert not normal.is_admin
+
+    async def pide(user):
+        return await hass.services.async_call(DOMAIN, "send_command", {"command": "GetBatteryLevel"}, blocking=True,
+                                              return_response=True, context=Context(user_id=user.id))
+    with pytest.raises(Unauthorized):
+        await pide(normal)
+    assert (await pide(admin))["value"] == 87
+
+
 async def test_config_flow_manual(hass: HomeAssistant, fake) -> None:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert result["step_id"] == "user"

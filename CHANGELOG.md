@@ -2,6 +2,16 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.98
+
+- **La tarjeta ya no promete un corte que no va a haber.** Con el robot en STOP, averiado, atascado o aparcado a propósito seguía diciendo «Próximo corte». Ahora dice que así no sale, o hasta cuándo está aparcado. Si carga o espera en mitad de su franja, dice hasta qué hora dura. El Landroid, al cortar en su horario, también dice hasta qué hora.
+- **Se ve que la orden va en camino.** El botón pulsado late hasta que el robot contesta y no manda dos veces lo mismo. Los demás siguen activos, por si hay que parar.
+- **Con mala cobertura, nada se queda roto.** Si un dibujo o los textos de las averías no llegan a la primera, la app y la tarjeta los piden otra vez; antes se quedaban rotos o en inglés hasta recargar.
+- La gráfica de batería de la app lleva las horas debajo y la marca del 50 %.
+- **Accesibilidad:** en la tarjeta se puede cambiar el nombre con el teclado, y el lector de pantalla dice qué robot está elegido y la batería. En la app dice en qué pestaña se está.
+- **Seguridad:** el servicio `send_command`, que manda comandos directos al robot, solo lo pueden usar los administradores de Home Assistant y las automatizaciones.
+- Al cambiar de robot en la tarjeta, el jardín ya no desaparece un instante.
+
 ## 0.3.97
 
 - **La tarjeta ya no promete lo que no va a pasar.** Con el robot fuera del cable y sin conexión decía «Próximo corte · mañana» y «Se reconecta solo». Ahora dice que así no sale a cortar y qué hacer. También si está boca abajo.

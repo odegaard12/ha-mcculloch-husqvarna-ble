@@ -24,6 +24,7 @@ const T = {
     offlineMsg: 'El robot no responde por Bluetooth: está lejos del receptor o se ha quedado sin batería. Se reconecta solo en cuanto vuelva a responder.',
     offlineLd: 'No llega a la nube de Worx (sin Wi-Fi o apagado). Se reconecta solo.',
     lostMsg: 'Seguramente sigue así, gastando batería: ve a verlo, ponlo bien en el césped y pulsa START en el robot.', wontGo: 'Así no sale a cortar: ve a verlo',
+    hold: 'Aparcado hasta que lo mandes volver al horario', parkedTo: 'Aparcado hasta las',
     lastSaid: 'Lo último que dijo', rain: 'Llueve: espera a que se seque el césped', noLink: 'Sin conexión', away: 'Fuera de alcance', noneOff: 'el horario se verá al conectar',
     pick: 'Robot (entidad lawn_mower)', name: 'Nombre que se ve (opcional)', noEntity: 'No encuentro la entidad',
     pick2: 'Segundo robot (opcional): otro McCulloch o un Landroid', name2: 'Nombre del segundo robot (opcional)',
@@ -49,6 +50,7 @@ const T = {
     offlineMsg: 'The mower is not answering over Bluetooth: it is out of range or its battery is flat. It reconnects by itself as soon as it answers.',
     offlineLd: 'It cannot reach the Worx cloud (no Wi-Fi or switched off). It reconnects by itself.',
     lostMsg: 'It is probably still like that, draining its battery: go and check it, set it right on the lawn and press START on the mower.', wontGo: 'It will not mow like this: go and check it',
+    hold: 'Parked until you resume the schedule', parkedTo: 'Parked until',
     lastSaid: 'Last thing it reported', rain: 'Raining: waiting for the lawn to dry', noLink: 'Offline', away: 'Out of range', noneOff: 'schedule shows up once connected',
     pick: 'Mower (lawn_mower entity)', name: 'Display name (optional)', noEntity: 'Entity not found',
     pick2: 'Second mower (optional): another McCulloch or a Landroid', name2: 'Second mower name (optional)',
@@ -73,7 +75,9 @@ const COLOR = {mowing: '#47d35a', homing: '#47d35a', leaving: '#47d35a', chargin
 
 // textos de las averías (los mismos que el panel y la integración); se cargan una vez para todas las tarjetas
 let ERRS = null;
-const errsReady = fetch(BASE + 'errores_es.json' + VER).then(r => r.json()).then(j => { ERRS = j; }).catch(() => { ERRS = {}; });
+const leeErrs = (n = 1) => fetch(BASE + 'errores_es.json' + VER).then(r => r.json()).then(j => { ERRS = j; })
+  .catch(() => (n < 6 ? new Promise(ok => setTimeout(ok, 2000 * n)).then(() => leeErrs(n + 1)) : null));
+const errsReady = leeErrs();
 
 const CSS = `
 :host{display:block}
@@ -81,12 +85,13 @@ const CSS = `
 ha-card{display:block;overflow:hidden;container-type:inline-size}
 .rbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 10px 8px}
 .rbar[hidden]{display:none}
+.rb{position:relative;display:grid;min-width:0}
 /* cada robot con su foto y su color de marca: el elegido, relleno; el otro, solo con el borde */
-.rbar button{--k:#ffc20e;position:relative;display:flex;align-items:center;gap:8px;min-width:0;border:1.5px solid color-mix(in srgb,var(--k) 45%,transparent);border-radius:14px;padding:6px 8px;cursor:pointer;
+.rbar [data-e]{--k:#ffc20e;position:relative;display:flex;align-items:center;gap:8px;min-width:0;border:1.5px solid color-mix(in srgb,var(--k) 45%,transparent);border-radius:14px;padding:6px 8px;cursor:pointer;
   background:color-mix(in srgb,var(--k) 8%,transparent);color:var(--primary-text-color);font:650 13.5px/1.2 system-ui,sans-serif;text-align:left;transition:background .25s,border-color .25s,transform .15s,box-shadow .25s}
-.rbar button.ld{--k:#f38a12}
-.rbar button:active{transform:scale(.97)}
-.rbar button.on{background:var(--k);border-color:var(--k);color:#1b1b1b;box-shadow:0 4px 14px color-mix(in srgb,var(--k) 40%,transparent)}
+.rbar .ld{--k:#f38a12}
+.rbar [data-e]:active{transform:scale(.97)}
+.rbar .on{background:var(--k);border-color:var(--k);color:#1b1b1b;box-shadow:0 4px 14px color-mix(in srgb,var(--k) 40%,transparent)}
 .rbar .th{width:38px;height:28px;flex:none;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 .rbar .rtx{display:flex;flex-direction:column;min-width:0;flex:1}
 .rbar b{overflow-wrap:anywhere}
@@ -95,11 +100,12 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .rbar small{display:flex;align-items:center;gap:5px;opacity:.75;font-weight:550;font-size:11.5px}
 .rbar small span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}  /* un estado largo no parte la pestaña en dos líneas: la tarjeta daba un salto */
 .rbar small em{flex:none;font-style:normal;margin-left:-2px}
-.rbar button.on small{opacity:.8}
+.rbar .on small{opacity:.8}
 /* lápiz como insignia en la esquina: el nombre y el estado usan todo el ancho y no se parten */
-.rbar .pen{position:absolute;top:-6px;right:-6px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.rbar .pen{border:0;padding:0;cursor:pointer;position:absolute;top:-6px;right:-6px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--card-background-color,#1c1c1c);color:var(--primary-text-color);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.rbar .pen::after{content:"";position:absolute;inset:-4px -4px -12px -12px}  /* se ve pequeño, pero se acierta con el dedo */
 .rbar .pen svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.rbar input{flex:1;min-width:0;border:0;border-radius:8px;padding:6px 8px;font:650 13.5px system-ui,sans-serif;background:rgba(255,255,255,.9);color:#1b1b1b}
+.rbar input{min-width:0;min-height:44px;box-sizing:border-box;width:100%;border:0;border-radius:14px;padding:6px 12px;font:650 13.5px system-ui,sans-serif;background:rgba(255,255,255,.9);color:#1b1b1b}
 .scene.swap .bot,.scene.swap .dockw{animation:swapin .35s cubic-bezier(.2,.7,.2,1)}
 @keyframes swapin{from{opacity:0;transform:translateX(-50%) translateY(6px)}}
 .rbar i{width:7px;height:7px;border-radius:50%;flex:none;background:var(--c,#8a8f92);box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
@@ -110,7 +116,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .b3d .fx{position:absolute;inset:0;z-index:2;pointer-events:none}
 .r3d.s-mowing .b3d{animation:none}            /* con renders el giro lo hacen los fotogramas */
 .b3d.back .rear{transform:scaleX(-1)}           /* de espaldas: recortes al otro lado */
-.scene.loading .bot img{opacity:0}   /* al cambiar de robot, hasta que llega el suyo */
+.scene.loading .bot img,.scene.loading .dockw img{opacity:0}   /* al cambiar de robot, hasta que llega el suyo */
 .r3d .bot img{filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
 /* Landroid sin renders propios: el modelo del McCulloch teñido de naranja */
 .tint .bot img,.tint .dockw img{filter:hue-rotate(-24deg) saturate(1.35) drop-shadow(0 10px 12px rgba(0,0,0,.35))}
@@ -177,6 +183,9 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .acts:not(.ir,.va) .main,.acts.va [data-a=pause]{background:var(--accent,#ffc20e);color:#111}  /* resalta lo que toca: cortando (.va), pausa; si hay que ir a verlo (.ir), nada */
 .acts button:disabled,.chips button:disabled{opacity:.45;cursor:default}
 .acts svg{width:18px;height:18px}
+/* orden en camino (por Bluetooth tarda hasta un minuto): solo late la pulsada; las demás siguen vivas, por si hay que parar */
+button[aria-busy=true]{cursor:progress;animation:espera 1.1s ease-in-out infinite}
+@keyframes espera{50%{opacity:.45}}
 /* muy estrecha (menos de ~300 px): sin iconos en las tres órdenes y con menos margen; con el icono, «Base» se salía de la tarjeta */
 @container (max-width:300px){.acts{padding:12px 10px 8px;gap:6px}.acts button{min-width:0;font-size:13px}.acts svg{display:none}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 14px}
@@ -258,7 +267,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 @keyframes mowpass{0%,90%,100%{translate:16cqw var(--ty,0px)}40%,50%{translate:-16cqw calc(var(--ty,0px) - 2px)}}
 @keyframes home3d{0%{translate:48cqw var(--ty,0px);opacity:0}14%{opacity:1}78%{translate:14cqw var(--ty,0px);opacity:1}92%{translate:13cqw var(--ty,0px);opacity:1}100%{translate:13cqw var(--ty,0px);opacity:0}}
 @keyframes leave3d{0%,15%{translate:0 var(--ty,0px);opacity:1}88%{opacity:1}100%{translate:45cqw var(--ty,0px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.scene *,.scene *::before,.scene *::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){button[aria-busy=true]{animation:none;opacity:.6}.scene *,.scene *::before,.scene *::after{animation:none!important}}
 `;
 
 const HTML = `
@@ -276,7 +285,7 @@ const HTML = `
     <div class="campo front corto"><img src="${BASE}escenas/reposo_delante.webp${VER}" alt="" draggable="false"></div>
     <div class="top">
       <span class="pill" id="pill"><svg viewBox="0 0 24 24"></svg><span></span></span>
-      <span class="bat" id="bat"><i><b></b></i><span></span></span>
+      <span class="bat" id="bat" role="img"><i><b></b></i><span></span></span>
     </div>
   </div>
   <div class="body">
@@ -330,16 +339,16 @@ class McCullochRobCard extends HTMLElement {
 
   // cambiar el nombre desde la barra: se guarda en el registro de entidades de HA (lo ve todo el mundo, en
   // cualquier móvil). Vacío = vuelve al nombre de siempre. Enter o salir del campo guarda; Esc cancela.
-  _rename(btn) {
-    if (!btn || this._renaming) return;
-    const entity = btn.dataset.e, b = btn.querySelector('b');
+  _rename(rb) {
+    if (!rb || this._renaming) return;
+    const btn = rb.querySelector('[data-e]'), entity = btn.dataset.e, b = btn.querySelector('b');
     const inp = document.createElement('input');
     inp.value = b.textContent; inp.maxLength = 40; inp.setAttribute('aria-label', this._t('rename'));
     this._renaming = true;
-    btn.querySelector('.rtx').replaceWith(inp); btn.querySelector('.pen')?.remove();
+    rb.replaceChildren(inp);  // fuera del botón: dentro, la barra espaciadora lo pulsaba
     inp.focus(); inp.select();
     let done = false;
-    const finish = async save => {
+    const finish = async (save, tecla) => {
       if (done) return; done = true;
       const v = inp.value.trim();
       if (save && v !== b.textContent) {
@@ -349,8 +358,9 @@ class McCullochRobCard extends HTMLElement {
       this._renaming = false;
       this.shadowRoot.getElementById('rbar').dataset.k = '';  // redibuja con el nombre nuevo
       this._update();
+      if (tecla) this.shadowRoot.querySelector('.pen')?.focus();
     };
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') finish(true, true); if (e.key === 'Escape') finish(false, true); });
     inp.addEventListener('blur', () => finish(true));
   }
 
@@ -503,6 +513,11 @@ class McCullochRobCard extends HTMLElement {
   _build() {
     const root = this.attachShadow({mode: 'open'});
     root.innerHTML = `<style>${CSS}</style>${HTML}`;
+    // un dibujo que falla una vez (wifi floja) se pide de nuevo; el del robot ya lleva sus propios reintentos
+    root.addEventListener('error', e => {
+      const i = e.target, n = +(i.dataset?.n || 0), s = i.src;
+      if (i.tagName === 'IMG' && !i.onerror && n < 4) { i.dataset.n = n + 1; setTimeout(() => { if (i.src === s) i.src = s; }, 1500 * (n + 1)); }
+    }, true);
     this._setImage();
     errsReady.then(() => this._hass && this._update());
     const fx = root.getElementById('fx');
@@ -526,12 +541,13 @@ class McCullochRobCard extends HTMLElement {
     new IntersectionObserver(([e]) => { this._lejos = !e.isIntersecting; this._wake(); }).observe(scene);
     root.getElementById('rbar').addEventListener('click', e => {
       if (e.target.closest('input')) return;
-      if (e.target.closest('[data-pen]')) { e.stopPropagation(); this._rename(e.target.closest('button')); return; }
-      const b = e.target.closest('button'); if (!b || b.dataset.e === this._sel) return;
+      if (e.target.closest('.pen')) { this._rename(e.target.closest('.rb')); return; }
+      const b = e.target.closest('[data-e]'); if (!b || b.dataset.e === this._sel) return;
       this._sel = b.dataset.e;
       try { localStorage.setItem('mcrob_sel_' + this._config.entity, this._sel); } catch (err) { /* sin almacenamiento */ }
       this._fr = null; this._tries = 0;
-      scene.classList.remove('r3d', 'tint', 'swap'); void scene.offsetWidth; scene.classList.add('swap');
+      // el jardín (.r3d) se queda puesto mientras llega el otro robot: al quitarlo se veía un instante sin césped
+      scene.classList.remove('tint', 'swap'); scene.classList.toggle('ld3d', this._kind(this._sel) === 'landroid'); void scene.offsetWidth; scene.classList.add('swap');
       setTimeout(() => scene.classList.remove('swap'), 400);
       root.getElementById('scene').dataset.s = '';
       this._setImage();
@@ -540,15 +556,21 @@ class McCullochRobCard extends HTMLElement {
     root.querySelector('.acts').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       const svc = {start: 'start_mowing', pause: 'pause', dock: 'dock'}[b.dataset.a];
-      this._call('lawn_mower', svc, this._sel);
+      this._orden(b.dataset.a, 'lawn_mower', svc, this._sel);
     });
     root.querySelector('.chips').addEventListener('click', e => {
       const b = e.target.closest('button'); const id = b && this._ids(this._sel)[b.dataset.b];
       if (!id) return;
-      if (b.dataset.b !== 'connect') return void this._call('button', 'press', id);
-      this._conn = b.disabled = true;  // tarda hasta un minuto: que no se pulse dos veces
-      this._call('button', 'press', id).finally(() => { this._conn = b.disabled = false; });
+      this._orden(b.dataset.b, 'button', 'press', id);
     });
+  }
+
+  // mientras el robot contesta, el botón pulsado lo enseña y no se puede mandar otra vez lo mismo
+  _orden(k, domain, service, id) {
+    const clave = this._sel + '|' + k, van = (this._van ||= new Set());
+    if (van.has(clave)) return;
+    van.add(clave); this._update();
+    this._call(domain, service, id).finally(() => { van.delete(clave); this._update(); });
   }
 
   // una orden que falla (robot que dice que no, Bluetooth cortado) sale como aviso de HA, no se pierde en silencio
@@ -644,20 +666,23 @@ class McCullochRobCard extends HTMLElement {
       const key = robots.map(x => { const q = this._status(x.entity); return [x.entity, q.s, q.msg, q.caso, q.bat, name(x), x.entity === this._sel].join('|'); }).join(';');
       if (bar.dataset.k !== key) {
         bar.dataset.k = key;
+        const foco = this.shadowRoot.activeElement, vuelve = foco && bar.contains(foco) ? (foco.dataset.e ? `[data-e="${foco.dataset.e}"]` : '.pen') : null;
         bar.replaceChildren(...robots.map(x => {
-          const q = this._status(x.entity), b = document.createElement('button'), on = x.entity === this._sel;
+          const q = this._status(x.entity), rb = document.createElement('div'), b = document.createElement('button'), on = x.entity === this._sel;
+          rb.className = 'rb'; rb.appendChild(b); b.setAttribute('aria-pressed', on);
           b.dataset.e = x.entity;
           b.className = (on ? 'on ' : '') + (q.kind === 'landroid' ? 'ld' : '');
-          b.innerHTML = `<img class="th" alt=""><span class="rtx"><b></b><small><i></i><span></span><em></em></small></span>`
-            + (on ? `<span class="pen" data-pen title="${this._t('rename')}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></span>` : '');
+          b.innerHTML = `<img class="th" alt=""><span class="rtx"><b></b><small><i></i><span></span><em></em></small></span>`;
+          if (on) rb.insertAdjacentHTML('beforeend', `<button class="pen" title="${this._t('rename')}" aria-label="${this._t('rename')}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></button>`);
           b.querySelector('.th').src = `${BASE}${this._dir3d(x.entity)}icono.webp${VER}`;
           b.querySelector('i').style.setProperty('--c', q.col);
           b.querySelector('b').textContent = name(x);
           const st = q.msg ? this._t(q.msg) : q.caso ? this._t(q.caso) : q.away ? this._t('away') : q.s === 'offline' && q.kind === 'landroid' ? this._t('noLink') : this._t(q.s);
           b.querySelector('small span').textContent = st;
           b.querySelector('small em').textContent = isNaN(q.bat) ? '' : `· ${q.bat}%`;
-          return b;
+          return rb;
         }));
+        if (vuelve) bar.querySelector(vuelve)?.focus();  // con teclado, el foco no se pierde al cambiar la batería
       }
     }
     const me = robots.find(x => x.entity === this._sel);
@@ -692,6 +717,7 @@ class McCullochRobCard extends HTMLElement {
     const batEl = r.getElementById('bat');
     batEl.hidden = isNaN(bat);
     if (!isNaN(bat)) {
+      batEl.setAttribute('aria-label', `${this._t('battery')}: ${bat}%${charging ? ', ' + this._t('charging') : ''}`);
       batEl.lastChild.textContent = (charging ? '⚡ ' : '') + bat + '%';
       const fill = batEl.querySelector('b');
       fill.style.width = Math.max(4, bat * .17) + 'px';
@@ -703,7 +729,7 @@ class McCullochRobCard extends HTMLElement {
     // horario: el de ahora si el robot está conectado; si no, el último guardado en este navegador.
     // Una lista vacía con tareas contadas es una lectura fallida: no vale ni borra la copia buena.
     const key = 'mcrob_tasks_' + this._sel;
-    let tasks = q.st('schedule')?.attributes?.tareas, stale = false;
+    let tasks = kind === 'landroid' ? this._slots(nx) : q.st('schedule')?.attributes?.tareas, stale = false;
     if (Array.isArray(tasks) && !tasks.length && Number(q.st('schedule')?.state) > 0) tasks = undefined;
     try {
       if (Array.isArray(tasks)) {
@@ -714,10 +740,12 @@ class McCullochRobCard extends HTMLElement {
     const fromSchedule = Array.isArray(tasks) ? this._nextFromTasks(tasks) : null;
     // el sensor guarda el último valor: si ya pasó (robot lejos), vale más el horario
     const nxOk = nx && !['unknown', 'unavailable', ''].includes(nx.state) && new Date(nx.state) > Date.now() - 6e4;
-    const until = kind !== 'landroid' && ['mowing', 'leaving'].includes(s) ? this._until(tasks, q.st('override')) : null;
-    // vuelve a la base en mitad de su franja: aún puede salir hoy, «Próximo corte: el viernes» engañaba. Aparcado a propósito, no
-    const slot = kind !== 'landroid' && s === 'homing' && q.st('mode')?.state !== 'home' && !['forcedpark', 'forcedmow'].includes(q.st('override')?.state) ? this._until(tasks) : null;
-    if (until || slot) nextTxt = this._t(until ? 'until' : 'slot') + ' ' + (until || slot);
+    const until = ['mowing', 'leaving'].includes(s) ? this._until(tasks, q.st('override')) : null;
+    // vuelve, carga o espera en mitad de su franja: aún puede salir hoy, «Próximo corte: el viernes» engañaba. Aparcado a propósito, no
+    const slot = kind !== 'landroid' && !offline && ['homing', 'charging', 'docked', 'paused'].includes(s) && q.st('mode')?.state !== 'home' && !['forcedpark', 'forcedmow'].includes(q.st('override')?.state) ? this._until(tasks) : null;
+    const park = offline || ['mowing', 'leaving'].includes(s) ? null : this._parked(q);
+    if (park) nextTxt = park;
+    else if (until || slot) nextTxt = this._t(until ? 'until' : 'slot') + ' ' + (until || slot);
     else if (!nxOk && fromSchedule) {
       nextTxt = this._t('next') + ' · ' + fromSchedule + (stale || offline ? ' · ' + this._t('lastData') : '');
     } else if (nxOk) {
@@ -730,7 +758,7 @@ class McCullochRobCard extends HTMLElement {
       nextTxt = this._t('next') + ' · ' + (dd === 0 ? this._t('today') : dd === 1 ? this._t('tomorrow')
         : d.toLocaleDateString(lang, {weekday: 'short', day: 'numeric', timeZone: tz})) + ' ' + tm;
     }
-    if (q.perdido || s === 'upside') nextTxt = this._t('wontGo');   // prometer el próximo corte engañaba: hasta que alguien vaya, no sale
+    if (q.perdido || s === 'upside' || (s === 'error' && q.msg !== 'chargeFail') || ['stopBtn', 'stuck', 'gardenStop'].includes(q.msg)) nextTxt = this._t('wontGo');   // prometer el próximo corte engañaba: hasta que alguien vaya, no sale
     r.getElementById('next').textContent = nextTxt;
     // fuera de alcance: cuándo se supo de él por última vez (sensor siempre disponible)
     // sin la entidad (nombre mal escrito o integración quitada) no es un problema de Bluetooth ni de la nube
@@ -757,9 +785,11 @@ class McCullochRobCard extends HTMLElement {
       alEl.replaceChildren();
       if (alTxt) { const div = document.createElement('div'); div.className = alCls; div.textContent = alTxt; alEl.appendChild(div); }
     }
+    const va = (b, k) => b.setAttribute('aria-busy', !!this._van?.has(this._sel + '|' + k));
     r.querySelectorAll('.acts button').forEach(b => {
       b.lastChild.textContent = this._t(b.dataset.a);
       b.disabled = offline || q.msg === 'stopBtn';
+      va(b, b.dataset.a);
     });
     r.querySelector('.acts').classList.toggle('ir', offline || ['upside', 'lifted', 'error'].includes(s) || ['chargeFail', 'stopBtn'].includes(q.msg));
     r.querySelector('.acts').classList.toggle('va', ['mowing', 'leaving'].includes(s) && !offline);
@@ -770,8 +800,30 @@ class McCullochRobCard extends HTMLElement {
       b.textContent = this._t(chipText[b.dataset.b]);
       const conn = b.dataset.b === 'connect';  // solo hace falta sin conexión, y es el único que entonces sirve
       b.hidden = !q.ids[b.dataset.b] || (conn && !offline);
-      b.disabled = conn ? !!this._conn : offline || q.msg === 'stopBtn';
+      b.disabled = !conn && (offline || q.msg === 'stopBtn');
+      va(b, b.dataset.b);
     });
+  }
+
+  // Landroid: sus franjas vienen en el sensor del próximo horario; se pasan al formato del McCulloch (sin conexión no vienen)
+  _slots(nx) {
+    const l = nx?.attributes?.slots;
+    return Array.isArray(l) ? l.filter(x => x.duration > 0 && /^\d+:\d+/.test(x.start)).map(x => {
+      const [h, m] = x.start.split(':').map(Number);
+      return {start_time_in_minutes: h * 60 + m, duration_in_minutes: x.duration, ['on_' + x.day]: true};
+    }) : undefined;
+  }
+
+  // aparcado a propósito (siempre, o N horas): el próximo corte del horario no se cumple
+  _parked(q) {
+    if (q.kind === 'landroid') return null;
+    if (q.st('mode')?.state === 'home') return this._t('hold');
+    const o = q.st('override');
+    if (o?.state !== 'forcedpark') return null;
+    const end = new Date(Date.parse(o.attributes?.inicio) + Number(o.attributes?.duracion_s) * 1e3);
+    if (!(end > Date.now())) return null;
+    const l = this._hass.locale?.language, hoy = end.toDateString() === new Date().toDateString();
+    return `${this._t('parkedTo')} ${end.toLocaleTimeString(l, {hour: '2-digit', minute: '2-digit'})}${hoy ? '' : ` (${end.toLocaleDateString(l, {weekday: 'short', day: 'numeric'})})`}`;
   }
 
   // cortando: hasta qué hora, por la orden de «cortar N horas» o por la franja de ahora (también la que viene de anoche)

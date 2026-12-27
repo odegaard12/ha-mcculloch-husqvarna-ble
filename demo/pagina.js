@@ -36,7 +36,7 @@ function hass(){
 // la tarjeta está más abajo: se carga al acercarse, y así el móvil de arriba sale antes
 const cerca = new Promise(ok => { const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { o.disconnect(); ok(); } }, {rootMargin: '500px'}); o.observe(document.getElementById('tarjeta')); });
 const pinta = () => { if (tarjeta && D) tarjeta.hass = hass(); };
-const eligeRobot = () => { if (!tarjeta || !D) return; pinta(); const n = D.robot(escena) === 'landroid' ? 1 : 0; tarjeta.shadowRoot?.querySelectorAll('.rbar button')[n]?.click(); };
+const eligeRobot = () => { if (!tarjeta || !D) return; pinta(); const n = D.robot(escena) === 'landroid' ? 1 : 0; tarjeta.shadowRoot?.querySelectorAll('.rbar [data-e]')[n]?.click(); };
 
 async function conecta(){
   const w = marco.contentWindow;

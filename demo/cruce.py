@@ -83,11 +83,11 @@ def main() -> int:
         p = nav.new_page(viewport={"width": 1300, "height": 850})
         p.goto(f"http://127.0.0.1:{srv.server_port}/")
         p.locator("#tarjeta").scroll_into_view_if_needed()
-        p.locator("mcculloch-rob-card .rbar button").nth(1).wait_for(timeout=60000)
+        p.locator("mcculloch-rob-card .rbar [data-e]").nth(1).wait_for(timeout=60000)
         for n, (robot, escena) in enumerate(((MC, "cortando"), (LD, "ld_cortando"))):
             p.evaluate("e => document.querySelector('#app').contentWindow.DEMO.escena(e)", escena)
             p.wait_for_timeout(1000)
-            p.locator("mcculloch-rob-card .rbar button").nth(n).click()
+            p.locator("mcculloch-rob-card .rbar [data-e]").nth(n).click()
             suyos = [x for r, x in todos if r == robot]
             for i in range(0, len(suyos), 50):
                 for x, dice in zip(suyos[i:i + 50], p.frames[1].evaluate(MIRA, [robot, suyos[i:i + 50]]), strict=True):
