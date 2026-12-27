@@ -41,8 +41,9 @@ async def main():
         r = await c.get("/api/salud")
         assert r.status == 503 and await r.json() == {"ok": True, "ha": False}
         # cabeceras de seguridad en todo
-        for path in ("/", "/api/sesion"):
+        for path in ("/", "/api/sesion", "/noexiste", "/static/", "/static/nada.png", "/api/nada"):
             h = (await c.get(path)).headers
+            assert "Server" not in h, path
             assert "frame-ancestors 'self'" in h.get("Content-Security-Policy", ""), path
             assert h.get("X-Content-Type-Options") == "nosniff", path
             assert "unsafe-inline" not in h["Content-Security-Policy"].split("style-src")[0], path
@@ -51,6 +52,12 @@ async def main():
         import re
         real = (Path(__file__).parent / "robot" / "index.html").read_text(encoding="utf-8")
         assert server.csp(real).count("'sha256-") == real.count("<script>") == 2
+        # la app no usa ningún atributo que el servidor no le mande, y lo que no usa no sale
+        usados = set(re.findall(r"attributes\??\.([a-z_0-9]+)", real))
+        assert usados and usados <= server.ATTRS, usados - server.ATTRS
+        assert server.slim({"entity_id": "sensor.x", "state": "1", "last_changed": "a", "last_updated": "b", "last_reported": "c",
+                            "context": {"user_id": "u"}, "attributes": {"friendly_name": "X", "serial_number": "9", "latitude": 1}}) == {
+            "entity_id": "sensor.x", "state": "1", "last_changed": "a", "last_updated": "b", "attributes": {"friendly_name": "X"}}
         assert not re.search(r"<[^>]*\son(click|error|load|input|change|submit)=", real)
         r = await c.get("/api/historial?d=999")
         assert r.status == 401  # sin sesión ni con parámetros raros

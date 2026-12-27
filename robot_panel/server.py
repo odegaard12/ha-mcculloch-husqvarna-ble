@@ -62,6 +62,18 @@ def proxy_states(data: list[dict], proxy: str) -> list[dict]:
             and s["entity_id"].split(".", 1)[1].startswith(proxy + "_")]
 
 
+# lo único que la app usa de cada entidad. HA manda más (quién dio la última orden, la posición o el número de serie si
+# la integración los pone) y no tiene por qué salir hacia los móviles
+ATTRS = {"friendly_name", "unit_of_measurement", "options", "min", "max", "step", "installed_version",
+         "pide_emparejar", "se_oye", "tareas", "slots", "schedule_entries", "inicio", "duracion_s", "avisos", "total",
+         "incidentes", "medido", "receptor", "peor_24h", "mejor_24h", "muestras_24h"}
+
+
+def slim(s: dict) -> dict:
+    return {**{k: s[k] for k in ("entity_id", "state", "last_changed", "last_updated") if k in s},
+            "attributes": {k: v for k, v in (s.get("attributes") or {}).items() if k in ATTRS}}
+
+
 def entity_re(ids: list[str]) -> re.Pattern:
     # una sola entidad de alguno de los robots, nunca una lista separada por comas (HA la trocearía)
     return re.compile(rf"(lawn_mower|button|switch|number|select)\.({'|'.join(map(re.escape, ids))})(_[a-z0-9_]+)?")
@@ -550,7 +562,8 @@ def make_app() -> web.Application:
         seen = set(visible(req))
         out = [s for s in data if robot_of(s["entity_id"].split(".", 1)[1]) in seen]
         # el receptor va con el McCulloch: si ese robot está cerrado, tampoco se ve
-        return web.json_response(out + (proxy_states(data, proxy) if PREFIX in seen else []))
+        out += proxy_states(data, proxy) if PREFIX in seen else []
+        return web.json_response([slim(s) for s in out])
 
     async def salud(req):
         """Para el despliegue y la vigilancia: ¿sirve y llega a HA? Sin PIN y sin datos del robot."""
@@ -788,24 +801,30 @@ def make_app() -> web.Application:
         return web.json_response(cut_offline(pts, series.get(live, [])) if live else pts)
 
     @web.middleware
-    async def no_cache(req, handler):
+    async def https_y_gzip(req, handler):
         # entrada desde internet por http (Cloudflare lo deja pasar): a https, que el PIN no viaje en claro
         if req.headers.get("CF-Connecting-IP") and req.headers.get("X-Forwarded-Proto") == "http" and req.method == "GET":
             raise web.HTTPPermanentRedirect(f"https://{req.host}{req.path_qs}")
-        # Cloudflare guarda los estaticos 4 h por defecto: que revalide siempre.
         resp = await handler(req)
+        # comprimido (la página pasa de 248 a 78 KB): por internet ya lo hace Cloudflare, en la red de casa nadie
+        if isinstance(resp, web.Response) and resp.status == 200 and resp.body and len(resp.body) > 1000:
+            resp.enable_compression()
+        return resp
+
+    async def cabeceras(req, resp):
+        """En TODA respuesta, también las de error (404, 405, 500), que no pasan por el final de los middlewares."""
+        # Cloudflare guarda los estaticos 4 h por defecto: que revalide siempre.
         if not req.path.startswith("/api/"):
             resp.headers["Cache-Control"] = "no-cache"
         else:  # nada de datos del robot en cachés (de Cloudflare, del navegador ni de un proxy)
             resp.headers.setdefault("Cache-Control", "no-store")
         resp.headers.update(SECURITY_HEADERS)
         resp.headers.setdefault("Content-Security-Policy", csp())
-        # comprimido (la página pasa de 248 a 78 KB): por internet ya lo hace Cloudflare, en la red de casa nadie
-        if isinstance(resp, web.Response) and resp.status == 200 and resp.body and len(resp.body) > 1000:
-            resp.enable_compression()
-        return resp
+        resp.headers.popall("Server", None)  # sin decir qué programa ni qué versión corre aquí
 
-    app = web.Application(middlewares=[no_cache, auth])
+    # lo más grande que llega es la lista de avisos de la otra Pi (unos 30 KB)
+    app = web.Application(middlewares=[https_y_gzip, auth], client_max_size=128 * 1024)
+    app.on_response_prepare.append(cabeceras)
     app.router.add_get("/api/sesion", sesion)
     app.router.add_post("/api/login", login)
     app.router.add_post("/api/logout", logout)

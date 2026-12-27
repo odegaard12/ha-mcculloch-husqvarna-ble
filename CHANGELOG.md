@@ -2,6 +2,14 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.97
+
+- **La tarjeta ya no promete lo que no va a pasar.** Con el robot fuera del cable y sin conexión decía «Próximo corte · mañana» y «Se reconecta solo». Ahora dice que así no sale a cortar y qué hacer. También si está boca abajo.
+- **Menos datos hacia el móvil.** El servidor de la app solo manda lo que la app usa; antes reenviaba también campos internos de Home Assistant. Cada lectura pesa un 40 % menos.
+- **Seguridad del servidor:** las páginas de error llevan las mismas protecciones que el resto, ya no se anuncia qué programa y versión hay detrás y se rechazan antes las peticiones enormes.
+- **Accesibilidad:** los interruptores apagados se distinguen bien, los botones de los días y los interruptores se tocan mejor, con teclado se ve dónde se está, el lector de pantalla dice el estado y las averías cuando cambian (y nada con la app bloqueada), y no hay letra de menos de 12 px.
+- Sin conexión, en Datos pone «Lo último que se supo» en vez de «Ahora mismo».
+
 ## 0.3.96
 
 - **Al volver a la app tras un rato fuera** enseñaba el estado viejo como si fuera «en directo» hasta que contestaba el servidor. Ahora pone «actualizando…» mientras tanto.

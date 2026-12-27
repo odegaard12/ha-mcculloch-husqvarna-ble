@@ -38,6 +38,10 @@ input,select,textarea{font-size:max(16px,1em)!important}
 button,.chip,.pad button,nav.tabs button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior-y:contain}
 button,input{font:inherit;color:inherit}
+/* con teclado se ve dónde se está, también en los interruptores (su casilla es invisible) y sobre lo oscuro */
+:focus-visible,.sw input:focus-visible+span{outline:3px solid var(--info);outline-offset:2px}
+.scene :focus-visible,.lock :focus-visible{outline-color:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .app{max-width:1120px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right)) calc(92px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}  /* en horizontal, a un lado de la isla */
 /* Sin franja fija arriba: iOS 26 en modo app ya pone su propio degradado detrás de la hora, y una franja fija opaca
    debajo lo duplicaba y lo hacía más marcado. La hora queda sobre el color de fondo de la página. */
@@ -189,18 +193,11 @@ nav.tabs button.on{color:var(--brand-ink);background:var(--brand);font-weight:70
   .actions{padding:10px 12px 8px}.hero .actions button{height:46px}
 }
 .scene canvas{display:block;width:100%!important;height:100%!important;touch-action:pan-y}
-.scene .fallback{position:absolute;inset:0;display:grid;place-items:center}
-.scene .fallback svg{width:60%;max-width:260px}
 .sstate{position:absolute;left:12px;top:10px;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;padding:6px 12px;border-radius:18px;max-width:calc(100% - 24px);line-height:1.25;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff}
 .sstate{z-index:5}  /* sin borde de color: en una píldora redonda se dibujaba como una media luna torcida; el color ya va en el icono */
 .sstate svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--c,#ffc20e);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.scene .hint{position:absolute;right:12px;top:10px;font-size:11px;opacity:.75;background:rgba(255,255,255,.1);padding:3px 8px;border-radius:99px}
 .hero .body{padding:2px 18px 16px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
-.ring{position:relative;width:92px;height:92px}
-.ring svg{transform:rotate(-90deg)}
-.ring .n{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
-.ring b{font-size:23px;line-height:1}.ring small{display:block;font-size:11px;opacity:.8}
-.status small{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;opacity:.65;font-weight:700;margin-bottom:2px}
+.status small{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;opacity:.65;font-weight:700;margin-bottom:2px}
 .status b{display:block;font-size:21px;line-height:1.2}
 .status span{opacity:.8;font-size:13.5px}
 .facts:empty{display:none}
@@ -261,7 +258,6 @@ button:disabled{opacity:.5;cursor:wait}
 .chip:hover{background:var(--brand-soft)}
 .btn{border:0;border-radius:14px;padding:11px 16px;background:var(--brand);color:var(--brand-ink);font-weight:700;cursor:pointer;min-height:44px}
 .btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:600}
-.next .big{font-size:26px;font-weight:780;letter-spacing:-.01em}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{background:var(--bg);border-radius:16px;padding:12px}
 .stat b{display:block;font-size:21px}.stat small{color:var(--muted)}
@@ -273,7 +269,7 @@ button:disabled{opacity:.5;cursor:wait}
 .week .bar{position:relative;height:18px;border-radius:9px;background:var(--line)}
 .week .bar b{position:absolute;top:0;bottom:0;border-radius:9px;background:var(--brand)}
 .week .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--bad);border-radius:2px}
-.hours{grid-column:2;display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+.hours{grid-column:2;display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
 .task{border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px;background:var(--bg)}
 .task .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .task input[type=time]{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;min-height:42px;font-size:16px}
@@ -281,15 +277,10 @@ button:disabled{opacity:.5;cursor:wait}
 /* los 7 días siempre en una fila (antes el domingo bajaba solo a otra línea en móviles estrechos) */
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,40px));gap:6px;margin-top:10px;justify-content:space-between}
 .days button{width:100%;aspect-ratio:1;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+/* se tocan con el dedo: la zona que responde llega a 44 px sin que se vean más grandes */
+.days button,.sw{position:relative}.days button::before,.sw::before{content:"";position:absolute;inset:-5px -3px}.sw::before{inset:-7px -6px}
 .days button.on{background:var(--brand);color:var(--brand-ink);border-color:transparent}
 /* ajustes con valor (Landroid): número con su unidad o lista */
-.setrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.setrow:first-child{border-top:0}
-.setrow>span:first-child{flex:1;min-width:0}.setrow small{color:var(--muted)}
-.setrow input,.setrow select{width:92px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;text-align:right}
-.setrow select{width:auto;text-align:left}
-.setrow .u{font-size:13px;color:var(--muted);width:26px;flex:none}
-.setrow :disabled{opacity:.45}
 /* ajustes (maqueta aprobada 06/11): grupos con título, filas con icono y a la derecha un interruptor, un +/− o una lista; lo delicado, plegado */
 .gt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 6px 8px;font-weight:700}
 #v-robot .stack>.gt:first-child{margin-top:4px}
@@ -331,7 +322,7 @@ details.fold[open]>summary::after{transform:translateY(3px) rotate(-135deg)}
 .toggle small{color:var(--muted)}
 .sw{position:relative;width:50px;height:30px;flex:none}
 .sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
-.sw span{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.15s}
+.sw span{position:absolute;inset:0;background:color-mix(in srgb,var(--muted) 75%,var(--card));border-radius:99px;transition:.15s}
 .sw span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.15s}
 .sw input:checked+span{background:var(--brand)}.sw input:checked+span::after{transform:translateX(20px)}
 /* sin conexión el ajuste no se sabe: atenuado y dicho, no un «apagado» que engaña */
@@ -348,7 +339,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .empty{color:var(--muted)}
 .tl{display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--line)}
 .tl b{height:100%}
-.tlh{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:4px}
+.tlh{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:4px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 /* cifras en una línea pequeña al pie del bloque oscuro */
@@ -356,13 +347,13 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .facts b{color:#fff;white-space:nowrap}
 /* «Ahora»: frase de estado y barra del día */
 .nowb{padding:14px 18px 2px}
-.nowb small{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;opacity:.65;font-weight:700}
+.nowb small{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;opacity:.65;font-weight:700}
 .nowb b{display:block;font-size:20px;line-height:1.25;margin:2px 0}
 .nowb span{display:block;opacity:.8;font-size:13.5px}
 .daybar{position:relative;height:12px;border-radius:6px;background:rgba(255,255,255,.12);margin-top:12px;overflow:hidden}
 .daybar i{position:absolute;top:0;bottom:0;background:#4caf50;border-radius:3px}
 .daybar em{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ff5a5a}
-.dayl{display:flex;justify-content:space-between;font-size:10.5px;opacity:.55;margin-top:4px}
+.dayl{display:flex;justify-content:space-between;font-size:12px;opacity:.55;margin-top:4px}
 /* batería arriba a la derecha de la escena */
 .batchip{position:absolute;top:12px;right:12px;z-index:6;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:6px 11px;font-size:13px}
 .batchip b{font-weight:750}.batchip small{font-size:12px}
@@ -511,8 +502,6 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 .stage.leaving .bot{animation:leave 5s ease-in-out infinite}
 @keyframes leave{0%{left:40%}100%{left:64%}}
 .stage.charging .glow{opacity:1;background:radial-gradient(closest-side,rgba(63,169,255,.55),transparent);animation:breathe 2.4s ease-in-out infinite}
-.stage.charging .badge{display:none}
-.stage.charging .dockled{animation:blink 1.2s infinite}
 @keyframes breathe{50%{opacity:.35;transform:scale(1.05)}}
 @keyframes blink{50%{opacity:.2}}
 .stage.r3d.error .glow,.stage.r3d.charging .glow{display:none}   /* los halos de CSS no pegaban con el render (parecían niebla): el estado ya lo dicen la etiqueta y el piloto de la base */
@@ -706,6 +695,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
     <button data-v="robot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Ajustes</button>
   </div></nav>
 
+  <main>
   <!-- INICIO: estado y órdenes, en el orden en que se usan -->
   <section class="view on" id="v-inicio">
     <div class="cols">
@@ -833,7 +823,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
           <div class="dsum" id="diarysum"></div>
           <ol class="diary" id="diary"></ol>
         </div>
-        <div class="card"><h2>Ahora mismo</h2><dl class="kv" id="sensors"></dl></div>
+        <div class="card"><h2 id="ahorah">Ahora mismo</h2><dl class="kv" id="sensors"></dl></div>
         <div class="card"><h2>Uso acumulado</h2><div class="grid2" id="stats"></div></div>
       </div>
       <div class="stack">
@@ -897,6 +887,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
     </div>
   </section>
 
+  </main>
   <footer id="foot"></footer>
 </div>
 <section id="reportview" hidden>
@@ -904,7 +895,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
   <div id="rptbody"></div>
 </section>
 <div class="toast" id="toast" role="status"></div>
-<div class="ptr" id="ptr">↓ Suelta para actualizar</div>
+<div class="sr" id="voz" role="status"></div>
+<div class="ptr" id="ptr" aria-hidden="true">↓ Suelta para actualizar</div>
 
 <script>
 // robot que se está viendo: P es el prefijo de sus entidades; la lista sale de /api/robots
@@ -966,6 +958,7 @@ const hm = m => { m = Math.min(1440, Math.round(m)); return String(Math.floor(m 
 const toMin = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return h * 60 + m; };
 const fmtH = h => h == null || isNaN(h) ? '–' : Math.round(Number(h)).toLocaleString('es-ES') + ' h';
 const fmtDate = iso => { if (!iso || iso === 'unknown' || iso === 'unavailable') return '—'; const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); };
+const tituloDatos = () => OFFLINE ? 'Lo último que se supo' : 'Ahora mismo';  // sin conexión, HA guarda valores viejos
 const ago = iso => { const s = (Date.now() - new Date(iso)) / 1000; return s < 90 ? 'ahora' : s < 3600 ? `hace ${Math.round(s/60)} min` : s < 172800 ? `hace ${Math.round(s/3600)} h` : `hace ${Math.round(s/86400)} días`; };
 /* ---------- avisos push de la web app ---------- */
 const b64u8 = s => Uint8Array.from(atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -1074,7 +1067,7 @@ const cierraInforme = () => { $('#reportview').hidden = true; $('#rptbody').inne
 function showLock(){
   try { localStorage.removeItem('ultimaLectura'); } catch(e) {}  // cerrada la sesión, sin red tampoco se ven los datos
   if (locked) return; locked = true; pinBuf = '';
-  cierraInforme(); $('#sheet').hidden = true; if (!$('#dlg').hidden) $('#dlgc').click(); drawPins(); $('#lock').hidden = false;
+  cierraInforme(); $('#sheet').hidden = true; if (!$('#dlg').hidden) $('#dlgc').click(); drawPins(); $('#lock').hidden = false; $('.app').inert = true; $('#voz').textContent = '';
   // si al arrancar falló /api/sesion, pinLen seguiría en 4 y un PIN de 6 se mandaría a medias (y contaría como fallo)
   fetch('api/sesion', {cache:'no-store'}).then(r => r.json()).then(s => { if (s.pin_len > 0 && s.pin_len <= 12) { pinLen = s.pin_len; drawPins(); } lockModes(s); }).catch(() => {});
 }
@@ -1104,7 +1097,7 @@ $('#claveform').onsubmit = async e => {
   pinBusy = true;
   try {
     const r = await fetch('api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({clave: v})});
-    if (r.ok) { try { localStorage.setItem('rob_entrada', 'clave'); } catch(e) {} $('#clave').value = ''; locked = false; $('#lock').hidden = true; $('#msgpin').textContent = ''; loadRobots().then(() => { poll(); loadHistory(); }); pushRender().catch(() => {}); return; }
+    if (r.ok) { try { localStorage.setItem('rob_entrada', 'clave'); } catch(e) {} $('#clave').value = ''; locked = false; $('#lock').hidden = true; $('.app').inert = false; $('#msgpin').textContent = ''; loadRobots().then(() => { poll(); loadHistory(); }); pushRender().catch(() => {}); return; }
     const j = await r.json().catch(() => ({}));
     $('#msgpin').textContent = j.error === 'PIN incorrecto' ? 'Contraseña incorrecta' : (j.error || 'Contraseña incorrecta');
     $('#clave').select();
@@ -1122,7 +1115,7 @@ async function tryPin(){
   pinBusy = true;
   try {
     const r = await fetch('api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pin: pinBuf})});
-    if (r.ok) { try { localStorage.setItem('rob_entrada', 'pin'); } catch(e) {} locked = false; $('#lock').hidden = true; $('#msgpin').textContent = ''; loadRobots().then(() => { poll(); loadHistory(); }); pushRender().catch(() => {}); return; }
+    if (r.ok) { try { localStorage.setItem('rob_entrada', 'pin'); } catch(e) {} locked = false; $('#lock').hidden = true; $('.app').inert = false; $('#msgpin').textContent = ''; loadRobots().then(() => { poll(); loadHistory(); }); pushRender().catch(() => {}); return; }
     const j = await r.json().catch(() => ({}));
     $('#msgpin').textContent = j.error || 'PIN incorrecto';
     $('#pins').classList.add('shake'); setTimeout(() => $('#pins').classList.remove('shake'), 400);
@@ -1189,7 +1182,13 @@ async function pollOnce(){
   if (cad) setHTML($('#alerts'), `<div class="alert info"><span><b>La sesión ha caducado</b><br><small>Vuelve a entrar para seguir viendo el robot.${de}</small></span><button class="chip" data-relog>Entrar</button></div>`);
   else if (motivo) setHTML($('#alerts'), `<div class="alert warn"><span><b>${esc(motivo)}</b><br><small>Se reintenta solo.${de}</small></span></div>`);
   else if (!t || Date.now() - t > 30e3) setHTML($('#alerts'), `<div class="alert warn"><span><b>No llego al servidor de la app</b><br><small>Mira la conexión de este móvil; al robot no le pasa nada por esto.${de}</small></span></div>`);
+  dilo();
   return false;
+}
+// para quien usa lector de pantalla: el estado y las averías se dicen cuando cambian (no en cada lectura)
+function dilo(){
+  const t = [(ROBOTS.find(r => r.id === P)?.name || 'Mi robot') + ': ' + $('#state').textContent, ...[...document.querySelectorAll('#alerts b')].map(b => b.textContent.replace(/^[^\p{L}\d]+/u, ''))].join('. ');
+  if ($('#voz').textContent !== t) $('#voz').textContent = t;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-relog]')) location.reload(); });
 // al volver la red o al volver a la app no se espera a los 5 s del reloj
@@ -1420,15 +1419,6 @@ async function passRobot(id){
   const res = await postJSON('api/robots/clave', {id, actual: v.actual || '', nueva: v.nueva || ''});
   if (!res.ok) return toast(await errorOf(res));
   toast(v.nueva ? 'Contraseña guardada ✓' : 'Contraseña quitada ✓');
-  afterRobotsChange();
-}
-async function openRobot(id){
-  const r = ROBOTS.find(x => x.id === id); if (!r) return;
-  const v = await ask({title: `Desbloquear ${r.name}`, fields: [{k: 'pin', label: 'Contraseña', type: 'password', num: true, max: 8}], ok: 'Desbloquear'});
-  if (!v) return;
-  const res = await postJSON('api/robots/abrir', {id, pin: v.pin});
-  if (!res.ok) return toast(await errorOf(res));
-  toast('Desbloqueado ✓');
   afterRobotsChange();
 }
 async function closeRobot(id){
@@ -1813,7 +1803,7 @@ function render(){
   window.robot3d && window.robot3d.update(flags);
   const now = nowText(flags, run, nx, unknownSched);
   $('#statelbl').textContent = 'ahora';
-  $('#state').textContent = now.v;
+  $('#state').textContent = now.v; dilo();
   $('#detail').textContent = now.d || ' ';  // una frase; modo, zona y % del día van en Datos
   drawDayBar(unknownSched ? null : tasks);
   setActions(now.main, now.mainLabel);
@@ -2065,6 +2055,7 @@ function renderDatosLandroid(){
   renderAll();
 }
 function renderDatos(){
+  $('#ahorah').textContent = tituloDatos();
   if (KIND === 'landroid') return renderDatosLandroid();
   // sin conexión no hay dato: no se pinta («no» o «ninguna» serían falsos)
   const yn = k => val('binary_sensor', k) != null ? (on('binary_sensor', k) ? 'sí' : 'no') : null;
@@ -2199,7 +2190,7 @@ function buildReport(){
   const lvl = {ok: 'Bien', warn: 'Vigilar', bad: 'Fallo', info: 'Nota'};
   return `<h1>${esc($('#rname').textContent)}</h1><p class="sub">Informe del ${new Date().toLocaleString('es-ES')} · datos leídos por ${esc(LINK || 'Bluetooth')}</p>`
     + `<h2>Resumen</h2>` + tb(['', 'Qué', 'Detalle'], healthItems().map(x => [lvl[x.lv], x.t, x.d]).map(r => [r[0], r[1], r[2] || '–']))
-    + `<h2>Ahora mismo</h2>` + tb(null, [['Estado', STATE[n('estado')] || n('estado')], ['Actividad', ACTIVITY[n('actividad')] || n('actividad')], ['Batería', n('bateria') != null ? n('bateria') + ' %' : null], ['En la base', val('binary_sensor','en_la_base') != null ? (on('binary_sensor','en_la_base') ? 'sí' : 'no') : null], ['Cargando', val('binary_sensor','cargando') != null ? (on('binary_sensor','cargando') ? 'sí' : 'no') : null], ['Modo garaje', val('switch','modo_garaje') != null ? (on('switch','modo_garaje') ? 'activado' : 'apagado') : null]])
+    + `<h2>${tituloDatos()}</h2>` + tb(null, [['Estado', STATE[n('estado')] || n('estado')], ['Actividad', ACTIVITY[n('actividad')] || n('actividad')], ['Batería', n('bateria') != null ? n('bateria') + ' %' : null], ['En la base', val('binary_sensor','en_la_base') != null ? (on('binary_sensor','en_la_base') ? 'sí' : 'no') : null], ['Cargando', val('binary_sensor','cargando') != null ? (on('binary_sensor','cargando') ? 'sí' : 'no') : null], ['Modo garaje', val('switch','modo_garaje') != null ? (on('switch','modo_garaje') ? 'activado' : 'apagado') : null]])
     + `<h2>Uso acumulado</h2>` + tb(null, [['En marcha', hh(n('tiempo_total_en_marcha'))], ['Cortando', hh(n('tiempo_total_cortando'))], ['Cargando', hh(n('tiempo_total_cargando'))], ['Buscando la base', hh(n('tiempo_total_buscando_la_base'))], ['Ciclos de carga', n('ciclos_de_carga')], ['Choques', n('choques')], ['Cuchillas desde el último cambio', hh(n('uso_de_las_cuchillas'))]])
     + `<h2>Horario guardado en el robot</h2>` + (sched.length ? tb(['Horas', 'Días'], sched) : leidas ? '<p>Sin franjas.</p>' : '<p>Sin leer todavía: el robot no ha conectado.</p>')
     + `<h2>Últimos avisos (${av.length} de ${st('sensor','ultimo_aviso')?.attributes?.total || '?'})</h2>` + (av.length ? tb(['Fecha', 'Aviso'], juntaAvisos(av).map(x => [fmtDate(x.fecha), porVeces(x)])) : '<p>Sin avisos.</p>')
