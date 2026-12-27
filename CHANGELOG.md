@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.102
+
+- **La tarjeta enseña el día.** Una línea con la franja programada de hoy, debajo lo que el robot cortó de verdad (en verde) o los ratos sin conexión (de puntos), y una marca en la hora actual. Sale sola, con el historial de Home Assistant; sin horario ni cortes, no aparece.
+- **Los estados se leen enteros.** Con dos robots, los más largos salían cortados: «Fuera del c…», «Parado (ST…», «Volviendo a la…». Ahora la pestaña les deja todo el sitio; la batería sigue arriba a la derecha.
+- El lector de pantalla también lee la línea del día.
+
 ## 0.3.101
 
 - **El horario enseña lo que hizo de verdad.** Debajo de cada día programado, una línea verde marca las horas en que el robot cortó en los últimos 7 días, y una de puntos, los ratos sin conexión. Se ve de un vistazo si se saltó un día. En la app, pestaña Horario.

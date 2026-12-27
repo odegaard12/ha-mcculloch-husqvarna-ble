@@ -31,7 +31,7 @@ function hass(){
   }
   states['sun.sun'] = {entity_id: 'sun.sun', state: luz === 'noche' ? 'below_horizon' : 'above_horizon', attributes: {elevation: {dia: 48, tarde: 2, noche: -20}[luz]}};
   return {states, entities, devices: {m: {model: 'Rob S800'}, l: {}}, locale: {language: 'es'}, language: 'es',
-    callService: async (domain, service, datos) => D.servicio({domain, service, ...datos}), callWS: async () => ({})};
+    callService: async (domain, service, datos) => D.servicio({domain, service, ...datos}), callWS: async m => m.type.startsWith('history/') ? {[m.entity_ids[0]]: D.hoy(m.entity_ids[0])} : {}};
 }
 // la tarjeta está más abajo: se carga al acercarse, y así el móvil de arriba sale antes
 const cerca = new Promise(ok => { const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { o.disconnect(); ok(); } }, {rootMargin: '500px'}); o.observe(document.getElementById('tarjeta')); });

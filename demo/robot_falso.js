@@ -179,7 +179,9 @@
   };
 
   // lo que usa la página de fuera: elegir situación y dar los mismos datos a la tarjeta de Home Assistant
-  window.DEMO = {estados, servicio: x => { servicio(x); avisa(); }, robot: e => ESCENAS[e][0],
+  // el historial del cortacésped tal como lo da HA a la tarjeta: estado y segundos
+  const hoy = id => historial(new URLSearchParams({r: id.split('.')[1], e: 'actividad'})).map(p => ({s: {going_out: 'mowing', going_home: 'returning', charging: 'docked', parked: 'docked', none: 'idle'}[p.v] || p.v, lu: Date.parse(p.t) / 1e3}));
+  window.DEMO = {hoy, estados, servicio: x => { servicio(x); avisa(); }, robot: e => ESCENAS[e][0],
     escena(e){ para(); orden = null; modo = 'auto'; const [id, x] = ESCENAS[e]; R[id] = {...x}; pickRobot(id); show('inicio'); avisa(); loadHistory(); }};
   setInterval(() => { for (const x of Object.values(R)) { const c = x.act === 'charging' || x.carga; if (c && x.bat < 100) x.bat += .3; else if (x.lm === 'mowing' && x.bat > 20) x.bat -= .1; } }, 6e3);
 })();

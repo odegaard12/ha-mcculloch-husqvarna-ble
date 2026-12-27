@@ -23,7 +23,7 @@ const T = {
     pairMsg: 'El robot pide emparejarse otra vez: en su teclado, PIN y Ajustes → Instalación → Bluetooth → Nuevo emparejamiento. Mientras tanto sigue con su horario.',
     offlineMsg: 'El robot no responde por Bluetooth: está lejos del receptor o se ha quedado sin batería. Se reconecta solo en cuanto vuelva a responder.',
     offlineLd: 'No llega a la nube de Worx (sin Wi-Fi o apagado). Se reconecta solo.',
-    lostMsg: 'Seguramente sigue así, gastando batería: ve a verlo, ponlo bien en el césped y pulsa START en el robot.', wontGo: 'Así no sale a cortar: ve a verlo',
+    lostMsg: 'Seguramente sigue así, gastando batería: ve a verlo, ponlo bien en el césped y pulsa START en el robot.', dayPlan: 'Hoy, programado', dayDone: 'cortó', dayNone: 'nada', dayBlind: 'con ratos sin conexión', wontGo: 'Así no sale a cortar: ve a verlo',
     hold: 'Aparcado hasta que lo mandes volver al horario', parkedTo: 'Aparcado hasta las',
     lastSaid: 'Lo último que dijo', rain: 'Llueve: espera a que se seque el césped', noLink: 'Sin conexión', away: 'Fuera de alcance', noneOff: 'el horario se verá al conectar',
     pick: 'Robot (entidad lawn_mower)', name: 'Nombre que se ve (opcional)', noEntity: 'No encuentro la entidad',
@@ -49,7 +49,7 @@ const T = {
     pairMsg: 'The mower wants to be paired again: on its keypad, enter the PIN and open Settings → Installation → Bluetooth → New pairing. It keeps following its schedule meanwhile.',
     offlineMsg: 'The mower is not answering over Bluetooth: it is out of range or its battery is flat. It reconnects by itself as soon as it answers.',
     offlineLd: 'It cannot reach the Worx cloud (no Wi-Fi or switched off). It reconnects by itself.',
-    lostMsg: 'It is probably still like that, draining its battery: go and check it, set it right on the lawn and press START on the mower.', wontGo: 'It will not mow like this: go and check it',
+    lostMsg: 'It is probably still like that, draining its battery: go and check it, set it right on the lawn and press START on the mower.', dayPlan: 'Today, scheduled', dayDone: 'mowed', dayNone: 'nothing', dayBlind: 'offline part of the day', wontGo: 'It will not mow like this: go and check it',
     hold: 'Parked until you resume the schedule', parkedTo: 'Parked until',
     lastSaid: 'Last thing it reported', rain: 'Raining: waiting for the lawn to dry', noLink: 'Offline', away: 'Out of range', noneOff: 'schedule shows up once connected',
     pick: 'Mower (lawn_mower entity)', name: 'Display name (optional)', noEntity: 'Entity not found',
@@ -175,6 +175,14 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .body{padding:12px 16px 4px}
 .title{display:flex;flex-direction:column;gap:2px}[hidden]{display:none!important}
 .title b{font-size:17px}.title span{color:var(--secondary-text-color);font-size:13px}
+/* el día de un vistazo: la franja programada, debajo lo que cortó de verdad (de puntos, sin conexión) y la hora */
+.dia{position:relative;height:8px;margin:12px 0 0;border-radius:4px;background:color-mix(in srgb,var(--primary-text-color) 12%,transparent)}
+.dia b,.dia u{position:absolute;border-radius:4px}
+.dia b{top:0;bottom:0;background:var(--k)}
+.dia u{bottom:-5px;height:3px;min-width:3px;background:#2f9e44}
+.dia u.sd{background:repeating-linear-gradient(90deg,var(--secondary-text-color) 0 3px,transparent 3px 7px);opacity:.7}
+.dia i{position:absolute;top:-3px;bottom:-6px;width:2px;margin-left:-1px;border-radius:2px;background:var(--primary-text-color)}
+.horas{display:flex;justify-content:space-between;margin-top:8px;color:var(--secondary-text-color);font-size:11px;font-variant-numeric:tabular-nums}
 .alert{margin:10px 0 0;padding:8px 10px;border-radius:10px;font-size:13px;background:rgba(255,59,48,.12);color:color-mix(in srgb,var(--error-color,#ff3b30) 60%,var(--primary-text-color))}  /* con el color puro no se leía bien ni en claro ni en oscuro */
 .alert.warn{background:rgba(255,159,10,.12);color:color-mix(in srgb,var(--warning-color,#ff9f0a) 45%,var(--primary-text-color))}
 .alert.info{background:rgba(63,169,255,.12);color:color-mix(in srgb,var(--info-color,#3fa9ff) 60%,var(--primary-text-color))}
@@ -290,6 +298,7 @@ const HTML = `
   </div>
   <div class="body">
     <div class="title"><b id="name"></b><span id="next"></span></div>
+    <div id="diaw" hidden><div class="dia" id="dia" role="img"></div><div class="horas" aria-hidden="true"><span>0 h</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
     <div id="alert" role="status" aria-live="polite"></div>
   </div>
   <div class="acts">
@@ -699,7 +708,7 @@ class McCullochRobCard extends HTMLElement {
           b.querySelector('b').textContent = name(x);
           const st = q.msg ? this._t(q.msg) : q.caso ? this._t(q.caso) : q.away ? this._t('away') : q.s === 'offline' && q.kind === 'landroid' ? this._t('noLink') : this._t(q.s);
           b.querySelector('small span').textContent = st;
-          b.querySelector('small em').textContent = isNaN(q.bat) ? '' : `· ${q.bat}%`;
+          b.querySelector('small em').textContent = isNaN(q.bat) || ['offline', 'upside', 'lifted', 'error', 'homing', 'leaving'].includes(q.s) || q.msg ? '' : `· ${q.bat}%`;
           return rb;
         }));
         if (vuelve) bar.querySelector(vuelve)?.focus();  // con teclado, el foco no se pierde al cambiar la batería
@@ -782,6 +791,7 @@ class McCullochRobCard extends HTMLElement {
     }
     if (q.perdido || s === 'upside' || (s === 'error' && q.msg !== 'chargeFail') || ['stopBtn', 'stuck', 'gardenStop'].includes(q.msg)) nextTxt = this._t('wontGo');   // prometer el próximo corte engañaba: hasta que alguien vaya, no sale
     r.getElementById('next').textContent = nextTxt;
+    this._dia(tasks, kind);
     // fuera de alcance: cuándo se supo de él por última vez (sensor siempre disponible)
     // sin la entidad (nombre mal escrito o integración quitada) no es un problema de Bluetooth ni de la nube
     let offTxt = !mower ? `${this._t('noEntity')}: ${this._sel}` : this._t(kind !== 'landroid' && q.st('last_seen')?.attributes?.pide_emparejar && q.st('last_seen').attributes.se_oye !== false ? 'pairMsg' : q.perdido ? 'lostMsg' : kind === 'landroid' ? 'offlineLd' : 'offlineMsg');
@@ -849,6 +859,36 @@ class McCullochRobCard extends HTMLElement {
   }
 
   // cortando: hasta qué hora, por la orden de «cortar N horas» o por la franja de ahora (también la que viene de anoche)
+  // la línea del día. Sin horario ni cortes no sale: una barra vacía no dice nada
+  _dia(tasks, kind) {
+    const w = this.shadowRoot.getElementById('diaw'), el = w.querySelector('.dia'), e = this._sel, st = this._hass.states[e]?.state;
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    // lo que hizo hoy, del historial de HA: al cambiar de estado o cada 5 min
+    const H = this._hist = this._hist || {}, c = H[e];
+    if (st && (!c || c.st !== st || c.hoy !== +hoy || Date.now() - c.t > 3e5)) {
+      H[e] = {...(c?.hoy === +hoy ? c : {pts: []}), t: Date.now(), st, hoy: +hoy};
+      this._hass.callWS({type: 'history/history_during_period', start_time: hoy.toISOString(), entity_ids: [e], minimal_response: true, no_attributes: true})
+        .then(r => { if (Array.isArray(r?.[e]) && H[e].hoy === +hoy) { H[e].pts = r[e].map(p => ({t: (p.lc ?? p.lu) * 1e3, v: p.s})); H[e].ok = true; this._dia2?.(); } })
+        .catch(() => { /* sin historial (recorder quitado): queda lo programado */ });
+    }
+    const pinta = this._dia2 = () => {
+      if (e !== this._sel) return;
+      const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], dow = (hoy.getDay() + 6) % 7, now = (Date.now() - hoy) / 6e4;
+      const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
+      const plan = [0, 1].flatMap(k => (Array.isArray(tasks) ? tasks : []).filter(t => t['on_' + DAYS[(dow + 7 - k) % 7]]).map(t => {   // 1: lo que cruza la medianoche desde ayer
+        const a = t.start_time_in_minutes - k * 1440; return [Math.max(0, a), Math.min(1440, a + t.duration_in_minutes)]; })).filter(([a, b]) => b > a);
+      const hecho = H[e]?.pts || [], tr = hecho.map((p, i) => ({cut: ['mowing', 'edgecut'].includes(p.v), off: p.v === 'unavailable', a: Math.max(0, (p.t - hoy) / 6e4), b: i + 1 < hecho.length ? (hecho[i + 1].t - hoy) / 6e4 : now}))
+        .filter(x => x.cut ? x.b - x.a >= 1 : x.off && x.b - x.a >= 30);
+      w.hidden = !plan.length && !tr.some(x => x.cut);
+      if (w.hidden) return;
+      const pos = (a, b) => `left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%`, html = plan.map(([a, b]) => `<b style="${pos(a, b)}"></b>`).join('') + tr.map(x => `<u class="${x.cut ? '' : 'sd'}" style="${pos(x.a, x.b)}"></u>`).join('') + `<i style="left:${(now / 14.4).toFixed(1)}%"></i>`;
+      if (el._h !== html) el.innerHTML = el._h = html;
+      el.style.setProperty('--k', kind === 'landroid' ? '#f38a12' : '#ffc20e');
+      const min = Math.round(tr.filter(x => x.cut).reduce((s, x) => s + x.b - x.a, 0)), ciego = !min && !H[e]?.ok ? null : tr.some(x => x.off);   // null: sin historial no se sabe si cortó
+      el.setAttribute('aria-label', `${this._t('dayPlan')}: ${plan.map(([a, b]) => hm(a) + '–' + hm(b)).join(', ') || this._t('dayNone')}. ${min || ciego === false ? `${this._t('dayDone')}: ${min ? (min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + min % 60 + ' min') : this._t('dayNone')}` : ''}${ciego ? (min ? ', ' : '') + this._t('dayBlind') : ''}`);
+    };
+    pinta();
+  }
   _until(tasks, order) {
     const hm = m => String(Math.floor(m % 1440 / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
     const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), today = (now.getDay() + 6) % 7;
