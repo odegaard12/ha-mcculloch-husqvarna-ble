@@ -2,6 +2,14 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.100
+
+- **El robot ya no da saltos al cambiar de estado.** Al pasar de cortar a volver, de atascado a volcado o de un robot a otro, cambiaba de golpe de sitio y de tamaño. Ahora el de antes se desvanece donde estaba y aparece el nuevo. En la app y en la tarjeta.
+- **En la tarjeta, el robot llega de verdad a la base.** Al volver se paraba y se esfumaba sin tocarla. Ahora entra rodando desde fuera, frena y encaja, y al salir se va hasta perderse de vista.
+- **En la app, al volver ya no aparece de la nada** a medio camino cada vez que se repite la escena.
+- Al cambiar de robot en la tarjeta, el nuevo ya no pega un tirón hacia un lado.
+- El dibujo del robot volcado se carga antes, para que esté listo si hace falta.
+
 ## 0.3.99
 
 - **La hierba ya no tiembla en la tarjeta.** Con el robot cortando, saliendo o volviendo a la base, la vibración del motor movía también el césped. Ahora solo vibra el robot. La app ya lo hacía bien.

@@ -106,12 +106,12 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .rbar .pen::after{content:"";position:absolute;inset:-4px -4px -12px -12px}  /* se ve pequeño, pero se acierta con el dedo */
 .rbar .pen svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .rbar input{min-width:0;min-height:44px;box-sizing:border-box;width:100%;border:0;border-radius:14px;padding:6px 12px;font:650 13.5px system-ui,sans-serif;background:rgba(255,255,255,.9);color:#1b1b1b}
-.scene.swap .bot,.scene.swap .dockw{animation:swapin .35s cubic-bezier(.2,.7,.2,1)}
-@keyframes swapin{from{opacity:0;transform:translateX(-50%) translateY(6px)}}
+.scene.swap .bot img,.scene.swap .dockw img{animation:swapin .35s cubic-bezier(.2,.7,.2,1)}
+@keyframes swapin{from{opacity:0;transform:translateY(6px)}}   /* en la imagen: en .bot pisaba su recorrido y al acabar daba un salto */
 .rbar i{width:7px;height:7px;border-radius:50%;flex:none;background:var(--c,#8a8f92);box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
 /* jardín: cielo, setos al fondo y césped con franjas anchas de corte (igual que la app) */
 .scene{position:relative;height:238px;overflow:hidden;background:linear-gradient(to bottom,#4f86b8 0%,#8fb6d2 22%,#c9dbe0 36%,#3a4636 52%,#1c2617 78%,#141b11 100%)}
-.bot{position:absolute;left:50%;bottom:10%;width:min(48%,230px);transform:translateX(-50%);transition:left .9s,translate .9s,bottom .6s,filter .4s,opacity .4s;perspective:700px}
+.bot{position:absolute;left:50%;bottom:10%;width:min(48%,230px);transform:translateX(-50%);transition:filter .4s,opacity .4s;perspective:700px}
 .b3d{position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.45,0,.25,1)}
 .b3d .fx{position:absolute;inset:0;z-index:2;pointer-events:none}
 .r3d.s-mowing .b3d{animation:none}            /* con renders el giro lo hacen los fotogramas */
@@ -152,8 +152,8 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .r3d.s-docked .bot,.r3d.s-charging .bot{left:50%;bottom:5%}
 .r3d.s-docked .b3d{transform:none}.r3d.stuckl .b3d{transform:rotateZ(6deg);transform-origin:88% 92%}
 /* llegar a la base: se acerca, frena y encaja; salir: marcha atrás */
-.r3d.s-homing .bot{animation:home3d 9s cubic-bezier(.25,.35,.45,1) infinite;bottom:5%}
-.r3d.s-leaving .bot{animation:leave3d 8s cubic-bezier(.55,.05,.75,.75) infinite;bottom:5%}
+.r3d.s-homing .bot{animation:home3d 10s cubic-bezier(.25,.35,.45,1) infinite;bottom:5%}
+.r3d.s-leaving .bot{animation:leave3d 9s cubic-bezier(.55,.05,.75,.75) infinite;bottom:5%}
 .s-lifted .bot{bottom:24%;animation:float 2.4s ease-in-out infinite}
 .s-offline .bot{filter:grayscale(1) brightness(.85) contrast(.9)}
 @keyframes breathe{50%{opacity:.35}}
@@ -265,8 +265,8 @@ button[aria-busy=true]{cursor:progress;animation:espera 1.1s ease-in-out infinit
 .dockw{bottom:16%;width:min(58%,310px)}
 .s-mowing .bot{animation:mowpass 14s ease-in-out infinite}
 @keyframes mowpass{0%,90%,100%{translate:16cqw var(--ty,0px)}40%,50%{translate:-16cqw calc(var(--ty,0px) - 2px)}}
-@keyframes home3d{0%{translate:48cqw var(--ty,0px);opacity:0}14%{opacity:1}78%{translate:14cqw var(--ty,0px);opacity:1}92%{translate:13cqw var(--ty,0px);opacity:1}100%{translate:13cqw var(--ty,0px);opacity:0}}
-@keyframes leave3d{0%,15%{translate:0 var(--ty,0px);opacity:1}88%{opacity:1}100%{translate:45cqw var(--ty,0px);opacity:0}}
+@keyframes home3d{0%{translate:82cqw var(--ty,0px);opacity:1}72%{translate:2cqw var(--ty,0px)}80%,96%{translate:0 var(--ty,0px);opacity:1}100%{translate:0 var(--ty,0px);opacity:0}}
+@keyframes leave3d{0%{translate:0 var(--ty,0px);opacity:0}5%,14%{translate:0 var(--ty,0px);opacity:1}100%{translate:84cqw var(--ty,0px);opacity:1}}
 @media (prefers-reduced-motion:reduce){button[aria-busy=true]{animation:none;opacity:.6}.scene *,.scene *::before,.scene *::after{animation:none!important}}
 `;
 
@@ -308,6 +308,26 @@ const SLUG = {bateria: 'battery', actividad: 'activity', estado: 'state', error:
   cargando: 'charging', averia: 'problem', en_la_base: 'in_station', levantado: 'lifted', volcado: 'upside_down',
   cortar_1_hora: 'mow_1h', cortar_3_horas: 'mow_3h', aparcar_hasta_el_proximo_turno: 'park_next',
   volver_a_la_programacion: 'resume_schedule', conectar_ahora: 'connect', programacion_tareas: 'schedule', orden_manual: 'override', modo: 'mode', ultima_conexion: 'last_seen'};
+
+// al cambiar de estado el robot salta de sitio, de tamaño o de vista: el de antes se queda donde estaba y se desvanece
+// mientras aparece el nuevo. Se llama ANTES de cambiar las clases y devuelve lo que hay que hacer después
+const relevo = bot => {
+  const cs = getComputedStyle(bot), op = +cs.opacity;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  let ido = null;
+  for (let e = bot.querySelector('img'); op > .1; e = e.parentElement) {   // copia quieta de la imagen y de lo que la coloca
+    const c = e.cloneNode(false), s = getComputedStyle(e);
+    c.removeAttribute('id'); c.className = ''; c.style.cssText = '';
+    for (const k of ['display', 'position', 'left', 'top', 'bottom', 'width', 'height', 'transform', 'translate', 'transform-origin', 'transform-style', 'perspective', 'filter', 'mask', '-webkit-mask', 'z-index']) c.style.setProperty(k, s.getPropertyValue(k));
+    if (ido) c.appendChild(ido);
+    ido = c;
+    if (e === bot) break;
+  }
+  return () => {
+    if (ido) { ido.style.pointerEvents = 'none'; ido.ariaHidden = 'true'; bot.after(ido); const a = ido.animate([{opacity: op}, {opacity: 0}], {duration: 420, easing: 'ease-in'}); a.onfinish = a.oncancel = () => ido.remove(); }
+    bot.animate([{opacity: 0}, {}], {duration: 420, easing: 'ease-out'});
+  };
+};
 
 class McCullochRobCard extends HTMLElement {
   setConfig(config) {
@@ -410,7 +430,7 @@ class McCullochRobCard extends HTMLElement {
       this._fr = got.fr; this._fr.volcado = `${got.dir}volcado.webp${VER}`; this._todas = false; this._cur = -1; this._curSrc = ''; this._wf = null;
       const giro = n => Promise.all(got.fr.map(src => new Promise((ok, ko) => { const im = new Image(); im.onload = ok; im.onerror = ko; im.src = src; })))
         .then(() => { if (this._fr === got.fr) { this._todas = true; this._wake(); } }).catch(() => { if (n < 5) setTimeout(() => { if (this._fr === got.fr && this.isConnected) giro(n + 1); }, 1500 * n); });
-      giro(1);
+      giro(1); new Image().src = got.fr.volcado;   // que esté lista si vuelca
       const wf = Object.fromEntries([0, 12].map(k => { const t = String(k).padStart(2, '0'); return [k, [`${got.dir}turn_${t}.webp${VER}`, ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(r => got.dir.includes('landroid') ? r >> 1 : r).map(r => `${got.dir}turn_${t}${r ? '_r' + r : ''}.webp${VER}`)]]; }));
       this._wr = got.dir.includes('rob3d_landroid') ? [120, .115] : got.dir.includes('rob3d_r/') ? [45, .092] : [72, .095];  // grados en que la llanta se repite y radio (m)
       Promise.all([...wf[0], ...wf[12]].map(src => new Promise((ok, ko) => { const im = new Image(); im.onload = ok; im.onerror = ko; im.src = src; })))
@@ -688,7 +708,9 @@ class McCullochRobCard extends HTMLElement {
     const me = robots.find(x => x.entity === this._sel);
     const q = this._status(this._sel), {s, bat, charging, offline, kind, mower} = q;
     r.getElementById('name').textContent = mower ? name(me) : this._t('noEntity');
-    const scene = r.getElementById('scene');
+    const scene = r.getElementById('scene'), sc = scene.classList;
+    const slip = !offline && q.caso === 'slipping', stuckl = !offline && (q.msg === 'stuck' || q.caso === 'trapped');
+    const cambia = scene.dataset.s && sc.contains('r3d') && !sc.contains('loading') && (scene.dataset.s !== s || sc.contains('slip') !== slip || sc.contains('stuckl') !== stuckl) ? relevo(r.querySelector('.bot')) : null;
     if (scene.dataset.s !== s) {
       scene.classList.remove(...[...scene.classList].filter(k => k.startsWith('s-'))); scene.classList.add('s-' + s); scene.dataset.s = s;
       this._wake();  // pone la vista que toca al nuevo estado (y sigue animando si corta)
@@ -698,8 +720,8 @@ class McCullochRobCard extends HTMLElement {
     scene.classList.toggle('night', alt == null ? h24 < 7 || h24 >= 21 : alt < -5);
     scene.classList.toggle('golden', alt != null && alt >= -5 && alt < 6);
     scene.classList.toggle('rain', !offline && !!q.rain); scene.classList.toggle('gotas', !offline && !!q.rain && q.st('rain')?.state === 'on');
-    const slip = !offline && q.caso === 'slipping', stuckl = !offline && (q.msg === 'stuck' || q.caso === 'trapped');
     if (scene.classList.contains('slip') !== slip || scene.classList.contains('stuckl') !== stuckl) { scene.classList.toggle('slip', slip); scene.classList.toggle('stuckl', stuckl); this._wake(); }
+    cambia?.();
     const pill = r.getElementById('pill');
     pill.style.setProperty('--c', q.col);
     pill.firstChild.innerHTML = ICON[s];
