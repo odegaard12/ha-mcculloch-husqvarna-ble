@@ -1147,7 +1147,7 @@ const st = (dom, key) => states[`${dom}.${P}${key ? '_' + key : ''}`];
 const val = (dom, key) => { const s = st(dom, key); return s && !['unknown','unavailable'].includes(s.state) ? s.state : null; };
 const on = (dom, key) => val(dom, key) === 'on';
 function setLive(ok, txt){ const l = $('#live'); l.hidden = false; l.classList.toggle('off', !ok); l.lastChild.textContent = txt || (ok ? 'en directo' : 'sin conexión'); l.title = l.lastChild.textContent; l.setAttribute('aria-label', l.title); }
-let pollN = 0, polling = null;
+let pollN = 0, polling = null, lectura = null, relevo = false;  // relevo: la lectura se cortó a propósito para pedir otra, no es un fallo
 // una sola lectura a la vez: si llegan varias peticiones (cada 5 s, tras una orden, al tirar hacia abajo)
 // se espera a la que está en marcha; así una respuesta lenta y vieja nunca pisa una nueva
 function poll(){ if (!polling) polling = pollOnce().finally(() => { polling = null; }); return polling; }
@@ -1162,9 +1162,10 @@ async function pollOnce(){
   if (locked) return;
   // cada minuto, también nombres y contraseñas (los pueden cambiar desde otro móvil)
   if (++pollN % 12 === 0) await loadRobots(true);
-  let motivo = '', t = lastOk;
+  let motivo = '', t = lastOk, corte; relevo = false;
   try {
-    const r = await api('api/estado', {cache:'no-store'});
+    lectura = new AbortController(); corte = setTimeout(() => lectura.abort(), 25e3);
+    const r = await api('api/estado', {cache:'no-store', signal: lectura.signal});
     const j = await r.json().catch(() => null);  // un 502 de Cloudflare viene en HTML
     if (r.ok && Array.isArray(j)) {
       states = {}; for (const x of j) states[x.entity_id] = x;
@@ -1175,7 +1176,8 @@ async function pollOnce(){
       return true;  // al tirar para actualizar: «Actualizado ✓» solo si de verdad llegaron datos
     }
     motivo = (j && j.error) || 'El servidor de la app no responde';
-  } catch(e) { if (locked) return false; }
+  } catch(e) { if (locked) return false; } finally { clearTimeout(corte); }
+  if (relevo) return false;
   serverOk = false;
   // sin datos nuevos: lo último que se supo (con su hora), no una pantalla vacía
   if (!Object.keys(states).length) try {
@@ -1192,7 +1194,16 @@ async function pollOnce(){
 document.addEventListener('click', e => { if (e.target.closest('[data-relog]')) location.reload(); });
 // al volver la red o al volver a la app no se espera a los 5 s del reloj
 addEventListener('online', () => { poll(); loadHistory(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+// tras un buen rato fuera, lo que hay en pantalla es viejo: no se da por «en directo» hasta que contesta el servidor, y
+// si una lectura se quedó a medias al esconder la app, se corta y se pide otra en vez de esperar a que caduque
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) return;
+  if (!locked && lastOk && Date.now() - lastOk > 30e3) {
+    if (serverOk) setLive(false, 'actualizando…');
+    if (polling) { relevo = true; lectura?.abort(); if (await polling) return; }
+  }
+  poll();
+});
 // extra: {value} para un número o {option} para una lista (ajustes del Landroid)
 // devuelve si salió bien; quiet: sin el «No se pudo» (quien llama prueba otra cosa)
 // «Hablando con el robot…» se queda a la vista hasta que haya respuesta (con la señal floja tarda hasta un minuto) y a los 8 s avisa de por qué

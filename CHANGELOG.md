@@ -2,6 +2,11 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.96
+
+- **Al volver a la app tras un rato fuera** enseñaba el estado viejo como si fuera «en directo» hasta que contestaba el servidor. Ahora pone «actualizando…» mientras tanto.
+- Si una consulta se quedaba a medias al salir de la app, al volver podía tardar hasta 25 segundos en pedir otra. Ahora la corta y pide una nueva al momento.
+
 ## 0.3.95
 
 - **Animaciones más ligeras.** Cuando el robot corta o vuelve a la base, el navegador trabaja casi un tercio menos en cada imagen: ahora lo mueve la gráfica, sin recolocar la página. A la vista es igual. En la app y en la tarjeta.
