@@ -104,6 +104,7 @@
     else if (e === 'contador') { let h = 371.4, u = null; s = v.map(x => { if (u && u.v === 'mowing') h += (x.t - u.t) / 36e5; u = x; return {t: x.t, v: h.toFixed(2)}; }); }
     else if (e) s = [{t: desde, v: '0'}];
     else { s = []; v.forEach((x, i) => { const y = v[i + 1] || {t: ahora(), bat: R[id].bat}; for (let k = 0; k < 6; k++) s.push({t: x.t + (y.t - x.t) * k / 6, v: String(Math.round(x.bat + (y.bat - x.bat) * k / 6))}); }); s.push({t: ahora(), v: String(Math.round(R[id].bat))}); }
+    if (R[id].hace && e === 'actividad') { const c = ahora() - R[id].hace * 1e3; s = s.filter(x => x.t < c).concat({t: c, v: 'unavailable'}); }
     const antes = s.filter(x => x.t < desde).at(-1);
     return (antes ? [{t: desde, v: antes.v}] : []).concat(s.filter(x => x.t >= desde)).map(x => ({t: iso(x.t), v: x.v}));
   }

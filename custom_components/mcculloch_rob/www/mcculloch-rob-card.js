@@ -739,11 +739,11 @@ class McCullochRobCard extends HTMLElement {
     const batEl = r.getElementById('bat');
     batEl.hidden = isNaN(bat);
     if (!isNaN(bat)) {
-      batEl.setAttribute('aria-label', `${this._t('battery')}: ${bat}%${charging ? ', ' + this._t('charging') : ''}`);
+      batEl.setAttribute('aria-label', `${this._t('battery')}: ${bat}%${charging ? ', ' + this._t('charging') : ''}${offline ? ', ' + this._t('lastData') : ''}`);
       batEl.lastChild.textContent = (charging ? '⚡ ' : '') + bat + '%';
       const fill = batEl.querySelector('b');
       fill.style.width = Math.max(4, bat * .17) + 'px';
-      fill.style.setProperty('--bc', bat < 20 ? '#ff3b30' : bat < 40 ? '#ffc20e' : '#47d35a');
+      fill.style.setProperty('--bc', offline ? '#b9bdb9' : bat < 20 ? '#ff3b30' : bat < 40 ? '#ffc20e' : '#47d35a');
     }
     const nx = q.st('next_start');
     // sin conexión y sin nada guardado no se sabe el horario: nunca se dice «sin programación» a ciegas

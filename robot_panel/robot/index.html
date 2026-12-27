@@ -268,6 +268,8 @@ button:disabled{opacity:.5;cursor:wait}
 .week{display:grid;grid-template-columns:26px 1fr;gap:8px 10px;align-items:center;font-size:13px}
 .week .bar{position:relative;height:18px;border-radius:9px;background:var(--line)}
 .week .bar b{position:absolute;top:0;bottom:0;border-radius:9px;background:var(--brand)}
+.week .bar u{position:absolute;bottom:-5px;height:3px;min-width:3px;border-radius:2px;background:#2f9e44}
+.week .bar u.sd{background:repeating-linear-gradient(90deg,var(--muted) 0 3px,transparent 3px 7px);opacity:.6}
 .week .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--bad);border-radius:2px}
 .hours{grid-column:2;display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
 .task{border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px;background:var(--bg)}
@@ -341,6 +343,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .tl b{height:100%}
 .tlh{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:4px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend i.sd{height:3px!important;vertical-align:3px!important;background:repeating-linear-gradient(90deg,var(--muted) 0 3px,transparent 3px 7px)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 /* cifras en una línea pequeña al pie del bloque oscuro */
 .facts{display:flex;justify-content:space-between;gap:10px;padding:0 18px 16px;font-size:13px;color:rgba(255,255,255,.72)}
@@ -360,6 +363,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 .batchip i{width:20px;height:10px;border:1.5px solid currentColor;border-radius:3px;position:relative}
 .batchip i::after{content:"";position:absolute;inset:1px;right:auto;width:calc(var(--lvl,0%) - 2px);background:#7bd77f;border-radius:1px}
 .batchip.low i::after{background:#ff6b5b}
+.batchip.old i::after{background:#b9bdb9}.batchip.old b{opacity:.85}   /* dato viejo: ni verde ni rojo */
 /* cargando: la pila se rellena en azul con un brillo que avanza (antes, una barra aparte que se pisaba con «Cargando») */
 .batchip.chg i{overflow:hidden}.batchip.chg i::after{background:#3fa9ff}
 .batchip.chg i::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:sweep 1.6s linear infinite}
@@ -767,6 +771,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
       <div class="card">
         <h2>Programado <span class="muted" id="weekhours"></span></h2>
         <div id="week"></div>
+        <div class="legend" id="weekleg" hidden></div>
         <div class="chips mc-only" style="margin-top:14px"><button class="chip wide" data-btn="volver_a_la_programacion">Volver a la programación</button></div>
       </div>
       <div class="card ld-only">
@@ -803,6 +808,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
           <h2>Batería · últimas 24 h <span class="muted" id="sparkinfo"></span></h2>
           <svg class="spark" id="spark" viewBox="0 0 300 90" preserveAspectRatio="none"></svg>
           <div class="tlh"><span>-24 h</span><span>-18</span><span>-12</span><span>-6</span><span>ahora</span></div>
+          <div class="legend" id="sparkoff" hidden></div>
         </div>
         <div class="card">
           <h2>Cortado · 7 días <span class="muted" id="weekmowtot"></span></h2>
@@ -1340,12 +1346,12 @@ function pickRobot(id){
   const app = $('.app'); app.classList.remove('swap'); void app.offsetWidth; app.classList.add('swap');
   document.body.classList.add('stale');  // hasta pintar este robot, nada del anterior a la vista
   lkBuf = ''; drawLkPins(); $('#lkmsg').textContent = '';
-  editing = false; mowed24 = mowedWeek = null; diaryOff = 0; ACT7 = []; ERR7 = [];
+  editing = false; mowed24 = mowedWeek = null; diaryOff = 0; ACT7 = []; ERR7 = []; BAT24 = []; semana = null;
   for (const k in WS) delete WS[k];  // el resumen y el diario eran del robot anterior
   renderWeekSum(); renderDiary(); $('#diary').innerHTML = '<li class="empty"><small>Cargando…</small></li>';
   // las gráficas del robot anterior no se quedan a la vista mientras llegan (o si no llegan) las del nuevo
   ['#wbars', '#ebars', '#elegend', '#tl', '#legend'].forEach(q => { $(q).innerHTML = ''; }); $('#errtot').textContent = $('#weekmowtot').textContent = '';
-  ['#tl','#wbars','#spark'].forEach(s => $(s).innerHTML = ''); $('#legend').textContent = ''; $('#weekmowtot').textContent = ''; $('#sparkinfo').textContent = '';
+  ['#tl','#wbars','#spark'].forEach(s => $(s).innerHTML = ''); $('#legend').textContent = ''; $('#weekmowtot').textContent = ''; $('#sparkinfo').textContent = ''; $('#sparkoff').hidden = true;
   window.robot3d && window.robot3d.load(KIND);
   if (Object.keys(states).length) { render(); renderRobots(); } else applyLock();
   loadHistory();
@@ -1790,7 +1796,9 @@ function render(){
   document.querySelectorAll('.quick').forEach(c => c.classList.toggle('na', (OFFLINE && flags.kind === 'landroid') || parado()));  // órdenes rápidas, igual de apagadas
   // batería arriba a la derecha de la escena: cifra, barrita de nivel, rayo si carga y roja si queda poca
   $('#bat').textContent = isNaN(bat) ? '–' : bat + ' %';
-  $('#batsub').textContent = flags.charging ? '⚡' : '';
+  const vieja = !!flags.offline && !isNaN(bat) && d.seen && !isNaN(new Date(d.seen)) ? ago(d.seen) : '';   // sin conexión: la cifra es la última que se supo
+  $('#batsub').textContent = vieja || (flags.charging ? '⚡' : '');
+  $('#batchip').classList.toggle('old', !!flags.offline);
   $('#batbar').style.setProperty('--lvl', (isNaN(bat) ? 0 : bat) + '%');
   $('#batchip').classList.toggle('low', bat < 20 && !flags.charging);
   $('#batchip').classList.toggle('chg', !!flags.charging);
@@ -1908,16 +1916,34 @@ function renderFacts(){
 }
 
 /* ---------- horario ---------- */
+// lo que hizo de verdad cada día de los últimos 7, en minutos del día: cortando, o sin conexión (ahí no se sabe)
+function hechoSegs(){
+  const out = DAYS.map(() => []), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  for (let k = 0; k < 7; k++) {
+    const d = new Date(hoy); d.setDate(d.getDate() - k); const e = new Date(d); e.setDate(e.getDate() + 1);
+    ACT7.forEach((p, i) => {
+      const cut = p.v === 'mowing' || p.v === 'edgecut'; if (!cut && p.v !== 'unavailable') return;
+      const a = Math.max(p.t, +d), b = Math.min(i + 1 < ACT7.length ? ACT7[i + 1].t : Date.now(), +e);
+      if (b - a >= (cut ? 6e4 : 30 * 6e4)) out[(d.getDay() + 6) % 7].push({a: (a - d) / 6e4, b: (b - d) / 6e4, cut});
+    });
+  }
+  return out;
+}
+let semana = null;
 function renderWeek(tasks){
+  semana = tasks; $('#weekleg').hidden = true;
   if (tasks == null) {  // horario sin leer todavía
     $('#weekhours').textContent = '';
     $('#week').innerHTML = '<div class="empty">El horario se sabrá cuando el robot conecte.</div>';
     return;
   }
   const now = new Date(), today = (now.getDay() + 6) % 7, nowPct = (now.getHours() * 60 + now.getMinutes()) / 14.4;
-  const total = tasks.reduce((acc, t) => acc + t.duration_in_minutes * DAYS.filter(d => t['on_' + d]).length, 0), segs = daySegs(tasks);
+  const total = tasks.reduce((acc, t) => acc + t.duration_in_minutes * DAYS.filter(d => t['on_' + d]).length, 0), segs = daySegs(tasks), hecho = hechoSegs();
   $('#weekhours').textContent = tasks.length ? Math.round(total / 60) + ' h a la semana' : '';
-  $('#week').innerHTML = tasks.length ? `<div class="week">${DAYS.map((d, i) => `<span${i === today ? ' style="font-weight:800"' : ''}>${DN[i]}</span><div class="bar">${segs[i].map(g => `<b style="left:${g.a / 14.4}%;width:${(g.b - g.a) / 14.4}%" title="${hm(g.a)}–${hm(g.b)}"></b>`).join('')}${i === today ? `<span class="now" style="left:${nowPct}%"></span>` : ''}</div>`).join('')}<div class="hours"><span>0h</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>` : '<div class="empty">El robot no tiene programación: solo corta cuando se lo mandas.</div>';
+  $('#week').innerHTML = tasks.length ? `<div class="week">${DAYS.map((d, i) => `<span${i === today ? ' style="font-weight:800"' : ''}>${DN[i]}</span><div class="bar">${segs[i].map(g => `<b style="left:${g.a / 14.4}%;width:${(g.b - g.a) / 14.4}%" title="${hm(g.a)}–${hm(g.b)}"></b>`).join('')}${hecho[i].map(g => `<u class="${g.cut ? '' : 'sd'}" style="left:${g.a / 14.4}%;width:${Math.min(100, (g.b - g.a) / 14.4)}%" title="${g.cut ? 'cortó' : 'sin conexión'} ${hm(Math.floor(g.a))}–${hm(Math.floor(g.b))}"></u>`).join('')}${i === today ? `<span class="now" style="left:${nowPct}%"></span>` : ''}</div>`).join('')}<div class="hours"><span>0h</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>` : '<div class="empty">El robot no tiene programación: solo corta cuando se lo mandas.</div>';
+  const l = hecho.flat(), c = l.some(g => g.cut), s = l.some(g => !g.cut);
+  $('#weekleg').hidden = !tasks.length || !l.length;
+  $('#weekleg').innerHTML = (c ? '<span><i style="background:#2f9e44;height:3px;vertical-align:3px"></i>lo que cortó en los últimos 7 días</span>' : '') + (s ? '<span><i class="sd"></i>sin conexión: no se sabe</span>' : '');
 }
 let editing = false, draft = [], original = '', schedLocked = false, pintado = '';
 const TEMPLATES = [
@@ -2069,7 +2095,7 @@ function renderDatos(){
   const row = (k, v) => v != null && v !== '' ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
   const temp = val('sensor','temperatura_interna_crudo');
   // sin conexión HA conserva los últimos valores: se dice que son viejos
-  $('#sensors').innerHTML = (val('sensor','estado') == null ? row('Estado', 'Sin conexión') : OFFLINE ? row('Conexión', 'Sin conexión' + (val('sensor','ultima_conexion') ? ' · datos de ' + ago(val('sensor','ultima_conexion')) : '')) : '')
+  $('#sensors').innerHTML = (val('sensor','estado') == null ? row('Estado', 'Sin conexión') : OFFLINE ? row('Conexión', 'Sin conexión' + (val('sensor','ultima_conexion') ? ' · datos de ' + ago(val('sensor','ultima_conexion')).replace(/ /g, '\u00a0') : '')) : '')
     + row('Estado', STATE[val('sensor','estado')] || val('sensor','estado'))
     + row('Actividad', ACTIVITY[val('sensor','actividad')] || val('sensor','actividad'))
     + row('Error', val('binary_sensor','averia') == null ? null : on('binary_sensor','averia') ? errText(val('sensor','error')) : 'Sin errores')  // igual que el Landroid
@@ -2405,7 +2431,7 @@ async function loadActivity(){
   } catch(e) {}
 }
 // ---- Diario del día: salidas, vueltas, paradas y cortes de conexión, con hora (se pinta con el historial de 7 días ya cargado) ----
-let ACT7 = [], ERR7 = [], diaryOff = 0;
+let BAT24 = [], ACT7 = [], ERR7 = [], diaryOff = 0;
 const hm2 = t => new Date(t).toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
 function renderDiary(){
   const ol = $('#diary'); if (!ol) return;
@@ -2473,7 +2499,7 @@ async function loadWeekMow(){
   if (locked) return;
   try {
     const pts = (await hist('&e=actividad&d=7')).map(p => ({t: new Date(p.t).getTime(), v: p.v})).filter(p => p.v && p.v !== 'unknown');
-    ACT7 = pts; renderDiary();
+    ACT7 = pts; renderDiary(); renderWeek(semana); drawSpark();
     const days = [];
     // fin = medianoche del día siguiente (no +24 h: el día del cambio de hora tiene 23 o 25)
     for (let k = 6; k >= 0; k--) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - k); const e = new Date(d); e.setDate(e.getDate() + 1); days.push({a: d.getTime(), b: Math.min(e.getTime(), Date.now()), ms: 0, known: 0, dow: (d.getDay() + 6) % 7, today: k === 0}); }
@@ -2483,7 +2509,7 @@ async function loadWeekMow(){
     });
     // con datos de menos de la mitad del tiempo, cero no es «nada cortado»
     const len = d => Math.max(1, d.b - d.a);
-    known24 = days[6].known >= len(days[6]) / 2;
+    known24 = days[6].known >= len(days[6]) / 2 && !(days[6].ms < 6e4 && semana?.length && hechoSegs()[days[6].dow].some(o => !o.cut && daySegs(semana)[days[6].dow].some(g => Math.min(o.b, g.b) - Math.max(o.a, g.a) > 15)));   // sin conexión justo en su franja: no se sabe si salió
     knownWeek = days.reduce((s, d) => s + d.known, 0) >= days.reduce((s, d) => s + len(d), 0) / 2;
     ctr24 = ctrWeek = false;
     // sin historial suficiente (robot sin conexión): lo cortado sale del contador de horas del propio robot,
@@ -2493,9 +2519,9 @@ async function loadWeekMow(){
         const c = (await hist('&e=contador&d=7')).map(p => ({t: new Date(p.t).getTime(), v: Number(p.v)})).filter(p => !isNaN(p.v));
         if (c.length) {
           const last = c[c.length - 1].v, at = t => { const x = c.filter(p => p.t <= t); return x.length ? x[x.length - 1].v : c[0].v; };
-          if (!knownWeek) { ctrWeekMs = Math.max(0, (last - c[0].v) * 36e5); knownWeek = ctrWeek = true; }
+          if (!knownWeek) { ctrWeekMs = Math.max(0, (last - c[0].v) * 36e5); knownWeek = ctrWeek = ctrWeekMs >= 6e4; }
           // sin lectura del contador en las 2 h previas a medianoche, la resta incluiría días anteriores: «sin datos»
-          if (!known24 && c.some(p => p.t <= days[6].a && p.t >= days[6].a - 2 * 36e5)) { days[6].ms = Math.max(days[6].ms, (last - at(days[6].a)) * 36e5); known24 = ctr24 = true; }
+          if (!known24 && c.some(p => p.t <= days[6].a && p.t >= days[6].a - 2 * 36e5)) { days[6].ms = Math.max(days[6].ms, (last - at(days[6].a)) * 36e5); known24 = ctr24 = days[6].ms >= 6e4; }   // un cero no prueba nada: sin conexión el contador tampoco se lee
         }
       } catch(e) { if (e.message === 'otro robot') return; }
     }
@@ -2558,6 +2584,19 @@ async function loadWeekSum(){
   WS.vue = vue == null ? null : vue ? veces(vue) : 'ninguna vez';
   renderWeekSum();
 }
+// la batería conocida, en línea; con el robot sin conexión el sensor repite el último valor: ahí va apagada y se dice
+function drawSpark(){
+  const t0 = Date.now() - 864e5, now = Date.now(), pts = BAT24; if (pts.length < 2) return;
+  const x = t => Math.max(0, Math.min(300, (t - t0) / 864e5 * 300)), y = v => 84 - v * .78;
+  const off = ACT7.map((p, i) => ({v: p.v, a: Math.max(p.t, t0), b: i + 1 < ACT7.length ? ACT7[i + 1].t : now})).filter(o => o.v === 'unavailable' && o.b - o.a > 30 * 6e4);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ') + ` L300,${y(pts.at(-1).v).toFixed(1)}`;
+  const tapa = off.map(o => `<rect x="${x(o.a).toFixed(1)}" y="0" width="${(x(o.b) - x(o.a)).toFixed(1)}" height="90" fill="var(--card)" opacity=".72"/>`).join('');
+  $('#spark').innerHTML = `<path d="${d} L300,88 L${x(pts[0].t).toFixed(1)},88Z" fill="var(--brand-soft)"/><path d="M0,45H300" stroke="currentColor" opacity=".18" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="var(--brand)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>${tapa}`;
+  const vs = pts.filter(p => !off.some(o => p.t > o.a && p.t < o.b)).map(p => p.v), m = Math.min(...vs), M = Math.max(...vs);
+  $('#sparkinfo').textContent = vs.length ? (m === M ? '' : m + '–') + M + ' %' : '';
+  const h = off.reduce((s, o) => s + o.b - o.a, 0);
+  $('#sparkoff').hidden = !h; $('#sparkoff').textContent = h ? `En claro, ${hhmm(h)} sin conexión: ahí la batería no se sabe.` : '';
+}
 let lastHist = 0;
 async function loadHistory(){
   lastHist = Date.now();
@@ -2566,10 +2605,7 @@ async function loadHistory(){
   try {
     const pts = (await hist('')).map(p => ({t: new Date(p.t).getTime(), v: Number(p.v)})).filter(p => !isNaN(p.v));
     if (pts.length < 2) { $('#spark').innerHTML = '<text x="150" y="48" text-anchor="middle" fill="currentColor" opacity=".5" font-size="11">Sin datos de batería en estas 24 h</text>'; return; }
-    const t0 = Date.now() - 864e5, x = t => Math.max(0, (t - t0) / 864e5 * 300), y = v => 84 - v * 0.78;
-    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ') + ` L300,${y(pts.at(-1).v).toFixed(1)}`;
-    $('#spark').innerHTML = `<path d="${d} L300,88 L${x(pts[0].t).toFixed(1)},88Z" fill="var(--brand-soft)"/><path d="M0,45H300" stroke="currentColor" opacity=".18" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="var(--brand)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;
-    const vs = pts.map(p => p.v); $('#sparkinfo').textContent = `${Math.min(...vs)}–${Math.max(...vs)} %`;
+    BAT24 = pts; drawSpark();
   } catch(e) { lastHist = 0; }  // sin red: se vuelve a pedir en cuanto vuelva
 }
 

@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.101
+
+- **El horario enseña lo que hizo de verdad.** Debajo de cada día programado, una línea verde marca las horas en que el robot cortó en los últimos 7 días, y una de puntos, los ratos sin conexión. Se ve de un vistazo si se saltó un día. En la app, pestaña Horario.
+- **Un dato viejo ya no parece de ahora.** Sin conexión, la batería sale en gris y con su edad («100 % hace 5 h») en vez de en verde; en la tarjeta, también en gris. La gráfica de batería aclara el tramo sin conexión y lo dice debajo.
+- **«Cortado hoy: nada» solo si es seguro.** Si el robot estaba sin conexión justo en su franja, ahora dice «sin datos».
+
 ## 0.3.100
 
 - **El robot ya no da saltos al cambiar de estado.** Al pasar de cortar a volver, de atascado a volcado o de un robot a otro, cambiaba de golpe de sitio y de tamaño. Ahora el de antes se desvanece donde estaba y aparece el nuevo. En la app y en la tarjeta.
