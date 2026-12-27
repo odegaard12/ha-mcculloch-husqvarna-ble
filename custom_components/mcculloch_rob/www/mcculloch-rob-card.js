@@ -129,7 +129,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .bot .glow{position:absolute;inset:-6% -6% 0;border-radius:50%;opacity:0;transition:opacity .4s}
 /* cortando: cruza, media vuelta en 3D y vuelve; posición y giro con la misma duración */
 .s-mowing .bot{animation:mowpass 14s ease-in-out infinite}.s-mowing .b3d{animation:mowturn 14s ease-in-out infinite}
-.s-mowing img,.s-homing img,.s-leaving img{animation:bump .3s ease-in-out infinite}
+.s-mowing .bot img,.s-homing .bot img,.s-leaving .bot img{animation:bump .3s ease-in-out infinite}
 .s-homing .bot{animation:home 5s ease-in-out infinite}.s-leaving .bot{animation:home 5s ease-in-out infinite reverse}
 @keyframes mowturn{0%,40%{transform:rotateY(0)}50%,90%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
 .s-docked .b3d{transform:rotateY(-16deg)}.s-lifted .b3d{transform:rotateX(-14deg) rotateZ(5deg)}

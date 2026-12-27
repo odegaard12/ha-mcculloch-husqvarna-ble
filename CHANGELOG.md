@@ -2,6 +2,10 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.99
+
+- **La hierba ya no tiembla en la tarjeta.** Con el robot cortando, saliendo o volviendo a la base, la vibración del motor movía también el césped. Ahora solo vibra el robot. La app ya lo hacía bien.
+
 ## 0.3.98
 
 - **La tarjeta ya no promete un corte que no va a haber.** Con el robot en STOP, averiado, atascado o aparcado a propósito seguía diciendo «Próximo corte». Ahora dice que así no sale, o hasta cuándo está aparcado. Si carga o espera en mitad de su franja, dice hasta qué hora dura. El Landroid, al cortar en su horario, también dice hasta qué hora.
