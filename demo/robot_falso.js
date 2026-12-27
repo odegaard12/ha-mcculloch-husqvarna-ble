@@ -35,6 +35,7 @@
     ld_parado: [LD, {lm: 'idle', bat: 70, min: 12}],
     ld_perdido: [LD, {lm: 'unavailable', bat: 43, err: 'upside_down', min: 480, hace: 8 * 3600}],
     ld_perdido2: [LD, {lm: 'unavailable', bat: 43, err: 'trapped', min: 480, hace: 8 * 3600}],
+    mc_pide: [MC, {...base, lm: 'unavailable', hace: 50 * 3600, pide: true}],
     mc_perdido: [MC, {...fuera, lm: 'unavailable', err: 'lifted', levantado: true, hace: 5 * 3600}],
     ld_cable: [LD, {lm: 'error', bat: 55, err: 'outside_wire', min: 12}],
   };
@@ -58,7 +59,7 @@
       choques: 96, ciclos_de_carga: 318, marcha_atras_al_salir_cm: 60, pasar_el_cable_cm: numeros.pasar_el_cable, calidad_senal_del_cable: 100, cabeceo: 2, alabeo: 1,
       nombre: 'Demo', numero_de_serie: 'DEMO-0001', version_software: 'Demostración', firmware_aplicacion: 'Demostración',
     };
-    for (const k in S) a('sensor', k, S[k]);
+    for (const k in S) a('sensor', k, S[k], k === 'ultima_conexion' ? {pide_emparejar: !!m.pide, se_oye: true} : {});
     a('sensor', 'error', m.err || 'ninguno');
     a('sensor', 'orden_manual', orden && orden.fin > t ? orden.tipo : 'none', orden ? {inicio: iso(orden.t0), duracion_s: (orden.fin - orden.t0) / 1e3} : {inicio: null, duracion_s: 0});
     a('sensor', 'senal_bluetooth', -67, {medido: iso(t - 4 * 6e4), peor_24h: -74, mejor_24h: -58});

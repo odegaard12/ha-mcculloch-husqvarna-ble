@@ -20,7 +20,7 @@ const T = {
     errHintMc: 'Revisa el robot y confírmalo en su teclado.', errHintLd: 'Revísalo y pulsa OK en el robot.',
     mow1: 'Cortar 1 h', mow3: 'Cortar 3 h', parkNext: 'Aparcar hasta el próximo turno', resume: 'Volver al horario', edgecut: 'Cortar solo los bordes', connect: 'Probar a conectar ahora',
     next: 'Próximo corte', today: 'hoy', tomorrow: 'mañana', none: 'sin programación', battery: 'Batería', lastData: 'último dato', lastSeen: 'Última conexión', lastReading: 'Último dato',
-    pairMsg: 'El robot pide emparejarse otra vez: en su teclado, PIN y Ajustes → Instalación → Bluetooth → Nuevo emparejamiento. Mientras tanto sigue con su horario.',
+    pairMsg: 'El robot pide emparejarse otra vez.\n1. En el teclado del robot: PIN → Ajustes → Instalación → Bluetooth → Nuevo emparejamiento.\n2. Justo después, aquí: «Ya está: conectar».', pairDone: 'Ya está: conectar',
     offlineMsg: 'El robot no responde por Bluetooth: está lejos del receptor o se ha quedado sin batería. Se reconecta solo en cuanto vuelva a responder.',
     offlineLd: 'No llega a la nube de Worx (sin Wi-Fi o apagado). Se reconecta solo.',
     lostMsg: 'Seguramente sigue así, gastando batería: ve a verlo, ponlo bien en el césped y pulsa START en el robot.', dayPlan: 'Hoy, programado', dayDone: 'cortó', dayNone: 'nada', dayBlind: 'con ratos sin conexión', wontGo: 'Así no sale a cortar: ve a verlo',
@@ -46,7 +46,7 @@ const T = {
     errHintMc: 'Check the mower and confirm on its keypad.', errHintLd: 'Check it and press OK on the mower.',
     mow1: 'Mow 1 h', mow3: 'Mow 3 h', parkNext: 'Park until next run', resume: 'Resume schedule', edgecut: 'Cut edges only', connect: 'Try to connect now',
     next: 'Next run', today: 'today', tomorrow: 'tomorrow', none: 'no schedule', battery: 'Battery', lastData: 'last known', lastSeen: 'Last seen', lastReading: 'Last reading',
-    pairMsg: 'The mower wants to be paired again: on its keypad, enter the PIN and open Settings → Installation → Bluetooth → New pairing. It keeps following its schedule meanwhile.',
+    pairMsg: 'The mower wants to be paired again.\n1. On the mower keypad: PIN → Settings → Installation → Bluetooth → New pairing.\n2. Right after, here: “Done: connect”.', pairDone: 'Done: connect',
     offlineMsg: 'The mower is not answering over Bluetooth: it is out of range or its battery is flat. It reconnects by itself as soon as it answers.',
     offlineLd: 'It cannot reach the Worx cloud (no Wi-Fi or switched off). It reconnects by itself.',
     lostMsg: 'It is probably still like that, draining its battery: go and check it, set it right on the lawn and press START on the mower.', dayPlan: 'Today, scheduled', dayDone: 'mowed', dayNone: 'nothing', dayBlind: 'offline part of the day', wontGo: 'It will not mow like this: go and check it',
@@ -184,6 +184,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .dia i{position:absolute;top:-3px;bottom:-6px;width:2px;margin-left:-1px;border-radius:2px;background:var(--primary-text-color)}
 .horas{display:flex;justify-content:space-between;margin-top:8px;color:var(--secondary-text-color);font-size:11px;font-variant-numeric:tabular-nums}
 .alert{margin:10px 0 0;padding:8px 10px;border-radius:10px;font-size:13px;background:rgba(255,59,48,.12);color:color-mix(in srgb,var(--error-color,#ff3b30) 60%,var(--primary-text-color))}  /* con el color puro no se leía bien ni en claro ni en oscuro */
+.alert{white-space:pre-line}
 .alert.warn{background:rgba(255,159,10,.12);color:color-mix(in srgb,var(--warning-color,#ff9f0a) 45%,var(--primary-text-color))}
 .alert.info{background:rgba(63,169,255,.12);color:color-mix(in srgb,var(--info-color,#3fa9ff) 60%,var(--primary-text-color))}
 .acts{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;padding:12px 16px 8px}
@@ -199,6 +200,7 @@ button[aria-busy=true]{cursor:progress;animation:espera 1.1s ease-in-out infinit
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 14px}
 .chips button{font-size:12.5px;padding:7px 11px;border-radius:99px}
 .chips button[hidden]{display:none}
+.chips .ya{flex:1 0 100%;min-height:44px;border-radius:12px;font-size:14px;font-weight:700;background:#ffc20e;color:#1b1b1b}   /* el robot espera a que se pulse: que no haya que buscarlo */
 
 /* jardín renderizado en Blender (el mismo que la app): hierba alta que el robot va segando */
 .scene.golden{background:linear-gradient(to bottom,#46597f 0%,#a5828a 16%,#e0a06c 28%,#f1c58a 38%,#3a3a2c 52%,#1c2017 78%,#141b11 100%)}
@@ -794,7 +796,8 @@ class McCullochRobCard extends HTMLElement {
     this._dia(tasks, kind);
     // fuera de alcance: cuándo se supo de él por última vez (sensor siempre disponible)
     // sin la entidad (nombre mal escrito o integración quitada) no es un problema de Bluetooth ni de la nube
-    let offTxt = !mower ? `${this._t('noEntity')}: ${this._sel}` : this._t(kind !== 'landroid' && q.st('last_seen')?.attributes?.pide_emparejar && q.st('last_seen').attributes.se_oye !== false ? 'pairMsg' : q.perdido ? 'lostMsg' : kind === 'landroid' ? 'offlineLd' : 'offlineMsg');
+    const pide = offline && kind !== 'landroid' && !!q.st('last_seen')?.attributes?.pide_emparejar && q.st('last_seen').attributes.se_oye !== false;
+    let offTxt = !mower ? `${this._t('noEntity')}: ${this._sel}` : this._t(pide ? 'pairMsg' : q.perdido ? 'lostMsg' : kind === 'landroid' ? 'offlineLd' : 'offlineMsg');
     let seen = new Date(q.st('last_seen')?.state), seenKey = 'lastSeen';
     // «Última conexión» sin dato (HA recién arrancado): al menos la última lectura, como hace la app
     if (offline && mower && isNaN(seen) && q.st('battery')?.last_updated) { seen = new Date(q.st('battery').last_updated); seenKey = 'lastReading'; }
@@ -829,8 +832,9 @@ class McCullochRobCard extends HTMLElement {
     // cada robot con sus órdenes: el McCulloch sus botones de horas/turno, el Landroid el corte de bordes
     const chipText = {mow_1h: 'mow1', mow_3h: 'mow3', park_next: 'parkNext', resume_schedule: 'resume', edgecut: 'edgecut', connect: 'connect'};
     r.querySelectorAll('.chips button').forEach(b => {
-      b.textContent = this._t(chipText[b.dataset.b]);
-      const conn = b.dataset.b === 'connect';  // solo hace falta sin conexión, y es el único que entonces sirve
+      const conn = b.dataset.b === 'connect';
+      b.textContent = this._t(conn && pide ? 'pairDone' : chipText[b.dataset.b]);
+      if (conn) { b.classList.toggle('ya', pide); b.style.order = pide ? -1 : ''; }  // solo hace falta sin conexión, y es el único que entonces sirve
       b.hidden = !q.ids[b.dataset.b] || (conn && !offline);
       b.disabled = !conn && (offline || q.msg === 'stopBtn');
       va(b, b.dataset.b);

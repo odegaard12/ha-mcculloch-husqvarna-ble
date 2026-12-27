@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.103
+
+- **Emparejar el robot, en dos pasos que no se confunden.** Cuando el robot deja de reconocer al receptor, la app separa lo que se hace **en el teclado del robot** (PIN › Ajustes › Instalación › Bluetooth › Nuevo emparejamiento) de lo que se hace **en la app** justo después: pulsar «Ya está: conectar». Antes iba todo en una frase y parecía que los ajustes eran los de la app.
+- **También en la tarjeta:** los dos pasos en líneas aparte y el botón de conectar, grande y arriba.
+- En pantallas muy estrechas, la antigüedad de la batería ya no pisa la etiqueta de estado.
+
 ## 0.3.102
 
 - **La tarjeta enseña el día.** Una línea con la franja programada de hoy, debajo lo que el robot cortó de verdad (en verde) o los ratos sin conexión (de puntos), y una marca en la hora actual. Sale sola, con el historial de Home Assistant; sin horario ni cortes, no aparece.
