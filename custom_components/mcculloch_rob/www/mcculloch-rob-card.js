@@ -102,7 +102,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .rbar i{width:7px;height:7px;border-radius:50%;flex:none;background:var(--c,#8a8f92);box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
 /* jardín: cielo, setos al fondo y césped con franjas anchas de corte (igual que la app) */
 .scene{position:relative;height:238px;overflow:hidden;background:linear-gradient(to bottom,#4f86b8 0%,#8fb6d2 22%,#c9dbe0 36%,#3a4636 52%,#1c2617 78%,#141b11 100%)}
-.bot{position:absolute;left:50%;bottom:10%;width:min(48%,230px);transform:translateX(-50%);transition:left .9s,bottom .6s,filter .4s,opacity .4s;perspective:700px}
+.bot{position:absolute;left:50%;bottom:10%;width:min(48%,230px);transform:translateX(-50%);transition:left .9s,translate .9s,bottom .6s,filter .4s,opacity .4s;perspective:700px}
 .b3d{position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.45,0,.25,1)}
 .b3d .fx{position:absolute;inset:0;z-index:2;pointer-events:none}
 .r3d.s-mowing .b3d{animation:none}            /* con renders el giro lo hacen los fotogramas */
@@ -122,7 +122,6 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .s-mowing .bot{animation:mowpass 14s ease-in-out infinite}.s-mowing .b3d{animation:mowturn 14s ease-in-out infinite}
 .s-mowing img,.s-homing img,.s-leaving img{animation:bump .3s ease-in-out infinite}
 .s-homing .bot{animation:home 5s ease-in-out infinite}.s-leaving .bot{animation:home 5s ease-in-out infinite reverse}
-@keyframes mowpass{0%{left:66%}40%{left:34%}50%{left:34%}90%{left:66%}100%{left:66%}}
 @keyframes mowturn{0%,40%{transform:rotateY(0)}50%,90%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
 .s-docked .b3d{transform:rotateY(-16deg)}.s-lifted .b3d{transform:rotateX(-14deg) rotateZ(5deg)}
 @keyframes home{0%{left:62%}100%{left:40%}}
@@ -146,8 +145,6 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 /* llegar a la base: se acerca, frena y encaja; salir: marcha atrás */
 .r3d.s-homing .bot{animation:home3d 9s cubic-bezier(.25,.35,.45,1) infinite;bottom:5%}
 .r3d.s-leaving .bot{animation:leave3d 8s cubic-bezier(.55,.05,.75,.75) infinite;bottom:5%}
-@keyframes home3d{0%{left:112%;opacity:1}72%{left:52%}80%,96%{left:50%;opacity:1}100%{left:50%;opacity:0}}
-@keyframes leave3d{0%{left:50%;opacity:0}5%,14%{left:50%;opacity:1}100%{left:114%;opacity:1}}
 .s-lifted .bot{bottom:24%;animation:float 2.4s ease-in-out infinite}
 .s-offline .bot{filter:grayscale(1) brightness(.85) contrast(.9)}
 @keyframes breathe{50%{opacity:.35}}
@@ -246,7 +243,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 /* mismas posiciones y tamaños que la app (escena de 238 px, como la app en un móvil: el render y el jardín comparten cámara) */
 .r3d .bot{bottom:12%;width:min(64%,310px)}
 .r3d.s-mowing .bot{width:min(68%,310px)}
-.ld3d .bot,.ld3d .dockw{translate:0 23.7%}  /* sus imágenes traen más margen por debajo de las ruedas */
+.ld3d .bot,.ld3d .dockw{--ty:23.7%;translate:0 var(--ty)}  /* sus imágenes traen más margen por debajo de las ruedas */
 .r3d.slip .bot{width:min(54%,310px);bottom:27%}   /* a la altura del charco: dentro de él, no delante */
 .r3d.stuckl .bot{bottom:17%}
 .r3d.s-upside .bot.bot{translate:none;bottom:10%;width:min(68%,310px)}   /* render propio, patas arriba de verdad (volcado.py) */
@@ -255,9 +252,9 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .r3d.s-homing .bot,.r3d.s-leaving .bot{bottom:16.5%;width:min(58%,310px)}
 .dockw{bottom:16%;width:min(58%,310px)}
 .s-mowing .bot{animation:mowpass 14s ease-in-out infinite}
-@keyframes mowpass{0%{left:66%;bottom:12%}40%{left:34%;bottom:13%}50%{left:34%;bottom:13%}90%{left:66%;bottom:12%}100%{left:66%;bottom:12%}}
-@keyframes home3d{0%{left:98%;opacity:0}14%{opacity:1}78%{left:64%;opacity:1}92%{left:63%;opacity:1}100%{left:63%;opacity:0}}
-@keyframes leave3d{0%,15%{left:50%;opacity:1}88%{opacity:1}100%{left:95%;opacity:0}}
+@keyframes mowpass{0%,90%,100%{translate:16cqw var(--ty,0px)}40%,50%{translate:-16cqw calc(var(--ty,0px) - 2px)}}
+@keyframes home3d{0%{translate:48cqw var(--ty,0px);opacity:0}14%{opacity:1}78%{translate:14cqw var(--ty,0px);opacity:1}92%{translate:13cqw var(--ty,0px);opacity:1}100%{translate:13cqw var(--ty,0px);opacity:0}}
+@keyframes leave3d{0%,15%{translate:0 var(--ty,0px);opacity:1}88%{opacity:1}100%{translate:45cqw var(--ty,0px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.scene *,.scene *::before,.scene *::after{animation:none!important}}
 `;
 

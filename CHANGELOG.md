@@ -2,6 +2,10 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.95
+
+- **Animaciones más ligeras.** Cuando el robot corta o vuelve a la base, el navegador trabaja casi un tercio menos en cada imagen: ahora lo mueve la gráfica, sin recolocar la página. A la vista es igual. En la app y en la tarjeta.
+
 ## 0.3.94
 
 - **Cuando el Landroid espera por la lluvia, llueve.** Salía con sol y cielo azul. Ahora el cielo se cubre y caen gotas; si ya no llueve pero espera a que se seque, queda nublado. En la app y en la tarjeta.
