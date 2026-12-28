@@ -114,6 +114,7 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .bot{position:absolute;left:50%;bottom:10%;width:min(48%,230px);transform:translateX(-50%);transition:filter .4s,opacity .4s;perspective:700px}
 .b3d{position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.45,0,.25,1)}
 .b3d .fx{position:absolute;inset:0;z-index:2;pointer-events:none}
+.rueda{position:absolute;z-index:1;border-radius:50%;pointer-events:none}
 .r3d.s-mowing .b3d{animation:none}            /* con renders el giro lo hacen los fotogramas */
 .b3d.back .rear{transform:scaleX(-1)}           /* de espaldas: recortes al otro lado */
 .scene.loading .bot img,.scene.loading .dockw img{opacity:0}   /* al cambiar de robot, hasta que llega el suyo */
@@ -129,12 +130,10 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .bot .glow{position:absolute;inset:-6% -6% 0;border-radius:50%;opacity:0;transition:opacity .4s}
 /* cortando: cruza, media vuelta en 3D y vuelve; posición y giro con la misma duración */
 .s-mowing .bot{animation:mowpass 14s ease-in-out infinite}.s-mowing .b3d{animation:mowturn 14s ease-in-out infinite}
-.s-mowing .bot img,.s-homing .bot img,.s-leaving .bot img{animation:bump .3s ease-in-out infinite}
 .s-homing .bot{animation:home 5s ease-in-out infinite}.s-leaving .bot{animation:home 5s ease-in-out infinite reverse}
 @keyframes mowturn{0%,40%{transform:rotateY(0)}50%,90%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
 .s-docked .b3d{transform:rotateY(-16deg)}.s-lifted .b3d{transform:rotateX(-14deg) rotateZ(5deg)}
 @keyframes home{0%{left:62%}100%{left:40%}}
-@keyframes bump{50%{transform:translateY(-1.5px) rotate(-.5deg)}}
 .s-charging .glow{opacity:1;background:radial-gradient(closest-side,rgba(63,169,255,.55),transparent);animation:breathe 2.4s infinite}
 .s-error .glow,.s-upside .glow{opacity:1;background:radial-gradient(closest-side,rgba(255,59,48,.6),transparent);animation:breathe 1s infinite}
 .r3d.s-error .glow,.r3d.s-charging .glow{display:none}   /* los halos no pegan con el render: ya lo dicen la etiqueta y el piloto de la base */
@@ -145,15 +144,15 @@ ha-card{display:block;overflow:hidden;container-type:inline-size}
 .dockw{position:absolute;left:50%;bottom:4%;width:min(64%,240px);transform:translateX(-50%);opacity:0;transition:opacity .6s;pointer-events:none}
 .dockw img{display:block;width:100%}
 .led{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#46e07a;box-shadow:0 0 7px 3px rgba(70,224,122,.75);opacity:0;transition:opacity .4s}
-.r3d.s-docked .dockw,.r3d.s-charging .dockw,.r3d.s-homing .dockw,.r3d.s-leaving .dockw{opacity:1}
+.r3d.s-docked .dockw,.r3d.s-charging .dockw,.r3d.s-leaving .dockw{opacity:1}
 .r3d.s-docked .led{opacity:.9}
 .r3d.s-charging .led{opacity:1;animation:ledblink 1.3s ease-in-out infinite}
 @keyframes ledblink{50%{opacity:.15}}
 .r3d.s-docked .bot,.r3d.s-charging .bot{left:50%;bottom:5%}
 .r3d.s-docked .b3d{transform:none}.r3d.stuckl .b3d{transform:rotateZ(6deg);transform-origin:88% 92%}
-/* llegar a la base: se acerca, frena y encaja; salir: marcha atrás */
-.r3d.s-homing .bot{animation:home3d 10s cubic-bezier(.25,.35,.45,1) infinite;bottom:5%}
-.r3d.s-leaving .bot{animation:leave3d 9s cubic-bezier(.55,.05,.75,.75) infinite;bottom:5%}
+/* volver: cruza el jardín; entra en la base una sola vez, cuando llega de verdad (_llega). Salir: marcha atrás y ahí se queda */
+.r3d.s-homing .bot{animation:home3d 15s linear infinite;bottom:5%}
+.r3d.s-leaving .bot{animation:leave3d 5s ease-in-out both;bottom:5%}
 .s-lifted .bot{bottom:24%;animation:float 2.4s ease-in-out infinite}
 .s-offline .bot{filter:grayscale(1) brightness(.85) contrast(.9)}
 @keyframes breathe{50%{opacity:.35}}
@@ -271,12 +270,12 @@ button[aria-busy=true]{cursor:progress;animation:espera 1.1s ease-in-out infinit
 .r3d.s-upside .bot.bot{translate:none;bottom:10%;width:min(68%,310px)}   /* render propio, patas arriba de verdad (volcado.py) */
 .r3d.s-lifted .bot{bottom:30%}
 .r3d.s-docked .bot,.r3d.s-charging .bot{left:50%;bottom:17%;width:min(58%,310px)}
-.r3d.s-homing .bot,.r3d.s-leaving .bot{bottom:16.5%;width:min(58%,310px)}
+.r3d.s-homing .bot,.r3d.s-leaving .bot{bottom:17%;width:min(58%,310px)}
 .dockw{bottom:16%;width:min(58%,310px)}
 .s-mowing .bot{animation:mowpass 14s ease-in-out infinite}
 @keyframes mowpass{0%,90%,100%{translate:16cqw var(--ty,0px)}40%,50%{translate:-16cqw calc(var(--ty,0px) - 2px)}}
-@keyframes home3d{0%{translate:82cqw var(--ty,0px);opacity:1}72%{translate:2cqw var(--ty,0px)}80%,96%{translate:0 var(--ty,0px);opacity:1}100%{translate:0 var(--ty,0px);opacity:0}}
-@keyframes leave3d{0%{translate:0 var(--ty,0px);opacity:0}5%,14%{translate:0 var(--ty,0px);opacity:1}100%{translate:84cqw var(--ty,0px);opacity:1}}
+@keyframes home3d{from{translate:82cqw var(--ty,0px)}to{translate:-82cqw var(--ty,0px)}}
+@keyframes leave3d{0%,8%{translate:0 var(--ty,0px)}100%{translate:24cqw var(--ty,0px)}}
 @media (prefers-reduced-motion:reduce){button[aria-busy=true]{animation:none;opacity:.6}.scene *,.scene *::before,.scene *::after{animation:none!important}}
 `;
 
@@ -288,7 +287,7 @@ const HTML = `
     <div class="campo back"><img src="${BASE}escenas/siega_alto.webp${VER}" alt="" draggable="false"><img class="reposo" src="${BASE}escenas/reposo.webp${VER}" alt="" draggable="false"><img class="barro" src="${BASE}escenas/barro_fondo.webp${VER}" alt="" draggable="false" loading="lazy"></div>
     <div class="corte"><div class="campo"><img class="tira" src="${BASE}escenas/siega/vuelta_11.webp${VER}" alt="" draggable="false"></div></div>
     <div class="bush back"><img src="${BASE}escenas/hierba_atras.webp${VER}" alt="" draggable="false"></div>
-    <div class="bot"><div class="sh"></div><div class="b3d"><div class="rear"><div class="fx" id="fx"></div><div class="mudfx" id="mudfx"></div></div><img alt="" draggable="false"></div><span class="glow"></span></div>
+    <div class="bot"><div class="sh"></div><div class="b3d"><div class="rear"><div class="fx" id="fx"></div><div class="mudfx" id="mudfx"></div></div><img alt="" draggable="false"><i class="rueda" hidden></i></div><span class="glow"></span></div>
     <div class="lluvia"></div>
     <div class="bush front"><img src="${BASE}escenas/hierba_delante.webp${VER}" alt="" draggable="false"></div>
     <div class="campo front"><img src="${BASE}escenas/siega_delante.webp${VER}" alt="" draggable="false"></div>
@@ -322,6 +321,11 @@ const SLUG = {bateria: 'battery', actividad: 'activity', estado: 'state', error:
 
 // al cambiar de estado el robot salta de sitio, de tamaño o de vista: el de antes se queda donde estaba y se desvanece
 // mientras aparece el nuevo. Se llama ANTES de cambiar las clases y devuelve lo que hay que hacer después
+// la rueda de lado: centro y radio de la llanta en la imagen (vista 0, vista 12, radio en ancho) y grados entre dos imágenes.
+// Entre imagen e imagen gira solo la llanta, encima: así la rueda va seguida y no a saltos
+const RUEDA = {rob3d: [[.742, .583], [.401, .583], .1, 6], rob3d_landroid: [[.702, .426], [.275, .395], .124, 20]};
+// encaja en la base: frena poco a poco, siempre al mismo paso venga de donde venga
+const entra = (bot, x, fin) => { const a = bot.animate([{translate: `${x}px var(--ty, 0px)`}, {translate: '0 var(--ty, 0px)'}], {duration: 1500 + x / bot.offsetWidth * 3000, easing: 'cubic-bezier(.3,.4,.5,1)'}); a.onfinish = fin; return a; };
 const relevo = bot => {
   const cs = getComputedStyle(bot), op = +cs.opacity;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
@@ -439,6 +443,7 @@ class McCullochRobCard extends HTMLElement {
       }
       this._tries = 0;
       this._fr = got.fr; this._fr.volcado = `${got.dir}volcado.webp${VER}`; this._todas = false; this._cur = -1; this._curSrc = ''; this._wf = null;
+      this._ru = RUEDA[(got.dir.match(/([^/]+)\/$/) || [])[1]];
       const giro = n => Promise.all(got.fr.map(src => new Promise((ok, ko) => { const im = new Image(); im.onload = ok; im.onerror = ko; im.src = src; })))
         .then(() => { if (this._fr === got.fr) { this._todas = true; this._wake(); } }).catch(() => { if (n < 5) setTimeout(() => { if (this._fr === got.fr && this.isConnected) giro(n + 1); }, 1500 * n); });
       giro(1); new Image().src = got.fr.volcado;   // que esté lista si vuelca
@@ -471,17 +476,26 @@ class McCullochRobCard extends HTMLElement {
     if (!this._todas) f = f > 6 && f < 18 ? 12 : 0;   // aún llegan las vistas del giro: la de lado más parecida
     // ruedas: en las vistas de lado (0 y 12) hay 12 posiciones; giran lo que el robot avanza en pantalla (al patinar, locas)
     const s = scene.dataset.s, slip = scene.classList.contains('slip');
-    let k = 0;
-    if (this._wf && (f === 0 || f === 12) && (slip || s === 'homing' || s === 'leaving' || s === 'mowing')) {
+    let k = 0, resto = null;
+    if (this._wf && (f === 0 || f === 12) && (slip || this._llega || s === 'homing' || s === 'leaving' || s === 'mowing')) {
       if (slip) k = Math.floor(performance.now() / 18) % 12;
       else {
-        const r = bot.getBoundingClientRect(), x = r.left - scene.getBoundingClientRect().left, d = this._xb == null ? 0 : x - this._xb;
+        const w = bot.offsetWidth, x = parseFloat(getComputedStyle(bot).translate) || 0, d = this._xb == null ? 0 : x - this._xb;
         this._xb = x;
-        if (Math.abs(d) < r.width * .3) this._deg = (this._deg || 0) + d / r.width * (this._ancho || .787) / this._wr[1] * 180 / Math.PI * (f ? 1 : -1);  // un salto grande es que la animación vuelve a empezar
+        if (Math.abs(d) < w * .3) {   // un salto grande es que la animación vuelve a empezar
+          const m = d / w * (this._ancho || .787);
+          this._deg = (this._deg || 0) + m / this._wr[1] * 180 / Math.PI * (f ? 1 : -1);
+          this._andado = (this._andado || 0) + m; this._vaiven = (this._vaiven || 0) + ((Math.abs(m) > 2e-4 ? 1 : 0) - (this._vaiven || 0)) * .08;
+        }
+        resto = (((this._deg || 0) % this._wr[0]) + this._wr[0]) % this._wr[0];
         k = ((Math.floor((this._deg || 0) / (this._wr[0] / 12)) % 12) + 12) % 12;
       }
-    } else this._xb = null;
+    } else { this._xb = null; if (f % 12) this._vaiven *= .9; }
+    // el terreno: un cabeceo muy leve sobre la rueda de atrás, según lo que avanza. Quieto no se mueve nada
+    if (!(this._vaiven >= .02) || (resto == null && f % 12 === 0)) { if (this._vaiven) { this._vaiven = 0; bot.style.rotate = bot.style.transformOrigin = ''; } }
+    else { bot.style.transformOrigin = f > 6 && f < 18 ? '-30% 82%' : '30% 82%'; bot.style.rotate = ((Math.sin(this._andado * 30) + .6 * Math.sin(this._andado * 48 + 1)) * .22 * this._vaiven).toFixed(3) + 'deg'; }
     const src = s === 'upside' ? this._fr.volcado : k ? this._wf[f][k] : this._fr[f];
+    this._rueda(f, src, resto);
     if (src !== this._curSrc) {
       this._curSrc = src;
       this.shadowRoot.querySelector('.bot img').src = src;
@@ -489,8 +503,20 @@ class McCullochRobCard extends HTMLElement {
       this._cur = f;
     }
     // solo se sigue animando si hace falta (cortando o en marcha): quieto, el móvil descansa
-    if (s === 'mowing' || s === 'homing' || s === 'leaving' || slip) this._raf = requestAnimationFrame(() => this._tick());
+    if (s === 'mowing' || s === 'homing' || s === 'leaving' || slip || this._llega) this._raf = requestAnimationFrame(() => this._tick());
     else this._raf = null;
+  }
+
+  _rueda(f, src, resto) {
+    const e = this.shadowRoot.querySelector('.rueda'), im = this.shadowRoot.querySelector('.bot img'), ru = this._ru, si = !!ru && resto != null;
+    if (e.hidden === si) e.hidden = !si;
+    if (!si) return;
+    const [x, y] = ru[f / 12], R = ru[2], h = im.naturalHeight / im.naturalWidth || .45;
+    if (e.dataset.v !== f + src) {
+      e.dataset.v = f + src;
+      e.style.cssText = `left:${(x - R) * 100}%;top:${(y - R / h) * 100}%;width:${R * 200}%;height:${R / h * 200}%;background:url(${src}) ${(x - R) / (1 - 2 * R) * 100}% ${(y * h - R) / (h - 2 * R) * 100}%/${50 / R}% auto no-repeat`;
+    }
+    e.style.transform = `rotate(${(resto % ru[3] * (f ? 1 : -1)).toFixed(2)}deg)`;
   }
 
   _wake() { if (this._fr && !this._raf && this.isConnected && !this._lejos) this._raf = requestAnimationFrame(() => this._tick()); }
@@ -728,7 +754,10 @@ class McCullochRobCard extends HTMLElement {
     r.getElementById('name').textContent = mower ? name(me) : this._t('noEntity');
     const scene = r.getElementById('scene'), sc = scene.classList;
     const slip = !offline && q.caso === 'slipping', stuckl = !offline && (q.msg === 'stuck' || q.caso === 'trapped');
-    const cambia = scene.dataset.s && sc.contains('r3d') && !sc.contains('loading') && (scene.dataset.s !== s || sc.contains('slip') !== slip || sc.contains('stuckl') !== stuckl) ? relevo(r.querySelector('.bot')) : null;
+    const enBase = k => ['docked', 'charging'].includes(k), otra = scene.dataset.s && sc.contains('r3d') && !sc.contains('loading') && ((scene.dataset.s !== s && !(enBase(scene.dataset.s) && enBase(s))) || sc.contains('slip') !== slip || sc.contains('stuckl') !== stuckl);
+    // de volver a estar en la base: sigue rodando desde donde esté (o entra por la derecha) hasta encajar, y ahí se para
+    const bot = r.querySelector('.bot'), llega = otra && scene.dataset.s === 'homing' && enBase(s) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const x0 = llega ? parseFloat(getComputedStyle(bot).translate) || 0 : 0, cambia = otra && x0 <= 30 ? relevo(bot) : null;
     if (scene.dataset.s !== s) {
       scene.classList.remove(...[...scene.classList].filter(k => k.startsWith('s-'))); scene.classList.add('s-' + s); scene.dataset.s = s;
       this._wake();  // pone la vista que toca al nuevo estado (y sigue animando si corta)
@@ -740,6 +769,8 @@ class McCullochRobCard extends HTMLElement {
     scene.classList.toggle('rain', !offline && !!q.rain); scene.classList.toggle('gotas', !offline && !!q.rain && q.st('rain')?.state === 'on');
     if (scene.classList.contains('slip') !== slip || scene.classList.contains('stuckl') !== stuckl) { scene.classList.toggle('slip', slip); scene.classList.toggle('stuckl', stuckl); this._wake(); }
     cambia?.();
+    if (otra) { this._llega?.cancel(); this._llega = null; }
+    if (llega) { this._llega = entra(bot, x0 > 30 ? x0 : scene.clientWidth * .82, () => { this._llega = null; }); this._wake(); }
     const pill = r.getElementById('pill');
     pill.style.setProperty('--c', q.col);
     pill.firstChild.innerHTML = ICON[s];

@@ -2,6 +2,13 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.106
+
+- **En la base, el robot ya no bota.** El temblor iba por reloj y seguía al llegar. Ahora cabecea un poco solo mientras avanza, apoyado en la rueda de atrás, y al parar se queda quieto.
+- **Volver a la base, sin apariciones.** Antes encajaba, se esfumaba y volvía a entrar una y otra vez. Ahora cruza el jardín y entra en la base una sola vez, cuando llega de verdad. Al salir da marcha atrás y ahí se queda.
+- **Las ruedas giran seguidas, no a saltos,** en los dos robots, y siempre según lo que avanzan.
+- **Tocar la base al encajar ya no sacude el dibujo** como si fuera un choque.
+
 ## 0.3.105
 
 - **Parado lejos de la base: a qué hora se queda sin batería.** Con el robot en STOP o parado en el jardín, la app calcula la hora con lo que ha gastado de verdad en los últimos 90 minutos. La tarjeta también avisa de que se va quedando sin batería.

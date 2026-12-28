@@ -471,7 +471,6 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
    .bot mueve la posición y .body3d el giro: misma duración, así van sincronizados */
 .stage.mowing .bot{animation:mowpass 14s ease-in-out infinite}
 .stage.mowing .body3d{animation:mowturn 14s ease-in-out infinite}
-.stage.mowing .bot img,.stage.homing .bot img,.stage.leaving .bot img{animation:bump .3s ease-in-out infinite}
 .stage.mowing .bot,.stage.homing .bot,.stage.leaving .bot{width:min(54%,280px)}
 @keyframes mowpass{0%,90%,100%{translate:16cqw var(--ty,0px)}40%,50%{translate:-16cqw calc(var(--ty,0px) - 2px)}}   /* con translate y no con left: así lo mueve la gráfica y no hay que recolocar la página en cada imagen */
 @keyframes mowturn{0%,40%{transform:rotateY(0)}50%,90%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
@@ -483,6 +482,7 @@ details.all td:last-child{text-align:right;font-weight:560;overflow-wrap:anywher
 /* ---- con el robot 3D de Blender (.r3d): los fotogramas hacen el giro; la base se ve al volver, cargar y salir ---- */
 .rear{position:absolute;inset:0;z-index:2;pointer-events:none}
 .rear .fx{position:absolute;inset:0}
+.rueda{position:absolute;z-index:1;border-radius:50%;pointer-events:none}
 .body3d.back .rear{transform:scaleX(-1)}  /* mirando a la derecha: estela y recortes al otro lado */
 .stage.r3d.mowing .body3d{animation:none}
 .stage.r3d .shine,.stage.r3d .bot .shadow{display:none}  /* el render ya trae brillo y sombra */
@@ -494,7 +494,7 @@ body .stage.r3d.upside .bot.bot{translate:none;bottom:10%;width:min(68%,350px)} 
 body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d .dockw{--ty:23.7%;translate:0 var(--ty)}   /* sus imágenes traen más margen por debajo de las ruedas */
 .dockw{z-index:1;position:absolute;left:50%;bottom:16%;width:min(58%,300px);transform:translateX(-50%);opacity:0;transition:opacity .6s;pointer-events:none}
 .dock3d{display:block;width:100%}
-.stage.r3d.docked .dockw,.stage.r3d.homing .dockw,.stage.r3d.leaving .dockw,.stage.r3d.charging .dockw{opacity:1}
+.stage.r3d.docked .dockw,.stage.r3d.leaving .dockw,.stage.r3d.charging .dockw{opacity:1}
 /* piloto de la base: fijo en la base, parpadea mientras carga */
 .led{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#46e07a;box-shadow:0 0 8px 3px rgba(70,224,122,.75);opacity:0;transition:opacity .4s}
 .stage.r3d.docked .led{opacity:.9}
@@ -502,14 +502,13 @@ body[data-kind="landroid"] .stage.r3d .bot,body[data-kind="landroid"] .stage.r3d
 @keyframes ledblink{50%{opacity:.15}}
 .stage.r3d.docked .bot,.stage.r3d.charging .bot{left:50%;bottom:17%;width:min(58%,300px)}
 .stage.r3d.docked .body3d{transform:none}
-.stage.r3d.homing .bot,.stage.r3d.leaving .bot{bottom:16.5%;width:min(58%,300px)}
-/* llegar: se acerca rodando y se queda a medio entrar (medio en la placa, medio fuera): nunca parece ya
-   aparcado, que eso solo lo dice «En la base»; salir: arranca marcha atrás y acelera */
-.stage.r3d.homing .bot{animation:home3d 10s cubic-bezier(.25,.35,.45,1) infinite}
-.stage.r3d.leaving .bot{animation:leave3d 9s cubic-bezier(.55,.05,.75,.75) infinite}
-@keyframes home3d{0%{translate:82cqw var(--ty,0px);opacity:1}72%{translate:2cqw var(--ty,0px)}80%,96%{translate:0 var(--ty,0px);opacity:1}100%{translate:0 var(--ty,0px);opacity:0}}   /* entra rodando desde fuera de la escena: antes aparecía de golpe a medio camino */
-@keyframes leave3d{0%{translate:0 var(--ty,0px);opacity:0}5%,14%{translate:0 var(--ty,0px);opacity:1}100%{translate:84cqw var(--ty,0px);opacity:1}}
-@keyframes bump{50%{transform:translateY(-1.5px) rotate(-.5deg)}}
+.stage.r3d.homing .bot,.stage.r3d.leaving .bot{bottom:17%;width:min(58%,300px)}
+/* volver: cruza el jardín hacia la base, que aún no se ve; entra en ella una sola vez, cuando llega de verdad (llegada, abajo).
+   salir: marcha atrás hasta fuera de la placa, y ahí se queda. Antes se esfumaba en la base y volvía a empezar */
+.stage.r3d.homing .bot{animation:home3d 15s linear infinite}
+.stage.r3d.leaving .bot{animation:leave3d 5s ease-in-out both}
+@keyframes home3d{from{translate:82cqw var(--ty,0px)}to{translate:-82cqw var(--ty,0px)}}
+@keyframes leave3d{0%,8%{translate:0 var(--ty,0px)}100%{translate:24cqw var(--ty,0px)}}
 .stage.homing .bot{animation:home 5s ease-in-out infinite}
 @keyframes home{0%{left:64%}100%{left:40%}}
 .stage.leaving .bot{animation:leave 5s ease-in-out infinite}
@@ -729,7 +728,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
                 <!-- body3d gira en 3D (vueltas al cortar, vuelco...); la estela y los recortes van dentro para salir siempre por detrás -->
                 <div class="body3d" id="body3d">
                   <div class="rear"><div class="trail"></div><div class="fx" id="fx"></div><div class="mudfx" id="mudfx"></div></div>
-                  <div class="tilt" id="tilt"><img src="static/robot.webp?v=6" data-alt="static/robot_generico.webp?v=1" alt="Robot cortacésped" draggable="false"><span class="shine"></span><span class="mudcoat"></span></div>
+                  <div class="tilt" id="tilt"><img src="static/robot.webp?v=6" data-alt="static/robot_generico.webp?v=1" alt="Robot cortacésped" draggable="false"><i class="rueda" id="rueda" hidden></i><span class="shine"></span><span class="mudcoat"></span></div>
                 </div>
                 <span class="glow"></span>
               </div>
@@ -2791,6 +2790,8 @@ addEventListener('keydown', e => {
   };
   // al cambiar de estado el robot salta de sitio, de tamaño o de vista: el de antes se queda donde estaba y se desvanece
   // mientras aparece el nuevo. Se llama ANTES de cambiar las clases y devuelve lo que hay que hacer después
+  // encaja en la base: frena poco a poco, siempre al mismo paso venga de donde venga
+  const entra = (bot, x, fin) => { const a = bot.animate([{translate: `${x}px var(--ty, 0px)`}, {translate: '0 var(--ty, 0px)'}], {duration: 1500 + x / bot.offsetWidth * 3000, easing: 'cubic-bezier(.3,.4,.5,1)'}); a.onfinish = fin; return a; };
   const relevo = bot => {
     const cs = getComputedStyle(bot), op = +cs.opacity;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
@@ -2809,7 +2810,7 @@ addEventListener('keydown', e => {
     };
   };
   const POSES = ['upside', 'slip', 'stuckl', 'lifted', 'docked', 'mowing', 'homing', 'leaving'];
-  let wasHit = false;
+  let wasHit = false, llegada = null;
   window.robot3d = { update(s){
     const moving = ['mowing', 'going_out', 'going_home'].includes(s.activity);
     // escenas de error: la imagen cuenta lo que pasa (2/12: resbaló, atascado en unos arbustos, fuera del cable)
@@ -2833,11 +2834,17 @@ addEventListener('keydown', e => {
       rain: !s.offline && !!s.rain, gotas: !s.offline && !!s.gotas,
       paused: !s.offline && !moving && !s.charging && !s.error && !s.lifted && !s.upsideDown && s.state === 'paused',
     };
-    const cambia = visto && has('r3d') && !has('loading') && POSES.some(k => has(k) !== !!cls[k]) ? relevo(botEl) : null; visto = true;
+    const otra = visto && has('r3d') && !has('loading') && POSES.some(k => has(k) !== !!cls[k]);
+    // de volver a estar en la base: sigue rodando desde donde esté (o entra por la derecha) hasta encajar, y ahí se para
+    const llega = otra && has('homing') && cls.docked && !matchMedia('(prefers-reduced-motion: reduce)').matches, x0 = parseFloat(getComputedStyle(botEl).translate) || 0;
+    const cambia = otra && !(llega && x0 > 30) ? relevo(botEl) : null; visto = true;
     for (const [k, v] of Object.entries(cls)) stage.classList.toggle(k, !!v);
     cambia?.();
+    if (otra) { llegada?.cancel(); llegada = null; }
+    if (llega) llegada = entra(botEl, x0 > 30 ? x0 : scene.clientWidth * .82, () => { llegada = null; });
     fx.style.display = cls.mowing ? '' : 'none';  // al cortar saltan recortes; al patinar, barro
-    if (s.collision && !wasHit) { stage.classList.remove('hit'); void stage.offsetWidth; stage.classList.add('hit'); }
+    if (s.collision && !wasHit && !cls.docked) {   // al encajar en la base también toca: ahí no se sacude
+      stage.classList.remove('hit'); void stage.offsetWidth; stage.classList.add('hit'); }
     wasHit = s.collision;
     // indicación de abajo: qué está haciendo y qué viene (la etiqueta de arriba ya dice el estado)
     const pct = isNaN(s.battery) ? '' : ` · ${s.battery} %`;
@@ -2885,27 +2892,48 @@ addEventListener('keydown', e => {
   let visto = false, r3d = false, todas = false, curFrame = -1, curSrc = '', FR = [], WF = null, want = null, tries = 0;
   // ruedas: en las dos vistas de lado (0 y 12) hay 12 posiciones de la rueda. Gira lo que el robot avanza de verdad en
   // pantalla (sin resbalar, y al revés cuando sale marcha atrás); al patinar gira loca sin avanzar
-  let WR = {vuelta: 72, radio: .095}, girado = 0, xAntes = null, ANCHO = .787;
+  // la rueda de lado: centro y radio de la llanta en la imagen (vista 0, vista 12, radio en ancho) y grados entre dos imágenes.
+  // Entre imagen e imagen gira solo la llanta, encima: así la rueda va seguida y no a saltos
+  const RUEDA = {rob3d: [[.742, .583], [.401, .583], .1, 6], rob3d_landroid: [[.702, .426], [.275, .395], .124, 20]};
+  let WR = {vuelta: 72, radio: .095}, girado = 0, xAntes = null, ANCHO = .787, RU = null, andado = 0, vaiven = 0, resto = null;
   const wheelStep = f => {
     if (!WF) { xAntes = null; return 0; }
     if (has('slip')) return Math.floor(performance.now() / 18) % 12;
-    if (!has('mowing') && !has('homing') && !has('leaving')) { xAntes = null; return 0; }
-    const r = botEl.getBoundingClientRect(), x = r.left - scene.getBoundingClientRect().left;
+    if (!has('mowing') && !has('homing') && !has('leaving') && !llegada) { xAntes = null; return 0; }
+    const x = parseFloat(getComputedStyle(botEl).translate) || 0, w = botEl.offsetWidth;
     const d = xAntes == null ? 0 : x - xAntes;
     xAntes = x;
-    if (Math.abs(d) < r.width * .3) {      // un salto grande es que la animación vuelve a empezar, no que ruede
-      const m = d / r.width * ANCHO;                              // metros que ha avanzado
+    if (Math.abs(d) < w * .3) {      // un salto grande es que la animación vuelve a empezar, no que ruede
+      const m = d / w * ANCHO;                              // metros que ha avanzado
       girado += m / WR.radio * 180 / Math.PI * (f === 0 ? -1 : 1);  // vista 0: morro a la izquierda, avanzar es ir a -x
+      andado += m; vaiven += ((Math.abs(m) > 2e-4 ? 1 : 0) - vaiven) * .08;
     }
+    resto = ((girado % WR.vuelta) + WR.vuelta) % WR.vuelta;
     return ((Math.floor(girado / (WR.vuelta / 12)) % 12) + 12) % 12;
+  };
+  const ruedaEl = document.getElementById('rueda');
+  const pintaRueda = (f, src) => {
+    const r = RU && resto != null && f % 12 === 0; if (ruedaEl.hidden === !!r) ruedaEl.hidden = !r;
+    if (!r) return;
+    const [x, y] = RU[f / 12], R = RU[2], h = imgEl.naturalHeight / imgEl.naturalWidth || .45;
+    if (ruedaEl.dataset.v !== f + RU[3] + src) {
+      ruedaEl.dataset.v = f + RU[3] + src;
+      ruedaEl.style.cssText = `left:${(x - R) * 100}%;top:${(y - R / h) * 100}%;width:${R * 200}%;height:${R / h * 200}%;background:url(${src}) ${(x - R) / (1 - 2 * R) * 100}% ${(y * h - R) / (h - 2 * R) * 100}%/${50 / R}% auto no-repeat`;
+    }
+    ruedaEl.style.transform = `rotate(${(resto % RU[3] * (f ? 1 : -1)).toFixed(2)}deg)`;
   };
   const showFrame = f => {
     f = ((Math.round(f) % 24) + 24) % 24;
     if (!FR.length) return;
     if (has('upside') && FR.volcado) { if (curSrc !== FR.volcado) { curSrc = imgEl.src = FR.volcado; curFrame = -1; } return; }
     if (!todas) f = f > 6 && f < 18 ? 12 : 0;   // aún llegan las vistas del giro: la de lado más parecida
-    const k = (f === 0 || f === 12) ? wheelStep(f) : (xAntes = null, 0);
+    resto = null;
+    const k = (f === 0 || f === 12) ? wheelStep(f) : (xAntes = null, vaiven *= .9, 0);
+    // el terreno: un cabeceo muy leve sobre la rueda de atrás, según lo que avanza. Quieto no se mueve nada
+    if (vaiven < .02 || (resto == null && f % 12 === 0)) { if (vaiven) { vaiven = 0; botEl.style.rotate = botEl.style.transformOrigin = ''; } }
+    else { botEl.style.transformOrigin = f > 6 && f < 18 ? '-30% 82%' : '30% 82%'; botEl.style.rotate = ((Math.sin(andado * 30) + .6 * Math.sin(andado * 48 + 1)) * .22 * vaiven).toFixed(3) + 'deg'; }
     const src = k ? WF[f][k] : FR[f];
+    pintaRueda(f, src);
     if (src === curSrc) return;
     curSrc = src; imgEl.src = src;
     if (f !== curFrame) { curFrame = f; b3.classList.toggle('back', f > 6 && f < 18); }  // de espaldas: estela y recortes al otro lado
@@ -2920,7 +2948,7 @@ addEventListener('keydown', e => {
     if (want === kind) return;
     want = kind;
     // mientras llegan sus vistas no se enseña nada: nunca el robot anterior con el nombre de este
-    FR = []; WF = null; todas = false; curFrame = -1; curSrc = ''; stage.classList.add('loading');
+    FR = []; WF = RU = null; todas = false; curFrame = -1; curSrc = ''; stage.classList.add('loading');
     const dirs = kind === 'landroid' ? ['rob3d_landroid', 'rob3d'] : ['rob3d'];
     // con las dos vistas de lado ya se puede enseñar; las otras 22 (el giro) llegan después
     const tryDir = i => preload([0, 12].map(k => frames(dirs[i])[k])).then(() => dirs[i]).catch(() => (i + 1 < dirs.length ? tryDir(i + 1) : null));
@@ -2940,7 +2968,7 @@ addEventListener('keydown', e => {
       // las ruedas se encienden solo cuando han llegado sus 22 vistas (si falta alguna, el robot va sin girarlas)
       const giro = n => preload(FR).then(() => { if (want === kind) todas = true; }).catch(() => { if (n < 5 && want === kind) setTimeout(() => { if (want === kind) giro(n + 1); }, 1500 * n); });
       giro(1); new Image().src = FR.volcado;   // que esté lista si vuelca
-      const wf = wheelFrames(dir); WR = dir === 'rob3d' ? {vuelta: 72, radio: .095} : {vuelta: 120, radio: .115};   // grados en que la llanta vuelve a verse igual (5 y 3 radios) y radio en metros
+      const wf = wheelFrames(dir); WR = dir === 'rob3d' ? {vuelta: 72, radio: .095} : {vuelta: 120, radio: .115}; RU = RUEDA[dir];   // grados en que la llanta vuelve a verse igual (5 y 3 radios) y radio en metros
       preload([...wf[0], ...wf[12]]).then(() => { if (want === kind) WF = wf; }).catch(() => {});
       r3d = true; imgEl.onerror = null; stage.classList.add('r3d'); showFrame(0);
       // la imagen anterior sigue puesta hasta que llega la nueva (la de volcado no viene en la precarga): se destapa entonces
