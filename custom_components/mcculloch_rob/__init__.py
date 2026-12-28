@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from pathlib import Path
@@ -11,7 +12,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_CLIENT_ID, CONF_PIN, Platform
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CoreState, Event, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from bleak.exc import BleakError
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError, ServiceValidationError, Unauthorized
@@ -261,6 +262,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: RobConfigEntry) -> bool:
             await coordinator.async_shutdown()  # que no quede un enlace BLE colgado ocupando el robot
             raise
     entry.runtime_data = coordinator
+
+    async def _on_stop(_event: Event) -> None:
+        """Al reiniciarse, HA no descarga las integraciones: sin cerrar el enlace, el receptor se quedaba enganchado a él
+        y el robot no volvía hasta reiniciar el receptor (unos 15 min)."""
+        try:
+            async with asyncio.timeout(10):  # con la señal floja, que no retrase el reinicio
+                await coordinator.async_shutdown()
+        except TimeoutError:
+            _LOGGER.debug("El robot no cerró la conexión a tiempo al parar")
+
+    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_stop))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

@@ -50,6 +50,17 @@ async def test_setup_does_not_wait_for_unreachable_robot(hass: HomeAssistant, fa
         await hass.async_block_till_done(wait_background_tasks=True)
 
 
+async def test_restart_closes_the_link(hass: HomeAssistant, fake) -> None:
+    """Al reiniciar HA se suelta el robot: si no, el receptor se queda enganchado y tarda unos 15 min en volver."""
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    entry = await _setup(hass)
+    assert entry.runtime_data.mower.connected
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    assert not entry.runtime_data.mower.connected
+
+
 async def test_last_seen_survives_out_of_range(hass: HomeAssistant, fake) -> None:
     """«Última conexión»: se rellena al hablar con el robot y sigue disponible aunque deje de responder."""
     entry = await _setup(hass)

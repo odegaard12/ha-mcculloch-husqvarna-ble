@@ -2,6 +2,10 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.108
+
+- **Al reiniciar Home Assistant se suelta antes el robot.** La integración no cerraba la conexión, el receptor Bluetooth se quedaba enganchado a ella y el robot podía tardar unos 15 minutos en volver.
+
 ## 0.3.107
 
 - **Sin conexión, la app y la tarjeta dicen si el Bluetooth llega muy flojo.** Con −85 dBm o peor en la última hora, el aviso da la cifra y propone acercar el receptor a la base. Antes solo se veía en la pestaña Datos.
