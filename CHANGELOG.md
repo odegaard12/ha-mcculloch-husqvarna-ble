@@ -2,6 +2,10 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.107
+
+- **Sin conexión, la app y la tarjeta dicen si el Bluetooth llega muy flojo.** Con −85 dBm o peor en la última hora, el aviso da la cifra y propone acercar el receptor a la base. Antes solo se veía en la pestaña Datos.
+
 ## 0.3.106
 
 - **En la base, el robot ya no bota.** El temblor iba por reloj y seguía al llegar. Ahora cabecea un poco solo mientras avanza, apoyado en la rueda de atrás, y al parar se queda quieto.

@@ -15,7 +15,7 @@ const T = {
     stuck: 'Parado por atasco', stuckMsg: 'Lleva varios minutos parado fuera de la base y sin ningún error: lo más probable es que esté atascado. Ve a verlo.',
     gardenStop: 'Parado en el jardín', gardenStopMsg: 'Se ha parado en el jardín y espera que alguien lo atienda.',
     parkedStay: 'Aparcado en su horario', parkedStayMsg: 'Está en horario pero se quedó aparcado (pasa al mandarlo a casa desde su teclado). Pulsa «Volver al horario».',
-    stopBtn: 'Parado (STOP)', trapped: 'Atascado', slipping: 'Patinando', outwire: 'Fuera del cable', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', drains: 'Fuera de la base se va quedando sin batería.', until: 'Corta hasta las', slot: 'Su franja dura hasta las',
+    stopBtn: 'Parado (STOP)', trapped: 'Atascado', slipping: 'Patinando', outwire: 'Fuera del cable', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', drains: 'Fuera de la base se va quedando sin batería.', weak: 'El receptor lo oye muy flojo ({n} dBm): acércalo a la base.', until: 'Corta hasta las', slot: 'Su franja dura hasta las',
     liftedMsg: 'Déjalo en el césped y sigue solo.', upsideMsg: 'Dale la vuelta y confírmalo en el robot.',
     errHintMc: 'Revisa el robot y confírmalo en su teclado.', errHintLd: 'Revísalo y pulsa OK en el robot.',
     mow1: 'Cortar 1 h', mow3: 'Cortar 3 h', parkNext: 'Aparcar hasta el próximo turno', resume: 'Volver al horario', edgecut: 'Cortar solo los bordes', connect: 'Probar a conectar ahora',
@@ -41,7 +41,7 @@ const T = {
     stuck: 'Stopped, probably stuck', stuckMsg: 'It has been stopped away from the dock for several minutes with no error: it is probably stuck. Go and check it.',
     gardenStop: 'Stopped in the garden', gardenStopMsg: 'It stopped in the garden and is waiting for someone.',
     parkedStay: 'Parked during its schedule', parkedStayMsg: 'It is within its schedule but stayed parked (this happens when sent home from its keypad). Press “Resume schedule”.',
-    stopBtn: 'Stopped (STOP)', trapped: 'Stuck', slipping: 'Slipping', outwire: 'Outside the wire', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', drains: 'Away from its base, the battery keeps draining.', until: 'Mowing until', slot: 'Its slot runs until',
+    stopBtn: 'Stopped (STOP)', trapped: 'Stuck', slipping: 'Slipping', outwire: 'Outside the wire', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', drains: 'Away from its base, the battery keeps draining.', weak: 'The receiver barely hears it ({n} dBm): move it closer to the base.', until: 'Mowing until', slot: 'Its slot runs until',
     liftedMsg: 'Put it back on the lawn and it carries on.', upsideMsg: 'Turn it over and confirm on the mower.',
     errHintMc: 'Check the mower and confirm on its keypad.', errHintLd: 'Check it and press OK on the mower.',
     mow1: 'Mow 1 h', mow3: 'Mow 3 h', parkNext: 'Park until next run', resume: 'Resume schedule', edgecut: 'Cut edges only', connect: 'Try to connect now',
@@ -317,7 +317,7 @@ const HTML = `
 const SLUG = {bateria: 'battery', actividad: 'activity', estado: 'state', error: 'error', proximo_arranque: 'next_start',
   cargando: 'charging', averia: 'problem', en_la_base: 'in_station', levantado: 'lifted', volcado: 'upside_down',
   cortar_1_hora: 'mow_1h', cortar_3_horas: 'mow_3h', aparcar_hasta_el_proximo_turno: 'park_next',
-  volver_a_la_programacion: 'resume_schedule', conectar_ahora: 'connect', programacion_tareas: 'schedule', orden_manual: 'override', modo: 'mode', ultima_conexion: 'last_seen'};
+  volver_a_la_programacion: 'resume_schedule', conectar_ahora: 'connect', programacion_tareas: 'schedule', orden_manual: 'override', modo: 'mode', ultima_conexion: 'last_seen', senal_bluetooth: 'ble_rssi'};
 
 // al cambiar de estado el robot salta de sitio, de tamaño o de vista: el de antes se queda donde estaba y se desvanece
 // mientras aparece el nuevo. Se llama ANTES de cambiar las clases y devuelve lo que hay que hacer después
@@ -845,6 +845,9 @@ class McCullochRobCard extends HTMLElement {
       const rel = Math.abs(mins) < 120 ? rtf.format(Math.round(mins), 'minute') : Math.abs(mins) < 2880 ? rtf.format(Math.round(mins / 60), 'hour') : rtf.format(Math.round(mins / 1440), 'day');
       offTxt = `${this._t(seenKey)}: ${rel}. ${offTxt}`;
     }
+    // el receptor lo oye, pero casi nada (medido en la última hora): la causa más probable del corte
+    const sb = q.st('ble_rssi'), dbm = Number(sb?.state);
+    if (offline && mower && kind !== 'landroid' && dbm <= -85 && Date.now() - new Date(sb.attributes.medido) < 36e5 && q.st('last_seen')?.attributes?.se_oye !== false) offTxt += (pide ? '\n' : ' ') + this._t('weak').replace('{n}', dbm);
     if (offline && s === 'upside') offTxt = `${detail} ${offTxt}`;
     if (q.perdido) { const e = this._errText(kind, q.err); if (e) offTxt = `${this._t('lastSaid')}: ${e}. ${offTxt}`; }
     // rojo solo para lo que de verdad es un fallo; atascado o parado en el jardín piden atención, en ámbar
