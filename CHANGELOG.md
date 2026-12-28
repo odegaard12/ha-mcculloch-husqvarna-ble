@@ -2,6 +2,12 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.105
+
+- **Parado lejos de la base: a qué hora se queda sin batería.** Con el robot en STOP o parado en el jardín, la app calcula la hora con lo que ha gastado de verdad en los últimos 90 minutos. La tarjeta también avisa de que se va quedando sin batería.
+- **Corte de Bluetooth: primero, calma.** Los primeros 10 minutos la app solo dice que muchas veces vuelve solo. Después propone desenchufar el receptor 10 segundos, que es lo que más veces lo arregla, en vez de mandar al robot. Justo tras reiniciarse el receptor ya no dice «ningún receptor lo oye: ve a verlo».
+- **La tarjeta da los mismos consejos que la app,** en español y en inglés: también al pedir emparejarse propone antes reiniciar el receptor.
+
 ## 0.3.104
 
 - **La app avisa si el wifi del receptor Bluetooth es muy flojo.** Con −80 dBm o peor, el receptor se cae y vuelve cada pocos minutos, y parecía culpa del robot. La app llegaba a decir «El receptor está bien» con −88 dBm. Ahora lo dice claro en el aviso de «sin conexión», también al emparejar, y en Datos y Ajustes: hay que acercarlo al router o al punto wifi, sin alejarlo del robot.

@@ -15,13 +15,13 @@ const T = {
     stuck: 'Parado por atasco', stuckMsg: 'Lleva varios minutos parado fuera de la base y sin ningún error: lo más probable es que esté atascado. Ve a verlo.',
     gardenStop: 'Parado en el jardín', gardenStopMsg: 'Se ha parado en el jardín y espera que alguien lo atienda.',
     parkedStay: 'Aparcado en su horario', parkedStayMsg: 'Está en horario pero se quedó aparcado (pasa al mandarlo a casa desde su teclado). Pulsa «Volver al horario».',
-    stopBtn: 'Parado (STOP)', trapped: 'Atascado', slipping: 'Patinando', outwire: 'Fuera del cable', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', until: 'Corta hasta las', slot: 'Su franja dura hasta las',
+    stopBtn: 'Parado (STOP)', trapped: 'Atascado', slipping: 'Patinando', outwire: 'Fuera del cable', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', drains: 'Fuera de la base se va quedando sin batería.', until: 'Corta hasta las', slot: 'Su franja dura hasta las',
     liftedMsg: 'Déjalo en el césped y sigue solo.', upsideMsg: 'Dale la vuelta y confírmalo en el robot.',
     errHintMc: 'Revisa el robot y confírmalo en su teclado.', errHintLd: 'Revísalo y pulsa OK en el robot.',
     mow1: 'Cortar 1 h', mow3: 'Cortar 3 h', parkNext: 'Aparcar hasta el próximo turno', resume: 'Volver al horario', edgecut: 'Cortar solo los bordes', connect: 'Probar a conectar ahora',
     next: 'Próximo corte', today: 'hoy', tomorrow: 'mañana', none: 'sin programación', battery: 'Batería', lastData: 'último dato', lastSeen: 'Última conexión', lastReading: 'Último dato',
-    pairMsg: 'El robot pide emparejarse otra vez.\n1. En el teclado del robot: PIN → Ajustes → Instalación → Bluetooth → Nuevo emparejamiento.\n2. Justo después, aquí: «Ya está: conectar».', pairDone: 'Ya está: conectar',
-    offlineMsg: 'El robot no responde por Bluetooth: está lejos del receptor o se ha quedado sin batería. Se reconecta solo en cuanto vuelva a responder.',
+    pairMsg: 'El robot pide emparejarse otra vez. A veces vuelve solo: antes de ir, desenchufa el receptor 10 segundos y espera 5 minutos. Si sigue igual:\n1. En el teclado del robot: PIN → Ajustes → Instalación → Bluetooth → Nuevo emparejamiento.\n2. Justo después, aquí: «Ya está: conectar».', pairDone: 'Ya está: conectar',
+    offlineMsg: 'El robot no responde por Bluetooth. Muchas veces vuelve solo en unos minutos. Si tarda más de 10, desenchufa el receptor 10 segundos; si aun así no vuelve, mira que no esté lejos ni sin batería.',
     offlineLd: 'No llega a la nube de Worx (sin Wi-Fi o apagado). Se reconecta solo.',
     lostMsg: 'Seguramente sigue así, gastando batería: ve a verlo, ponlo bien en el césped y pulsa START en el robot.', dayPlan: 'Hoy, programado', dayDone: 'cortó', dayNone: 'nada', dayBlind: 'con ratos sin conexión', wontGo: 'Así no sale a cortar: ve a verlo',
     hold: 'Aparcado hasta que lo mandes volver al horario', parkedTo: 'Aparcado hasta las',
@@ -41,13 +41,13 @@ const T = {
     stuck: 'Stopped, probably stuck', stuckMsg: 'It has been stopped away from the dock for several minutes with no error: it is probably stuck. Go and check it.',
     gardenStop: 'Stopped in the garden', gardenStopMsg: 'It stopped in the garden and is waiting for someone.',
     parkedStay: 'Parked during its schedule', parkedStayMsg: 'It is within its schedule but stayed parked (this happens when sent home from its keypad). Press “Resume schedule”.',
-    stopBtn: 'Stopped (STOP)', trapped: 'Stuck', slipping: 'Slipping', outwire: 'Outside the wire', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', until: 'Mowing until', slot: 'Its slot runs until',
+    stopBtn: 'Stopped (STOP)', trapped: 'Stuck', slipping: 'Slipping', outwire: 'Outside the wire', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', drains: 'Away from its base, the battery keeps draining.', until: 'Mowing until', slot: 'Its slot runs until',
     liftedMsg: 'Put it back on the lawn and it carries on.', upsideMsg: 'Turn it over and confirm on the mower.',
     errHintMc: 'Check the mower and confirm on its keypad.', errHintLd: 'Check it and press OK on the mower.',
     mow1: 'Mow 1 h', mow3: 'Mow 3 h', parkNext: 'Park until next run', resume: 'Resume schedule', edgecut: 'Cut edges only', connect: 'Try to connect now',
     next: 'Next run', today: 'today', tomorrow: 'tomorrow', none: 'no schedule', battery: 'Battery', lastData: 'last known', lastSeen: 'Last seen', lastReading: 'Last reading',
-    pairMsg: 'The mower wants to be paired again.\n1. On the mower keypad: PIN → Settings → Installation → Bluetooth → New pairing.\n2. Right after, here: “Done: connect”.', pairDone: 'Done: connect',
-    offlineMsg: 'The mower is not answering over Bluetooth: it is out of range or its battery is flat. It reconnects by itself as soon as it answers.',
+    pairMsg: 'The mower wants to be paired again. It sometimes comes back by itself: first unplug the receiver for 10 seconds and wait 5 minutes. If nothing changes:\n1. On the mower keypad: PIN → Settings → Installation → Bluetooth → New pairing.\n2. Right after, here: “Done: connect”.', pairDone: 'Done: connect',
+    offlineMsg: 'The mower is not answering over Bluetooth. It often comes back by itself within minutes. After 10 minutes, unplug the receiver for 10 seconds; if that does not help, check that it is not out of range or out of battery.',
     offlineLd: 'It cannot reach the Worx cloud (no Wi-Fi or switched off). It reconnects by itself.',
     lostMsg: 'It is probably still like that, draining its battery: go and check it, set it right on the lawn and press START on the mower.', dayPlan: 'Today, scheduled', dayDone: 'mowed', dayNone: 'nothing', dayBlind: 'offline part of the day', wontGo: 'It will not mow like this: go and check it',
     hold: 'Parked until you resume the schedule', parkedTo: 'Parked until',
@@ -817,7 +817,7 @@ class McCullochRobCard extends HTMLElement {
     if (offline && s === 'upside') offTxt = `${detail} ${offTxt}`;
     if (q.perdido) { const e = this._errText(kind, q.err); if (e) offTxt = `${this._t('lastSaid')}: ${e}. ${offTxt}`; }
     // rojo solo para lo que de verdad es un fallo; atascado o parado en el jardín piden atención, en ámbar
-    const [alCls, alTxt] = offline ? [q.perdido || s === 'upside' ? 'alert' : 'alert warn', offTxt] : q.msg ? [q.msg === 'chargeFail' ? 'alert' : 'alert warn', this._t(q.msg + 'Msg')]
+    const [alCls, alTxt] = offline ? [q.perdido || s === 'upside' ? 'alert' : 'alert warn', offTxt] : q.msg ? [q.msg === 'chargeFail' ? 'alert' : 'alert warn', this._t(q.msg + 'Msg') + (q.msg === 'stopBtn' && s !== 'docked' ? ' ' + this._t('drains') : '')]
       : ['upside', 'lifted', 'error'].includes(s) ? ['alert', detail]
       : q.rain ? ['alert info', this._t('rain')] : ['', ''];
     const alEl = r.getElementById('alert');

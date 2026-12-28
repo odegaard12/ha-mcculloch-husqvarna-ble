@@ -35,6 +35,7 @@
     ld_parado: [LD, {lm: 'idle', bat: 70, min: 12}],
     ld_perdido: [LD, {lm: 'unavailable', bat: 43, err: 'upside_down', min: 480, hace: 8 * 3600}],
     ld_perdido2: [LD, {lm: 'unavailable', bat: 43, err: 'trapped', min: 480, hace: 8 * 3600}],
+    mc_corte: [MC, {...base, lm: 'unavailable', hace: 4 * 60}],
     mc_pide: [MC, {...base, lm: 'unavailable', hace: 50 * 3600, pide: true}],
     mc_perdido: [MC, {...fuera, lm: 'unavailable', err: 'lifted', levantado: true, hace: 5 * 3600}],
     ld_cable: [LD, {lm: 'error', bat: 55, err: 'outside_wire', min: 12}],
@@ -105,6 +106,8 @@
     else if (e === 'contador') { let h = 371.4, u = null; s = v.map(x => { if (u && u.v === 'mowing') h += (x.t - u.t) / 36e5; u = x; return {t: x.t, v: h.toFixed(2)}; }); }
     else if (e) s = [{t: desde, v: '0'}];
     else { s = []; v.forEach((x, i) => { const y = v[i + 1] || {t: ahora(), bat: R[id].bat}; for (let k = 0; k < 6; k++) s.push({t: x.t + (y.t - x.t) * k / 6, v: String(Math.round(x.bat + (y.bat - x.bat) * k / 6))}); }); s.push({t: ahora(), v: String(Math.round(R[id].bat))}); }
+    // parado con STOP en el césped: va gastando un 1 % cada 8 minutos
+    if (!e && id === MC && R[MC].estado === 'stopped') s = s.filter(x => x.t < ahora() - 96 * 6e4).concat(Array.from({length: 13}, (_, i) => ({t: ahora() - (12 - i) * 8 * 6e4, v: String(Math.round(R[MC].bat) + 12 - i)})));
     if (R[id].hace && e === 'actividad') { const c = ahora() - R[id].hace * 1e3; s = s.filter(x => x.t < c).concat({t: c, v: 'unavailable'}); }
     const antes = s.filter(x => x.t < desde).at(-1);
     return (antes ? [{t: desde, v: antes.v}] : []).concat(s.filter(x => x.t >= desde)).map(x => ({t: iso(x.t), v: x.v}));
