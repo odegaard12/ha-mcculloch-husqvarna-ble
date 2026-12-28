@@ -321,6 +321,8 @@ def make_app() -> web.Application:
         cfg.clear()
         cfg.update({k: v for k, v in raw.items() if k in ids and isinstance(v, dict)})
         cfg_v[0] = float(data.get("v", 0)) if isinstance(data, dict) and "robots" in data else 0.0
+        # formato antiguo: con 0 empataba con la otra Pi vacía y no se copiaba nunca (allí, robot sin su contraseña)
+        cfg_v[0] = cfg_v[0] or float(bool(cfg))
         broken[0] = False
 
     try:

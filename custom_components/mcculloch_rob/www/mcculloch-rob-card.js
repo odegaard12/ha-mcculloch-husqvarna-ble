@@ -531,6 +531,13 @@ class McCullochRobCard extends HTMLElement {
   }
 
   // gallego, catalán y euskera, en español (no en inglés): los textos están en español e inglés
+  // hora y fecha como las tenga cada uno en su perfil de HA (12 o 24 h): se mezclaban «10:00 AM» y «14:00»
+  _hora(d, timeZone) {
+    const l = this._hass?.locale, f = l?.time_format;
+    return d.toLocaleTimeString(f === 'system' ? undefined : l?.language, {hour: '2-digit', minute: '2-digit', timeZone, hourCycle: f === '12' ? 'h12' : f === '24' ? 'h23' : undefined});
+  }
+  _hm(m) { return this._hora(new Date(2000, 0, 1, 0, Math.floor(m) % 1440)); }
+  _fecha(d, timeZone) { const l = this._hass?.locale?.language; return d.toLocaleDateString(l, {weekday: 'short', timeZone}) + ' ' + d.toLocaleDateString(l, {day: 'numeric', timeZone}); }
   _lang() { const l = (this._hass?.locale?.language || this._hass?.language || 'en').slice(0, 2); return ['gl', 'ca', 'eu'].includes(l) ? 'es' : l; }
   _t(k) { return (T[this._lang()] || T.en)[k]; }
 
@@ -694,7 +701,7 @@ class McCullochRobCard extends HTMLElement {
     const bar = r.getElementById('rbar');
     bar.hidden = robots.length < 2;
     if (robots.length > 1 && !this._renaming) {
-      const key = robots.map(x => { const q = this._status(x.entity); return [x.entity, q.s, q.msg, q.caso, q.bat, name(x), x.entity === this._sel].join('|'); }).join(';');
+      const key = this._lang() + robots.map(x => { const q = this._status(x.entity); return [x.entity, q.s, q.msg, q.caso, q.bat, name(x), x.entity === this._sel].join('|'); }).join(';');
       if (bar.dataset.k !== key) {
         bar.dataset.k = key;
         const foco = this.shadowRoot.activeElement, vuelve = foco && bar.contains(foco) ? (foco.dataset.e ? `[data-e="${foco.dataset.e}"]` : '.pen') : null;
@@ -784,12 +791,12 @@ class McCullochRobCard extends HTMLElement {
     } else if (nxOk) {
       // en la zona horaria que use el perfil de HA (la del servidor salvo que el usuario pida la local)
       const tz = h.locale?.time_zone === 'local' ? undefined : h.config?.time_zone;
-      const lang = h.locale?.language, d = new Date(nx.state);
+      const d = new Date(nx.state);
       const day = x => new Date(x.toLocaleDateString('en-CA', {timeZone: tz}) + 'T00:00:00Z');
       const dd = Math.round((day(d) - day(new Date())) / 864e5);
-      const tm = d.toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit', timeZone: tz});
+      const tm = this._hora(d, tz);
       nextTxt = this._t('next') + ' · ' + (dd === 0 ? this._t('today') : dd === 1 ? this._t('tomorrow')
-        : d.toLocaleDateString(lang, {weekday: 'short', day: 'numeric', timeZone: tz})) + ' ' + tm;
+        : this._fecha(d, tz)) + ' ' + tm;
     }
     if (q.perdido || s === 'upside' || (s === 'error' && q.msg !== 'chargeFail') || ['stopBtn', 'stuck', 'gardenStop'].includes(q.msg)) nextTxt = this._t('wontGo');   // prometer el próximo corte engañaba: hasta que alguien vaya, no sale
     r.getElementById('next').textContent = nextTxt;
@@ -858,8 +865,8 @@ class McCullochRobCard extends HTMLElement {
     if (o?.state !== 'forcedpark') return null;
     const end = new Date(Date.parse(o.attributes?.inicio) + Number(o.attributes?.duracion_s) * 1e3);
     if (!(end > Date.now())) return null;
-    const l = this._hass.locale?.language, hoy = end.toDateString() === new Date().toDateString();
-    return `${this._t('parkedTo')} ${end.toLocaleTimeString(l, {hour: '2-digit', minute: '2-digit'})}${hoy ? '' : ` (${end.toLocaleDateString(l, {weekday: 'short', day: 'numeric'})})`}`;
+    const hoy = end.toDateString() === new Date().toDateString();
+    return `${this._t('parkedTo')} ${this._hora(end)}${hoy ? '' : ` (${this._fecha(end)})`}`;
   }
 
   // cortando: hasta qué hora, por la orden de «cortar N horas» o por la franja de ahora (también la que viene de anoche)
@@ -878,7 +885,7 @@ class McCullochRobCard extends HTMLElement {
     const pinta = this._dia2 = () => {
       if (e !== this._sel) return;
       const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], dow = (hoy.getDay() + 6) % 7, now = (Date.now() - hoy) / 6e4;
-      const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
+      const hm = m => this._hm(m);
       const plan = [0, 1].flatMap(k => (Array.isArray(tasks) ? tasks : []).filter(t => t['on_' + DAYS[(dow + 7 - k) % 7]]).map(t => {   // 1: lo que cruza la medianoche desde ayer
         const a = t.start_time_in_minutes - k * 1440; return [Math.max(0, a), Math.min(1440, a + t.duration_in_minutes)]; })).filter(([a, b]) => b > a);
       const hecho = H[e]?.pts || [], tr = hecho.map((p, i) => ({cut: ['mowing', 'edgecut'].includes(p.v), off: p.v === 'unavailable', a: Math.max(0, (p.t - hoy) / 6e4), b: i + 1 < hecho.length ? (hecho[i + 1].t - hoy) / 6e4 : now}))
@@ -894,7 +901,7 @@ class McCullochRobCard extends HTMLElement {
     pinta();
   }
   _until(tasks, order) {
-    const hm = m => String(Math.floor(m % 1440 / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    const hm = m => this._hm(m);
     const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), today = (now.getDay() + 6) % 7;
     if (order?.state === 'forcedmow') {
       const end = new Date(Date.parse(order.attributes?.inicio) + Number(order.attributes?.duracion_s) * 1e3);
@@ -916,7 +923,7 @@ class McCullochRobCard extends HTMLElement {
       const d = (today + k) % 7;
       const m = tasks.filter(t => t['on_' + DAYS[d]]).map(t => t.start_time_in_minutes).filter(x => k > 0 || x > nowMin).sort((a, b) => a - b)[0];
       if (m == null) continue;
-      const hm = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      const hm = this._hm(m);
       const dia = new Date(now); dia.setDate(dia.getDate() + k);  // por fecha: sumando 24 h, el cambio de hora daba otro día
       const day = k === 0 ? this._t('today') : k === 1 ? this._t('tomorrow')
         : dia.toLocaleDateString(this._hass.locale?.language, {weekday: 'short'});

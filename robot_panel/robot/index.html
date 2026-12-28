@@ -241,6 +241,7 @@ button:disabled{opacity:.5;cursor:wait}
 .pasos .ruta{display:flex;flex-wrap:wrap;gap:2px 0;margin-top:2px;font-size:14px}
 .pasos .ruta span:not(:last-child)::after{content:"›";margin:0 6px;opacity:.7}
 .pasos .btn{margin-top:8px}
+.rxf{display:block;margin-top:10px;padding-top:10px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent)}
 .alert + .alert{margin-top:10px}
 .hl{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
 .hl:first-child{border-top:0}
@@ -301,7 +302,7 @@ body[data-kind="landroid"] .group>.mc-only+*{border-top:0}
 .sic svg{width:20px;height:20px;stroke:color-mix(in srgb,var(--brand) 58%,var(--ink));fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .srow .tx,details.fold>summary .tx{flex:1;min-width:0}.srow .tx b,details.fold>summary .tx b{display:block;font-weight:650}
 .srow .tx small,details.fold>summary .tx small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
-.srow:has(:disabled) .tx small:first-of-type::after{content:" · se sabrá al conectar";font-style:italic}
+#toggles:not(.viejo) .srow:has(:disabled) .tx small:first-of-type::after{content:" · se sabrá al conectar";font-style:italic}
 .stp{display:flex;align-items:center;gap:2px;background:var(--bg);border-radius:12px;padding:3px;flex:none}
 .stp button{width:44px;height:44px;border:0;border-radius:9px;background:var(--card);font-size:19px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.1);color:var(--ink);transition:transform .12s}
 .stp button:active{transform:scale(.9)}
@@ -315,6 +316,7 @@ details.fold[open]>summary::after{transform:translateY(3px) rotate(-135deg)}
 .fold .inner{padding:0 14px 14px}
 .fold .inner p{margin:0 0 8px;font-size:13.5px;color:var(--muted)}
 .chip.danger{border-color:rgba(192,54,44,.35);color:var(--bad);background:var(--bad-soft)}
+.nota{margin:14px 6px 0;color:var(--muted);font-size:14px;line-height:1.4}
 .srow.note{min-height:0;color:var(--muted);font-size:14px}
 .del{border:0;background:none;color:var(--bad);cursor:pointer;padding:6px;border-radius:10px;min-width:44px;min-height:44px}
 .del:hover{background:var(--bad-soft)}
@@ -1595,7 +1597,9 @@ const rxSt = k => { const r = (ROBOTS.find(x => x.id === P) || {}).proxy; return
 function rxInfo(){
   const w = rxSt('senal_wifi'); if (!w) return null;
   const off = ['unavailable', 'unknown'].includes(w.state), up = rxSt('tiempo_encendido');
-  return {off, dbm: off ? null : Math.round(Number(w.state)), since: w.last_changed, up: up && !['unavailable', 'unknown'].includes(up.state) ? Number(up.state) : null};
+  const dbm = off ? null : Math.round(Number(w.state));
+  // por debajo de −80 el ESP32 se cae y vuelve cada pocos minutos: el robot parece el culpable y no lo es
+  return {off, dbm, flojo: dbm != null && dbm <= -80, since: w.last_changed, up: up && !['unavailable', 'unknown'].includes(up.state) ? Number(up.state) : null};
 }
 // el robot contesta pero ya no reconoce al receptor: ni esperar ni acercarlo lo arregla, hay que ir a su teclado
 const PASOS_BT = 'PIN y Ajustes → Instalación → Bluetooth → Nuevo emparejamiento';
@@ -1633,9 +1637,9 @@ function readMcCulloch(){
   // con el receptor a la vista se sabe cuál de los dos falla: el ESP32 sin wifi o el robot fuera de alcance
   if (offline && st('lawn_mower')) al.push(`<div class="alert warn"><span>${rx && rx.off
     ? `<b>El receptor Bluetooth (ESP32) está sin wifi</b><br><small>Desde ${esc(fmtDate(rx.since))}. Sin él no se llega al robot: mira que esté enchufado y cerca del router.</small>`
-    : pideEmparejar() ? `<b>El robot pide emparejarse otra vez</b><br><small>No se arregla solo. Mientras tanto sigue con su horario.</small>${empareja()}`
+    : pideEmparejar() ? `<b>El robot pide emparejarse otra vez</b><br><small>Mientras tanto sigue con su horario. A veces vuelve solo: antes de ir al robot, desenchufa el receptor 10 segundos y espera 5 minutos. Si sigue igual:</small>${empareja()}`
     : nadieLoOye() ? `<b>Ningún receptor oye al robot</b><br><small>Está lejos, apagado o sin batería: ve a verlo y enciéndelo o llévalo a la base.${st('sensor','ultima_conexion').attributes.pide_emparejar ? ` Después habrá que emparejarlo en su teclado: ${PASOS_BT}.` : ' Se reconecta solo.'}</small>`
-    : `<b>El robot no acepta la conexión Bluetooth</b><br><small>${val('sensor','ultima_conexion') ? `Último contacto ${ago(val('sensor','ultima_conexion'))}. ` : ''}${rx ? `El receptor está bien (wifi ${rx.dbm} dBm). ` : ''}Si lo ves en la base, despiértalo con el PIN y activa su Bluetooth en el propio robot, que solo deja conectar un rato. Si no, está lejos del receptor o sin batería. Se reconecta solo y mientras tanto sigue con su horario.</small>`}</span>${!(rx && rx.off) && !pideEmparejar() && hayConectar() ? BOTON_BT : ''}</div>`);
+    : `<b>El robot no acepta la conexión Bluetooth</b><br><small>${val('sensor','ultima_conexion') ? `Último contacto ${ago(val('sensor','ultima_conexion'))}. ` : ''}${rx && !rx.flojo ? `El receptor está bien (wifi ${rx.dbm} dBm). ` : ''}Si lo ves en la base, despiértalo con el PIN y activa su Bluetooth en el propio robot, que solo deja conectar un rato. Si no, está lejos del receptor o sin batería. Se reconecta solo y mientras tanto sigue con su horario.</small>`}${rx && rx.flojo ? `<small class="rxf"><b>El wifi del receptor es muy flojo (${rx.dbm} dBm)</b> y se corta. Acércalo al router o al punto wifi, sin alejarlo del robot: sin eso, conectar puede fallar.</small>` : ''}</span>${!(rx && rx.off) && !pideEmparejar() && hayConectar() ? BOTON_BT : ''}</div>`);
   if (on('binary_sensor','averia')) al.push(errAlert(val('sensor','error'), 'Revisa el robot y confírmalo en su teclado; luego pulsa Cortar o Base.'));
   // levantado CON error (p. ej. carcasa atascada = «sensor de choque»): no sigue solo, hay que confirmarlo en el robot
   if (on('binary_sensor','levantado') && !on('binary_sensor','averia')) al.push(`<div class="alert warn"><span><b>El robot está levantado</b><br><small>Déjalo en el césped: sigue solo.</small></span></div>`);
@@ -1874,7 +1878,7 @@ function nowText(f, run, nx, unknownSched){
   if (f.offline && KIND !== 'landroid' && f.offMin != null && f.offMin > 30) return {v: 'Sin Bluetooth', d: (nadieLoOye() ? 'Ningún receptor lo oye: está lejos, apagado o sin batería' : pideEmparejar() ? 'Pide emparejarse otra vez: son dos pasos, aquí abajo' : 'El robot no acepta la conexión: despiértalo con el PIN y activa su Bluetooth. La app vuelve sola') + ' · último dato ' + f.lastSeen, main: 'start', mainLabel: 'Cortar'};
   if (f.offline) return {v: 'Sin conexión', d: f.lastSeen ? 'Último dato ' + f.lastSeen : next, main: 'start', mainLabel: 'Cortar'};
   // parado con el botón STOP: no acepta nada por Bluetooth (ni horario, ni órdenes, ni ajustes) hasta que alguien pulse START en él
-  if (!ld && !falla(f) && val('sensor','estado') === 'stopped') return {v: 'Parado (STOP)', d: 'No acepta órdenes desde la app. Pulsa START en el robot, con su PIN', main: 'start', mainLabel: 'Cortar'};
+  if (!ld && !falla(f) && val('sensor','estado') === 'stopped') return {v: 'Parado (STOP)', d: 'No acepta órdenes desde la app. Pulsa START en el robot, con su PIN' + (f.inBase ? '' : '. Fuera de la base se va quedando sin batería'), main: 'start', mainLabel: 'Cortar'};
   if (f.upsideDown) return {v: 'Volcado', d: 'Dale la vuelta y confírmalo en el robot', main: 'start', mainLabel: 'Cortar'};
   if (f.lifted) return {v: f.error ? 'Atascado' : 'Levantado', d: f.error ? ld ? 'Ponlo en el césped, mira con qué se enganchó y pulsa OK en el robot' : 'Ponlo en el césped, mira que la carcasa no esté atascada y confírmalo en su teclado (STOP, PIN, START)' : 'Déjalo en el césped: sigue solo', main: 'start', mainLabel: 'Cortar'};
   // «Con error» y no «Avería»: fuera del cable o levantado no es una avería; debajo, el error concreto
@@ -2177,7 +2181,7 @@ function healthItems(){
   const it = [], add = (lv, t, d, act) => it.push({lv, t, d, act}), rx = rxInfo();
   const rxItem = () => { if (!rx) return;
     if (rx.off) add('bad', 'Receptor Bluetooth sin wifi', 'Desde ' + fmtDate(rx.since) + '. Sin él no se llega al robot.');
-    else add(rx.dbm < -75 ? 'warn' : 'ok', 'Receptor Bluetooth conectado', 'Wifi ' + rx.dbm + ' dBm' + (rx.up != null ? ' · encendido hace ' + durMin(rx.up / 60) : '')); };
+    else add(rx.flojo ? 'bad' : rx.dbm < -75 ? 'warn' : 'ok', rx.flojo ? 'Receptor Bluetooth con el wifi muy flojo' : 'Receptor Bluetooth conectado', 'Wifi ' + rx.dbm + ' dBm' + (rx.flojo ? '. Se corta: acércalo al router o al punto wifi' : '') + (rx.up != null ? ' · encendido hace ' + durMin(rx.up / 60) : '')); };
   if (val('sensor','estado') == null || OFFLINE) {  // OFFLINE: los sensores guardan su último valor y salía «sin averías» y «reloj en hora» sin saberlo
     const seen = val('sensor','ultima_conexion');
     add('warn', 'Sin conexión con el robot', (seen ? 'Último contacto ' + ago(seen) + '. ' : '') + (nadieLoOye() ? 'Ningún receptor lo oye: está lejos, apagado o sin batería.' : pideEmparejar() ? 'Pide emparejarse otra vez: en el teclado del robot, ' + PASOS_BT + '.' : 'No hay datos nuevos hasta que responda por Bluetooth.'));
@@ -2392,7 +2396,8 @@ function renderRobot(){
   // con una lista abierta o un +/− a medias no se rehace (si no, el refresco de cada 5 s borraría lo que se está tocando)
   if (Object.keys(stepPend).length || svcBusy) return;
   if ($('#toggles').contains(document.activeElement) && document.activeElement.matches('select')) return;
-  const off = (dom, k) => val(dom, k) == null ? 'disabled title="El robot no está conectado"' : '';
+  // el Landroid sin conexión conserva el último valor de cada ajuste: parecían funcionar y la orden no salía
+  const off = (dom, k) => (ld && OFFLINE) || val(dom, k) == null ? 'disabled title="El robot no está conectado"' : '';
   const sic = k => `<div class="sic"><svg viewBox="0 0 24 24">${IC[k] || ''}</svg></div>`;
   const swRow = ([k, t, d]) => `<div class="srow">${sic(k)}<div class="tx"><b>${t}</b><small>${d}</small></div><label class="sw"><input type="checkbox" data-tg="${k}" aria-label="${t}" ${pval('switch', k) === 'on' ? 'checked' : ''} ${off('switch', k)}><span></span></label></div>`;
   const numRow = ([k, t, d, u]) => { const a = st('number', k).attributes || {}, v = pval('number', k);
@@ -2404,7 +2409,9 @@ function renderRobot(){
     ? grp('Cortar', sw(TOGGLES_LD_A) + selRow() + NUMBERS_LD.filter(([k]) => st('number', k)).map(numRow).join(''))
       + grp('Seguridad y sistema', sw(TOGGLES_LD_B))
     : grp('Ajustes del robot', sw(TOGGLES) + NUMBERS.filter(([k]) => st('number', k)).map(numRow).join(''));
-  setHTML($('#toggles'), html || '<h2 class="gt">Ajustes del robot</h2><div class="group"><div class="srow note">Los ajustes se podrán cambiar cuando el robot conecte.</div></div>');
+  const viejo = ld && OFFLINE && !!html;  // un aviso arriba en vez de repetirlo en cada fila
+  $('#toggles').classList.toggle('viejo', viejo);
+  setHTML($('#toggles'), (viejo ? '<p class="nota">Sin conexión: esto es lo último que se supo. Se podrá cambiar cuando el robot conecte.</p>' : '') + html || '<h2 class="gt">Ajustes del robot</h2><div class="group"><div class="srow note">Los ajustes se podrán cambiar cuando el robot conecte.</div></div>');
   const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
   if (ld) {
     const n = k => { const v = val('number', k); return v == null ? null : Math.round(Number(v)).toLocaleString('es-ES'); };
@@ -2416,7 +2423,7 @@ function renderRobot(){
   const cm = k => { const v = Number(val('sensor', k)); return v ? (v >= 100 ? v / 10 : v).toLocaleString('es-ES') + ' cm' : null; };  // integración anterior a la 0.3.76: venía en milímetros
   const rx = rxInfo();
   $('#info').innerHTML = row('Modelo', 'McCulloch ROB S800') + row('Conexión', LINK)
-    + row('Receptor Bluetooth', rx ? (rx.off ? 'sin wifi desde ' + fmtDate(rx.since) : 'wifi ' + rx.dbm + ' dBm' + (rx.up != null ? ', encendido hace ' + durMin(rx.up / 60) : '')) : null) + row('Nº de serie', val('sensor','numero_de_serie')) + row('Software', val('sensor','version_software'))
+    + row('Receptor Bluetooth', rx ? (rx.off ? 'sin wifi desde ' + fmtDate(rx.since) : 'wifi ' + rx.dbm + ' dBm' + (rx.flojo ? ' (muy flojo)' : '') + (rx.up != null ? ', encendido hace ' + durMin(rx.up / 60) : '')) : null) + row('Nº de serie', val('sensor','numero_de_serie')) + row('Software', val('sensor','version_software'))
     + row('Firmware', val('sensor','firmware_aplicacion')) + row('Reloj del robot', val('sensor','reloj_del_robot') ? fmtDate(val('sensor','reloj_del_robot')) : null)
     + row('Pasar el cable', cm('pasar_el_cable_cm')) + row('Marcha atrás al salir', cm('marcha_atras_al_salir_cm'))
     + row('Sensibilidad SensorControl', val('sensor','sensibilidad_sensorcontrol'));

@@ -330,6 +330,17 @@ async def main():
             os.environ.pop(k) if v is None else os.environ.update({k: v})
     # en Docker estos archivos son enlaces a /data: se escribe en el de verdad, sin romper el enlace
     import push
+    # formato antiguo, sin «v»: también tiene que llegar a la otra Pi, o allí el robot queda sin su contraseña
+    (server.HERE / "robots_cfg.json").write_text('{"robot_cortacesped": {"name": "Viejo"}}')
+    async with TestClient(TestServer(server.make_app())) as c7:
+        vacia = json.dumps({"v": 0.0, "robots": {}}).encode()
+        r = await c7.post("/api/robots/peer", data=vacia, headers={"X-Peer-Sig": sig(vacia)})
+        suya = json.loads(await r.read())
+        assert suya["v"] > 0 and suya["robots"]["robot_cortacesped"]["name"] == "Viejo", suya
+        # y una versión con fecha, aunque sea vieja, sigue mandando sobre ella
+        nueva = json.dumps({"v": 1000.0, "robots": {}}).encode()
+        assert (await (await c7.post("/api/robots/peer", data=nueva, headers={"X-Peer-Sig": sig(nueva)})).json()) == {"ok": True}
+    (server.HERE / "robots_cfg.json").unlink(missing_ok=True)
     base = server.HERE / "prueba_enlace"
     base.mkdir(exist_ok=True)
     real, enlace = base / "real.json", base / "enlace.json"

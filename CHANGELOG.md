@@ -2,6 +2,15 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.104
+
+- **La app avisa si el wifi del receptor Bluetooth es muy flojo.** Con −80 dBm o peor, el receptor se cae y vuelve cada pocos minutos, y parecía culpa del robot. La app llegaba a decir «El receptor está bien» con −88 dBm. Ahora lo dice claro en el aviso de «sin conexión», también al emparejar, y en Datos y Ajustes: hay que acercarlo al router o al punto wifi, sin alejarlo del robot.
+- **Landroid sin conexión: los ajustes ya no engañan.** En Ajustes, los interruptores y los botones + y − parecían funcionar, y la orden no salía. Ahora se ven apagados, con el último valor conocido y un aviso arriba.
+- **Parado con STOP lejos de la base:** la app dice también que se va quedando sin batería, para no dejarlo ahí horas.
+- **Con dos servidores de la app: los nombres y contraseñas antiguos ya se copian al otro.** Un archivo guardado con el formato antiguo no llegaba nunca al segundo servidor, y allí el robot quedaba sin su contraseña propia. Se arregla solo al actualizar los dos.
+- **«Pide emparejarse otra vez»: primero lo fácil.** La app decía que no se arregla solo, y a veces sí. Ahora la app y el aviso de Home Assistant proponen reiniciar el receptor antes de ir al robot.
+- **Tarjeta: horas y fechas según tu perfil de Home Assistant** (12 o 24 h). En inglés mezclaba «10:00 AM» con «14:00» y la fecha salía al revés («19 Fri»). Al cambiar de idioma, las pestañas de los robots cambian también.
+
 ## 0.3.103
 
 - **Emparejar el robot, en dos pasos que no se confunden.** Cuando el robot deja de reconocer al receptor, la app separa lo que se hace **en el teclado del robot** (PIN › Ajustes › Instalación › Bluetooth › Nuevo emparejamiento) de lo que se hace **en la app** justo después: pulsar «Ya está: conectar». Antes iba todo en una frase y parecía que los ajustes eran los de la app.
