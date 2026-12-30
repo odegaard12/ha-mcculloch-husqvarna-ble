@@ -1192,12 +1192,13 @@ async function pollOnce(){
     motivo = (j && j.error) || 'El servidor de la app no responde';
   } catch(e) { if (locked) return false; } finally { clearTimeout(corte); }
   if (relevo) return false;
-  serverOk = false;
+  serverOk = false; let abierta = false;
   // sin datos nuevos: lo último que se supo (con su hora), no una pantalla vacía
   if (!Object.keys(states).length) try {
     const s = JSON.parse(localStorage.getItem('ultimaLectura') || 'null');
-    if (s && Array.isArray(s.j) && s.j.length && Date.now() - s.t < 7 * 864e5) { for (const x of s.j) states[x.entity_id] = x; render(); renderRobots(); $('.actions').classList.add('na'); lastOk = t = s.t; }  // datos viejos: sin órdenes
+    if (s && Array.isArray(s.j) && s.j.length && Date.now() - s.t < 7 * 864e5) { for (const x of s.j) states[x.entity_id] = x; lastOk = t = s.t; abierta = true; }  // datos viejos: sin órdenes
   } catch(e) {}
+  if (abierta || (t && Date.now() - t > 180e3)) { render(); renderRobots(); $('.actions').classList.add('na'); }  // lo que se ve envejece: que no siga diciendo «Cortando»
   const cad = !motivo && await sesionCaducada(), de = t ? ` Lo que ves es de ${ago(t).replace('ahora', 'hace un momento')}.` : '';
   setLive(false, cad ? 'sesión caducada' : 'sin conexión');
   if (cad) setHTML($('#alerts'), `<div class="alert info"><span><b>La sesión ha caducado</b><br><small>Vuelve a entrar para seguir viendo el robot.${de}</small></span><button class="chip" data-relog>Entrar</button></div>`);
@@ -1278,7 +1279,7 @@ function summary(r){
   const g = (dom, key) => states[`${dom}.${r.id}${key ? '_' + key : ''}`];
   const v = (dom, key) => { const s = g(dom, key); return s && !['unknown','unavailable'].includes(s.state) ? s.state : null; };
   const lm = g('lawn_mower'), seen0 = r.kind === 'landroid' ? null : v('sensor','ultima_conexion');  // igual que la pantalla: sin dato hace más de 3 min = sin conexión
-  const off = !lm || ['unavailable', 'unknown'].includes(lm.state) || !!(seen0 && Date.now() - new Date(seen0) > 180e3);
+  const off = !lm || ['unavailable', 'unknown'].includes(lm.state) || (!serverOk && Date.now() - lastOk > 180e3) || !!(seen0 && Date.now() - new Date(seen0) > 180e3);
   let txt, col;
   const [p0, k0] = [P, KIND]; let f; P = r.id; KIND = r.kind;  // la misma lectura que su pantalla, aunque se mire el otro
   try { f = r.kind === 'landroid' ? readLandroid().flags : mcFalla(); } finally { P = p0; KIND = k0; }
@@ -1294,7 +1295,7 @@ function summary(r){
   else {
     const a = v('sensor','actividad');
     // «sin actividad» es su código; para quien lo mira es «Parado» (lo mismo que dice el «Ahora» de abajo)
-    txt = roto || (v('sensor','estado') === 'stopped' ? 'Parado (STOP)' : ({mowing: 'Cortando', parked: 'En la base', none: ''}[a] ?? ACTIVITY[a]) || 'Parado');  // corto: en la cabecera va en una línea
+    txt = roto || ({stopped: 'Parado (STOP)', wait_for_safetypin: 'Esperando el PIN', off: 'Apagado'}[v('sensor','estado')] ?? ({mowing: 'Cortando', parked: 'En la base', none: ''}[a] ?? ACTIVITY[a])) || 'Parado';  // corto: en la cabecera va en una línea
     col = roto ? (roto === 'Levantado' ? '#ff9f0a' : '#ff3b30') : ['mowing','going_out','going_home'].includes(a) ? '#47d35a' : a === 'charging' ? '#3fa9ff' : '#ffc20e';
   }
   const seen = v('sensor', r.kind === 'landroid' ? 'ultima_actualizacion' : 'ultima_conexion');
@@ -1676,7 +1677,7 @@ function ldTasks(){
   if (!Array.isArray(slots)) return null;  // sin conexión HA no trae las franjas
   const by = new Map();
   for (const s of slots) {
-    const dur = s.duration || 0;  // la del horario guardado (duration_extended ya lleva la extensión de tiempo)
+    const dur = s.duration_extended || s.duration || 0;  // lo que corta de verdad, con la extensión de tiempo (el editor usa el horario guardado)
     if (!DAYS.includes(s.day) || dur <= 0) continue;
     const k = `${s.start}|${dur}|${!!s.boundary}`;
     if (!by.has(k)) by.set(k, {start_time_in_minutes: toMin(s.start), duration_in_minutes: dur, boundary: !!s.boundary});
@@ -1764,7 +1765,7 @@ document.addEventListener('click', async e => {
     ldSend({op: 'delete', day: x.day, start: x.start}, 'Quitar ' + slotLabel(x), null, {day: x.day, start: x.start});
 });
 function readLandroid(){
-  const lm = st('lawn_mower'), ls = lm?.state, offline = !lm || ['unavailable', 'unknown'].includes(ls);
+  const lm = st('lawn_mower'), ls = lm?.state, offline = !lm || ['unavailable', 'unknown'].includes(ls) || (!serverOk && Date.now() - lastOk > 180e3);  // sin servidor, lo guardado no es «ahora»
   // la nube de Worx tarda en quitar «cargando»: si ya está cortando, saliendo o volviendo, no carga
   const bat = num('sensor','bateria'), charging = on('binary_sensor','cargando') && !['mowing', 'edgecut', 'starting', 'returning'].includes(ls);
   const err = val('sensor','error'), rain = on('binary_sensor','sensor_de_lluvia') || err === 'rain_delay';
@@ -1799,7 +1800,7 @@ function readLandroid(){
   if (corte) al.push(`<div class="alert warn"><span><b>Ahora no le llegan órdenes</b><br><small>La nube de Worx cortó la conexión con Home Assistant ${esc(ago(nube.last_changed || nube.last_updated))}. Ni cortar ni cambiar el horario funciona hasta que vuelva, casi siempre en menos de media hora. Si tienes prisa: START en el robot o la app de Worx.</small></span></div>`);
   else if (ldEspera === P && nube?.state === 'on') { ldEspera = null; toast('La nube de Worx ya está conectada: repite la orden'); }
   const wait = durTxt(st('sensor','retraso_por_lluvia_restante'));
-  if (!offline && rain) al.push(`<div class="alert info">Llueve: el robot espera${wait ? ` alrededor de ${wait}` : ''} a que se seque el césped.</div>`);
+  if (!offline && rain && !['mowing', 'edgecut', 'starting'].includes(ls)) al.push(`<div class="alert info">Llueve: el robot espera${wait ? ` alrededor de ${wait}` : ''} a que se seque el césped.</div>`);
   const prog = val('sensor','progreso_diario'), zone = val('select','zona');
   return {flags, alerts: al, tasks: ldTasks(), seen,
     detail: [zone ? 'zona ' + zone : null, prog != null ? Math.round(Number(prog)) + ' % del día' : null, charging ? 'cargando' : null],
@@ -1826,8 +1827,8 @@ function render(){
 
   const unknownSched = d.tasks == null, tasks = d.tasks || [];
   // junto a la batería: lo que va a pasar (el estado ya lo dice la etiqueta de la foto)
-  const man = flags.offline ? null : ordenManual(), siempre = KIND !== 'landroid' && !flags.offline && val('sensor','modo') === 'home';
-  flags.hold = siempre ? 'Aparcado hasta que lo mandes volver al horario' : man && !man.mow ? 'Aparcado hasta ' + man.txt : unknownSched ? (flags.offline ? 'El horario se sabrá al conectar' : 'Horario aún sin leer') : null;
+  const man = flags.offline ? null : ordenManual(), fiesta = KIND === 'landroid' && !flags.offline && on('switch','modo_pausa'), siempre = fiesta || (KIND !== 'landroid' && !flags.offline && val('sensor','modo') === 'home');
+  flags.hold = fiesta ? 'Modo fiesta: se salta el horario hasta que lo quites' : siempre ? 'Aparcado hasta que lo mandes volver al horario' : man && !man.mow ? 'Aparcado hasta ' + man.txt : unknownSched ? (flags.offline ? 'El horario se sabrá al conectar' : 'Horario aún sin leer') : null;
   flags.manual = man && man.mow ? man.txt : null;
   const run = siempre || (man && !man.mow) ? null : runningNow(tasks), nx = nextRun(tasks);
   // datos para la indicación de la escena (qué está haciendo y qué viene)
@@ -1835,6 +1836,7 @@ function render(){
   flags.next = nx && !flags.hold ? (nx.k === 0 ? 'hoy' : nx.k === 1 ? 'mañana' : 'el ' + DLONG[nx.d]) + ' a las ' + hm(nx.m) : null;
   flags.lastSeen = d.seen && !isNaN(new Date(d.seen)) ? ago(d.seen) : null;  // sigue disponible sin robot
   flags.offMin = d.seen && !isNaN(new Date(d.seen)) ? (Date.now() - new Date(d.seen)) / 6e4 : null;
+  flags.noSale = noSale(flags);
   window.robot3d && window.robot3d.update(flags);
   const now = nowText(flags, run, nx, unknownSched);
   $('#statelbl').textContent = 'ahora';
@@ -1880,6 +1882,8 @@ function seAgota(pts, now = Date.now()){
 }
 // parado con el botón STOP: el robot rechaza todo lo que llega por Bluetooth hasta que alguien pulse START en él
 const parado = () => KIND !== 'landroid' && !OFFLINE && val('sensor','estado') === 'stopped';
+// conectado, pero no sale hasta que alguien toque su teclado
+const noSale = f => f.offline || KIND === 'landroid' || falla(f) ? null : {wait_for_safetypin: 'Esperando el PIN', off: 'Apagado'}[f.state] || null;
 // qué hace, por qué y qué viene, en una frase; y qué orden es la que toca (botón grande)
 function nowText(f, run, nx, unknownSched){
   const until = run ? endHM(run) : null;
@@ -1897,6 +1901,7 @@ function nowText(f, run, nx, unknownSched){
   if (f.offline) return {v: 'Sin conexión', d: f.lastSeen ? 'Último dato ' + f.lastSeen : next, main: 'start', mainLabel: 'Cortar'};
   // parado con el botón STOP: no acepta nada por Bluetooth (ni horario, ni órdenes, ni ajustes) hasta que alguien pulse START en él
   if (!ld && !falla(f) && val('sensor','estado') === 'stopped') return {v: 'Parado (STOP)', d: 'No acepta órdenes desde la app. Pulsa START en el robot, con su PIN' + (f.inBase ? '' : seAgota(BAT24) || '. Fuera de la base se va quedando sin batería'), main: 'start', mainLabel: 'Cortar'};
+  if (noSale(f)) return {v: noSale(f), d: f.state === 'off' ? 'Enciéndelo en el robot: hasta entonces no corta' : 'Ponlo en el teclado del robot: hasta entonces no corta', main: 'start', mainLabel: 'Cortar'};
   if (f.upsideDown) return {v: 'Volcado', d: 'Dale la vuelta y confírmalo en el robot', main: 'start', mainLabel: 'Cortar'};
   if (f.lifted) return {v: f.error ? 'Atascado' : 'Levantado', d: f.error ? ld ? 'Ponlo en el césped, mira con qué se enganchó y pulsa OK en el robot' : 'Ponlo en el césped, mira que la carcasa no esté atascada y confírmalo en su teclado (STOP, PIN, START)' : 'Déjalo en el césped: sigue solo', main: 'start', mainLabel: 'Cortar'};
   // «Con error» y no «Avería»: fuera del cable o levantado no es una avería; debajo, el error concreto
@@ -2013,7 +2018,7 @@ function solape(i){
   const d = DAYS.findIndex(x => t.days.includes(x) && draft.some((o, j) => j !== i && !validate(o) && o.days.includes(x) && toMin(o.start) < endMin(t.end) && toMin(t.start) < endMin(o.end)));
   return d < 0 ? '' : `Se pisa con otra franja el ${DLONG[d]}`;
 }
-function drawEditor(){
+function drawEditor(retoque = false){
   pintado = '';  // lo pone loadEditor cuando lo dibujado es lo del robot, sin cambios a mano
   const dirty = JSON.stringify(draft) !== original;
   editing = dirty;  // deshecho a mano = sin cambios: vuelve a seguir al robot
@@ -2024,7 +2029,7 @@ function drawEditor(){
   $('#add').disabled = schedLocked || draft.length >= 15;
   $('#templates').querySelectorAll('button').forEach(b => b.disabled = schedLocked);
   if (schedLocked) { $('#tasks').innerHTML = '<p class="empty" style="margin:0">El horario se podrá cambiar cuando el robot conecte: ahora no se sabe cuál tiene.</p>'; return; }
-  $('#tasks').innerHTML = draft.length ? draft.map((t, i) => {
+  const html = draft.length ? draft.map((t, i) => {
     const d = endMin(t.end) - toMin(t.start);
     return `<div class="task" data-i="${i}">
       <div class="row">
@@ -2040,12 +2045,23 @@ function drawEditor(){
     </div>`;
   }).join('') + (draft.length > 15 ? '<div class="err">Son más de 15 franjas (el robot admite 15): quita alguna.</div>' : '')
     : '<p class="empty" style="margin:0">Sin franjas: el robot solo cortará cuando se lo mandes.</p>';
+  if (!retoque) { $('#tasks').innerHTML = html; return; }
+  // al cambiar una hora o un día se retoca lo que hay, sin rehacerlo: se perdía el foco (teclado, lector de pantalla) y
+  // en el ordenador, al teclear «10», el campo desaparecía tras el «1» y se quedaba en la 01
+  const nuevo = document.createElement('div'); nuevo.innerHTML = html;
+  $('#tasks').querySelectorAll('.task').forEach((viejo, i) => {
+    const n = nuevo.children[i], dias = n.querySelectorAll('[data-day]');
+    viejo.querySelector('.dur').textContent = n.querySelector('.dur').textContent;
+    viejo.querySelectorAll('[data-day]').forEach((b, k) => { b.className = dias[k].className; b.setAttribute('aria-pressed', dias[k].getAttribute('aria-pressed')); });
+    while (viejo.children.length > 2) viejo.lastElementChild.remove();  // los avisos de debajo de los días
+    viejo.append(...[...n.children].slice(2));
+  });
 }
-$('#tasks').addEventListener('change', e => { const box = e.target.closest('.task'); if (!box || !e.target.dataset.k) return; draft[box.dataset.i][e.target.dataset.k] = e.target.value; editing = true; drawEditor(); });
+$('#tasks').addEventListener('change', e => { const box = e.target.closest('.task'); if (!box || !e.target.dataset.k) return; draft[box.dataset.i][e.target.dataset.k] = e.target.value; editing = true; drawEditor(true); });
 $('#tasks').addEventListener('click', e => {
   const box = e.target.closest('.task'); if (!box) return; const i = Number(box.dataset.i);
   const day = e.target.closest('[data-day]');
-  if (day) { const t = draft[i]; t.days = t.days.includes(day.dataset.day) ? t.days.filter(x => x !== day.dataset.day) : DAYS.filter(x => t.days.includes(x) || x === day.dataset.day); editing = true; drawEditor(); }
+  if (day) { const t = draft[i]; t.days = t.days.includes(day.dataset.day) ? t.days.filter(x => x !== day.dataset.day) : DAYS.filter(x => t.days.includes(x) || x === day.dataset.day); editing = true; drawEditor(true); }
   if (e.target.closest('[data-del]')) { draft.splice(i, 1); editing = true; drawEditor(); }
 });
 $('#add').onclick = () => { draft.push({start:'09:00', end:'18:00', days:DAYS.slice(0,5)}); editing = true; drawEditor(); };
@@ -2841,7 +2857,7 @@ addEventListener('keydown', e => {
     };
     const otra = visto && has('r3d') && !has('loading') && POSES.some(k => has(k) !== !!cls[k]);
     // de volver a estar en la base: sigue rodando desde donde esté (o entra por la derecha) hasta encajar, y ahí se para
-    const llega = otra && has('homing') && cls.docked && !matchMedia('(prefers-reduced-motion: reduce)').matches, x0 = parseFloat(getComputedStyle(botEl).translate) || 0;
+    const llega = otra && botEl.offsetWidth && has('homing') && cls.docked && !matchMedia('(prefers-reduced-motion: reduce)').matches, x0 = parseFloat(getComputedStyle(botEl).translate) || 0;
     const cambia = otra && !(llega && x0 > 30) ? relevo(botEl) : null; visto = true;
     for (const [k, v] of Object.entries(cls)) stage.classList.toggle(k, !!v);
     cambia?.();
@@ -2865,6 +2881,7 @@ addEventListener('keydown', e => {
       : cls.chargeFail ? ['warn', 'No carga: limpia y alinea los contactos de la base']
       : cls.stuck ? ['warn', 'Parado, lo más probable es que esté atascado: ve a verlo']
       : s.rain && cls.docked ? ['pause', 'Llueve: espera en la base a que se seque']
+      : s.noSale ? ['warn', s.state === 'off' ? 'Enciéndelo en el robot' : 'Ponlo en el teclado del robot']
       : cls.charging ? ['bolt', s.chargeMin ? `Cargada en ~${s.chargeMin} min${pct}` : `Cargando${pct}` + (s.next ? ` · corta ${s.next}` : '')]
       : cls.homing ? ['home', (s.battery < 30 ? 'Va a la base a cargar' : 'Vuelve a la base') + pct]
       : cls.leaving ? ['out', s.until ? `Sale a cortar hasta ${s.until}` : 'Sale a cortar']
@@ -2881,7 +2898,7 @@ addEventListener('keydown', e => {
       : cls.stuckl ? ['Atascado', '#ff3b30', 'warn'] : cls.slip ? ['Patinando', '#ff3b30', 'warn'] : cls.outwire ? ['Fuera del cable', '#ff3b30', 'warn']
       : cls.lifted ? ['Levantado', '#ff9f0a', 'up'] : cls.error ? ['Con error', '#ff3b30', 'warn']
       : cls.chargeFail ? ['Error al cargar', '#ff3b30', 'warn'] : cls.stuck ? ['Parado por atasco', '#ff9f0a', 'warn']
-      : cls.charging ? ['Cargando', '#3fa9ff', 'bolt'] : cls.mowing ? ['Cortando', '#47d35a', 'mow']
+      : s.noSale ? [s.noSale, '#ff9f0a', 'warn'] : cls.charging ? ['Cargando', '#3fa9ff', 'bolt'] : cls.mowing ? ['Cortando', '#47d35a', 'mow']
       : cls.homing ? ['Volviendo a la base', '#47d35a', 'home'] : cls.leaving ? ['Saliendo de la base', '#47d35a', 'out']
       : s.state === 'stopped' ? ['Parado (STOP)', '#ff9f0a', 'warn'] : cls.docked ? ['En la base', 'var(--brand)', 'home'] : cls.paused ? ['En pausa', 'var(--brand)', 'pause'] : ['Parado', 'var(--brand)', 'idle'];
     if (pill.lastChild.textContent !== lbl) { pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); }

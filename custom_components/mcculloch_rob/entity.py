@@ -41,8 +41,11 @@ class RobEntity(CoordinatorEntity[RobCoordinator]):
 
 
 class LiveEntity(RobEntity):
-    """Entidades que mandan órdenes: solo disponibles con el robot conectado."""
+    """Entidades que mandan órdenes: solo disponibles si la última lectura fue bien.
+
+    No se mira aquí el enlace: HA descarta sin avisar las órdenes a una entidad no disponible, y si se cortaba entre
+    dos lecturas la pausa se perdía y parecía hecha. Con el enlace cortado, `ready()` reconecta o da el error."""
 
     @property
     def available(self) -> bool:
-        return self.coordinator.last_update_success and self.coordinator.mower.is_connected()
+        return self.coordinator.last_update_success

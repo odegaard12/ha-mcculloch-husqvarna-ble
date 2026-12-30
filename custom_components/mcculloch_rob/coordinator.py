@@ -224,6 +224,8 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def ensure_connected(self) -> None:
         if self.mower.is_connected():
             return
+        if self._shutdown_requested:  # el segundo intento de una orden no puede volver a ocupar el robot al parar HA
+            raise UpdateFailed("La integración se está cerrando")
         await close_stale_connections_by_address(self.address)
         device = bluetooth.async_ble_device_from_address(
             self.hass, self.address, connectable=True
@@ -319,8 +321,10 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # el enlace se cayó a mitad: este sondeo no vale, y no se pisa el bueno que había (se perderían entidades)
             raise UpdateFailed(f"Sondeo incompleto ({lost} lecturas sin respuesta): se repetirá")
         self.probe_report = report
-        # lo que respondió antes y ahora no contesta por un fallo puntual se conserva
-        self.supported = found | {n for n in self.supported if report.get(n, {}).get("result") == "UNKNOWN_ERROR"}
+        # lo que respondió antes y ahora no contesta por un fallo puntual, o no tiene dato en este momento, se conserva
+        self.supported = found | {
+            n for n in self.supported if report.get(n, {}).get("result") in ("UNKNOWN_ERROR", "NOT_AVAILABLE")
+        }
         await self._store.async_save(self._stored())
         LOGGER.info(
             "Sondeo: %d de %d lecturas responden", len(self.supported), len(report)
@@ -387,6 +391,12 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "El robot tarda en conectar y la orden NO se ha mandado. Prueba otra vez en un minuto") from err
             raise
 
+    def refusal(self, result: ResponseResult) -> str:
+        """Por qué no se da por hecha una orden. Sin respuesta y con el enlace caído, el robot no ha dicho que no."""
+        if result is ResponseResult.UNKNOWN_ERROR and not self.mower.is_connected():
+            return "Se cortó antes de que el robot confirmara: puede que la orden haya llegado, mira qué está haciendo"
+        return f"El robot respondió {result.name}"
+
     async def command(self, fn) -> Any:
         """Una orden de botón o del cortacésped: sin mezclarse con el sondeo, con el «no» del robot y los cortes
         de Bluetooth como mensaje claro en HA (no una traza), y refrescando el estado después."""
@@ -400,7 +410,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except (BleakError, TimeoutError) as err:
             raise HomeAssistantError(f"Se cortó la conexión Bluetooth con el robot: {err or type(err).__name__}") from err
         if isinstance(result, ResponseResult) and result is not ResponseResult.OK:
-            raise HomeAssistantError(f"El robot respondió {result.name}")
+            raise HomeAssistantError(self.refusal(result))
         await self.async_request_refresh()
         return result
 

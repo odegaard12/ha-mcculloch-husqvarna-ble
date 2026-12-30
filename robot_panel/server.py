@@ -620,8 +620,19 @@ def make_app() -> web.Application:
             if not isinstance(opt, str) or not 0 < len(opt) <= 40:
                 return web.json_response({"error": "opción no válida"}, status=400)
             data["option"] = opt
+        if await sin_robot(req, entity):
+            return web.json_response({"ok": False, "error": "El robot no está conectado y la orden NO se ha mandado"}, status=502)
         ok, msg = await ha_call(req, domain, service, data)
         return web.json_response({"ok": ok, **({"error": msg} if msg else {})}, status=200 if ok else 502)
+
+    async def sin_robot(req, entity: str) -> bool:
+        """HA contesta 200 a una orden para una entidad no disponible, pero no la manda: la app decía «En pausa ✓»."""
+        try:
+            async with req.app["http"].get(f"{ha}/api/states/{entity}", timeout=ClientTimeout(total=10)) as r:
+                s = await ha_json(r) if r.status == 200 else None
+        except (ClientError, TimeoutError):
+            return False  # no se sabe: se manda, y si HA no contesta ya lo dirá la propia orden
+        return isinstance(s, dict) and s.get("state") == "unavailable"
 
     async def ha_call(req, domain: str, service: str, data: dict, timeout: float = 90) -> tuple[bool, str | None]:
         """Un servicio de HA: (hecho, mensaje de error de HA si lo hay)."""

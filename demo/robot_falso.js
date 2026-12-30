@@ -21,6 +21,7 @@
     atascado: [MC, {...fuera, err: 'lifted', levantado: true}],
     volcado: [MC, {...fuera, err: 'upside_down', volcado: true}],
     stop: [MC, {...base, act: 'none', estado: 'stopped', lm: 'idle', base: false, bat: 64}],
+    pin: [MC, {...base, estado: 'wait_for_safetypin', bat: 88}],
     sinbluetooth: [MC, {...base, lm: 'unavailable', hace: 5 * 3600}],
     ld_cortando: [LD, {lm: 'mowing', bat: 64}],
     ld_cargando: [LD, {lm: 'docked', bat: 42, carga: 1}],
@@ -77,7 +78,7 @@
     const T = {bateria: Math.round(l.bat), error: l.err || 'no_error', progreso_diario: 100, ultima_actualizacion: iso(t - (l.hace || 40) * 1e3), intensidad_de_senal: -61, numero_de_serie: 'DEMO-0002',
       retraso_por_lluvia_restante: l.lluvia ? 55 : 0, distancia_total_recorrida: 512, tiempo_total_de_funcionamiento_del_cortacesped: 260, tiempo_total_de_uso_de_las_cuchillas: 248, ciclos_de_carga_totales_de_la_bateria: 204};
     for (const k in T) b('sensor', k, T[k], k === 'bateria' ? {device_class: 'battery'} : k === 'retraso_por_lluvia_restante' ? {unit_of_measurement: 'min'} : {});
-    b('sensor', 'proximo_horario', proximo(franjas.map(f => tarea(toMin(f.start), f.duration, [DIAS.indexOf(f.day)]))), {slots: franjas, schedule_entries: franjas});
+    b('sensor', 'proximo_horario', proximo(franjas.map(f => tarea(toMin(f.start), f.duration, [DIAS.indexOf(f.day)]))), {slots: franjas.map(f => ({...f, duration_extended: Math.round(f.duration * (1 + numeros.extension_de_tiempo / 100))})), schedule_entries: franjas});
     b('binary_sensor', 'cargando', si(l.carga), {device_class: 'battery_charging'}); b('binary_sensor', 'sensor_de_lluvia', si(l.lluvia), {device_class: 'moisture'});
     for (const k of ['modo_pausa', 'bloqueo', 'off_limits']) b('switch', k, ajustes[k]);
     for (const k of ['retraso_por_lluvia', 'extension_de_tiempo', 'par_motor']) b('number', k, numeros[k], {min: k === 'retraso_por_lluvia' ? 0 : -50, max: k === 'retraso_por_lluvia' ? 300 : 50, step: k === 'retraso_por_lluvia' ? 30 : 10});

@@ -11,7 +11,7 @@ import voluptuous as vol
 
 from homeassistant.components import bluetooth
 from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_ADDRESS, CONF_CLIENT_ID, CONF_PIN
 from homeassistant.helpers.selector import (
     SelectOptionDict,
@@ -144,6 +144,7 @@ class RobConfigFlow(ConfigFlow, domain=DOMAIN):
         if device is None:
             return "not_found", ""
         mower = Mower(channel_id, self._address, int(pin) if pin else None)
+        mower.may_unpair = self.source != SOURCE_REAUTH  # volver a poner el PIN no puede llevarse el emparejamiento bueno
         await close_stale_connections_by_address(self._address)
         try:
             result = await mower.connect(device)
@@ -159,5 +160,4 @@ class RobConfigFlow(ConfigFlow, domain=DOMAIN):
             LOGGER.warning("Emparejado fallido: %s", err)
             return "cannot_connect", ""
         finally:
-            if mower.is_connected():
-                await mower.disconnect()
+            await mower.disconnect()  # aunque se haya cortado solo: para también la tarea de «mantener vivo»

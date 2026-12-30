@@ -15,6 +15,7 @@ const T = {
     stuck: 'Parado por atasco', stuckMsg: 'Lleva varios minutos parado fuera de la base y sin ningún error: lo más probable es que esté atascado. Ve a verlo.',
     gardenStop: 'Parado en el jardín', gardenStopMsg: 'Se ha parado en el jardín y espera que alguien lo atienda.',
     parkedStay: 'Aparcado en su horario', parkedStayMsg: 'Está en horario pero se quedó aparcado (pasa al mandarlo a casa desde su teclado). Pulsa «Volver al horario».',
+    pinWait: 'Esperando el PIN', pinWaitMsg: 'Ponlo en el teclado del robot: hasta entonces no corta.', apagado: 'Apagado', apagadoMsg: 'Enciéndelo en el robot: hasta entonces no corta.', party: 'Modo fiesta: se salta el horario',
     stopBtn: 'Parado (STOP)', trapped: 'Atascado', slipping: 'Patinando', outwire: 'Fuera del cable', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', drains: 'Fuera de la base se va quedando sin batería.', weak: 'El receptor lo oye muy flojo ({n} dBm): acércalo a la base.', until: 'Corta hasta las', slot: 'Su franja dura hasta las',
     liftedMsg: 'Déjalo en el césped y sigue solo.', upsideMsg: 'Dale la vuelta y confírmalo en el robot.',
     errHintMc: 'Revisa el robot y confírmalo en su teclado.', errHintLd: 'Revísalo y pulsa OK en el robot.',
@@ -41,6 +42,7 @@ const T = {
     stuck: 'Stopped, probably stuck', stuckMsg: 'It has been stopped away from the dock for several minutes with no error: it is probably stuck. Go and check it.',
     gardenStop: 'Stopped in the garden', gardenStopMsg: 'It stopped in the garden and is waiting for someone.',
     parkedStay: 'Parked during its schedule', parkedStayMsg: 'It is within its schedule but stayed parked (this happens when sent home from its keypad). Press “Resume schedule”.',
+    pinWait: 'Waiting for the PIN', pinWaitMsg: 'Enter it on the mower keypad: it will not mow until then.', apagado: 'Switched off', apagadoMsg: 'Switch it on at the mower: it will not mow until then.', party: 'Party mode: schedule skipped',
     stopBtn: 'Stopped (STOP)', trapped: 'Stuck', slipping: 'Slipping', outwire: 'Outside the wire', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', drains: 'Away from its base, the battery keeps draining.', weak: 'The receiver barely hears it ({n} dBm): move it closer to the base.', until: 'Mowing until', slot: 'Its slot runs until',
     liftedMsg: 'Put it back on the lawn and it carries on.', upsideMsg: 'Turn it over and confirm on the mower.',
     errHintMc: 'Check the mower and confirm on its keypad.', errHintLd: 'Check it and press OK on the mower.',
@@ -663,6 +665,7 @@ class McCullochRobCard extends HTMLElement {
         else if (dom === 'sensor' && /(^|_)error$/.test(obj)) key = 'error';
         else if (dom === 'sensor' && /(proximo_horario|next_schedule)$/.test(obj)) key = 'next_start';
         else if (dom === 'sensor' && /(ultima_actualizacion|last_update)$/.test(obj)) key = 'last_seen';
+        else if (dom === 'switch' && /(modo_pausa|party_mode)$/.test(obj)) key = 'party';
         else if (dom === 'button' && /(corte_de_bordes|edge_?cut|border_?cut)$/.test(obj)) key = 'edgecut';
         if (key && !ids[key]) ids[key] = e.entity_id;
       }
@@ -705,12 +708,14 @@ class McCullochRobCard extends HTMLElement {
     const parkedStay = kind !== 'landroid' && !offline && s0 === 'docked' && state === 'in_operation' && act === 'parked';
     // parado con su botón STOP: rechaza todo lo que llega por Bluetooth hasta que alguien pulse START en él
     const stopBtn = kind !== 'landroid' && !offline && state === 'stopped' && !['upside', 'lifted', 'error'].includes(s0);
-    const msg = stopBtn ? 'stopBtn' : chargeFail ? 'chargeFail' : stuck ? 'stuck' : act === 'stopped_in_garden' && s0 === 'idle' ? 'gardenStop' : parkedStay ? 'parkedStay' : null;
+    // conectado, pero hasta que alguien toque su teclado no sale: «En la base · Próximo corte» engañaba
+    const teclado = kind !== 'landroid' && !offline && !['upside', 'lifted', 'error'].includes(s0) ? {wait_for_safetypin: 'pinWait', off: 'apagado'}[state] : null;
+    const msg = stopBtn ? 'stopBtn' : teclado ? teclado : chargeFail ? 'chargeFail' : stuck ? 'stuck' : act === 'stopped_in_garden' && s0 === 'idle' ? 'gardenStop' : parkedStay ? 'parkedStay' : null;
     const s = msg === 'chargeFail' ? 'error' : msg === 'stopBtn' && s0 !== 'docked' ? 'idle' : s0;
     const seen = new Date(st('last_seen')?.state).getTime() || new Date(mower?.last_changed).getTime();
     const away = kind !== 'landroid' && offline && !upside && !lifted && !error && ['mowing', 'going_out', 'going_home'].includes(act) && Date.now() - seen < 3 * 3600e3;  // perdió la señal cortando: lejos del receptor
     const perdido = offline && !upside && (error || lifted);  // sin conexión, y lo último que dijo fue una avería
-    return {s, msg, away, perdido, col: ['stopBtn', 'stuck', 'gardenStop', 'parkedStay'].includes(msg) ? '#ff9f0a' : perdido ? COLOR.error : COLOR[s], bat, charging, offline, err, kind, rain, mower, ids, st,
+    return {s, msg, away, perdido, col: ['stopBtn', 'pinWait', 'apagado', 'stuck', 'gardenStop', 'parkedStay'].includes(msg) ? '#ff9f0a' : perdido ? COLOR.error : COLOR[s], bat, charging, offline, err, kind, rain, mower, ids, st,
       // averías con nombre propio, las mismas que en la app (levantado CON avería: atascado)
       caso: (s !== 'error' && !perdido) || msg ? null : lifted ? (error ? 'trapped' : 'lifted') : fence ? 'outwire' : err === 'trapped' ? 'trapped' : /slip/.test(err || '') ? 'slipping'
         : !(kind === 'landroid' ? lm === 'docked' : on('in_station')) && ['outside_wire', 'outside_working_area'].includes(err) ? 'outwire' : perdido ? 'error' : null};
@@ -756,7 +761,7 @@ class McCullochRobCard extends HTMLElement {
     const slip = !offline && q.caso === 'slipping', stuckl = !offline && (q.msg === 'stuck' || q.caso === 'trapped');
     const enBase = k => ['docked', 'charging'].includes(k), otra = scene.dataset.s && sc.contains('r3d') && !sc.contains('loading') && ((scene.dataset.s !== s && !(enBase(scene.dataset.s) && enBase(s))) || sc.contains('slip') !== slip || sc.contains('stuckl') !== stuckl);
     // de volver a estar en la base: sigue rodando desde donde esté (o entra por la derecha) hasta encajar, y ahí se para
-    const bot = r.querySelector('.bot'), llega = otra && scene.dataset.s === 'homing' && enBase(s) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const bot = r.querySelector('.bot'), llega = otra && bot.offsetWidth && scene.dataset.s === 'homing' && enBase(s) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const x0 = llega ? parseFloat(getComputedStyle(bot).translate) || 0 : 0, cambia = otra && x0 <= 30 ? relevo(bot) : null;
     if (scene.dataset.s !== s) {
       scene.classList.remove(...[...scene.classList].filter(k => k.startsWith('s-'))); scene.classList.add('s-' + s); scene.dataset.s = s;
@@ -814,7 +819,7 @@ class McCullochRobCard extends HTMLElement {
     const until = ['mowing', 'leaving'].includes(s) ? this._until(tasks, q.st('override')) : null;
     // vuelve, carga o espera en mitad de su franja: aún puede salir hoy, «Próximo corte: el viernes» engañaba. Aparcado a propósito, no
     const slot = kind !== 'landroid' && !offline && ['homing', 'charging', 'docked', 'paused'].includes(s) && q.st('mode')?.state !== 'home' && !['forcedpark', 'forcedmow'].includes(q.st('override')?.state) ? this._until(tasks) : null;
-    const park = offline || ['mowing', 'leaving'].includes(s) ? null : this._parked(q);
+    const park = offline || (['mowing', 'leaving'].includes(s) && q.st('party')?.state !== 'on') ? null : this._parked(q);
     if (park) nextTxt = park;
     else if (until || slot) nextTxt = this._t(until ? 'until' : 'slot') + ' ' + (until || slot);
     else if (!nxOk && fromSchedule) {
@@ -829,7 +834,7 @@ class McCullochRobCard extends HTMLElement {
       nextTxt = this._t('next') + ' · ' + (dd === 0 ? this._t('today') : dd === 1 ? this._t('tomorrow')
         : this._fecha(d, tz)) + ' ' + tm;
     }
-    if (q.perdido || s === 'upside' || (s === 'error' && q.msg !== 'chargeFail') || ['stopBtn', 'stuck', 'gardenStop'].includes(q.msg)) nextTxt = this._t('wontGo');   // prometer el próximo corte engañaba: hasta que alguien vaya, no sale
+    if (q.perdido || s === 'upside' || (s === 'error' && q.msg !== 'chargeFail') || ['stopBtn', 'pinWait', 'apagado', 'stuck', 'gardenStop'].includes(q.msg)) nextTxt = this._t('wontGo');   // prometer el próximo corte engañaba: hasta que alguien vaya, no sale
     r.getElementById('next').textContent = nextTxt;
     this._dia(tasks, kind);
     // fuera de alcance: cuándo se supo de él por última vez (sensor siempre disponible)
@@ -853,7 +858,7 @@ class McCullochRobCard extends HTMLElement {
     // rojo solo para lo que de verdad es un fallo; atascado o parado en el jardín piden atención, en ámbar
     const [alCls, alTxt] = offline ? [q.perdido || s === 'upside' ? 'alert' : 'alert warn', offTxt] : q.msg ? [q.msg === 'chargeFail' ? 'alert' : 'alert warn', this._t(q.msg + 'Msg') + (q.msg === 'stopBtn' && s !== 'docked' ? ' ' + this._t('drains') : '')]
       : ['upside', 'lifted', 'error'].includes(s) ? ['alert', detail]
-      : q.rain ? ['alert info', this._t('rain')] : ['', ''];
+      : q.rain && !['mowing', 'leaving'].includes(s) ? ['alert info', this._t('rain')] : ['', ''];
     const alEl = r.getElementById('alert');
     // el texto viene de un sensor: siempre como texto, nunca como HTML
     if (alEl.dataset.k !== alCls + alTxt) {
@@ -887,13 +892,13 @@ class McCullochRobCard extends HTMLElement {
     const l = nx?.attributes?.slots;
     return Array.isArray(l) ? l.filter(x => x.duration > 0 && /^\d+:\d+/.test(x.start)).map(x => {
       const [h, m] = x.start.split(':').map(Number);
-      return {start_time_in_minutes: h * 60 + m, duration_in_minutes: x.duration, ['on_' + x.day]: true};
+      return {start_time_in_minutes: h * 60 + m, duration_in_minutes: x.duration_extended || x.duration, ['on_' + x.day]: true};
     }) : undefined;
   }
 
   // aparcado a propósito (siempre, o N horas): el próximo corte del horario no se cumple
   _parked(q) {
-    if (q.kind === 'landroid') return null;
+    if (q.kind === 'landroid') return q.st('party')?.state === 'on' ? this._t('party') : null;
     if (q.st('mode')?.state === 'home') return this._t('hold');
     const o = q.st('override');
     if (o?.state !== 'forcedpark') return null;

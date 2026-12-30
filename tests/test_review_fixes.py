@@ -13,7 +13,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from custom_components.mcculloch_rob.const import DOMAIN
 from custom_components.mcculloch_rob.diagnostics import async_get_config_entry_diagnostics
 
-from .test_integration import ADDRESS, ANSWERS, _setup, auto_enable, fake  # noqa: F401  (fixtures)
+from .test_integration import ADDRESS, ANSWERS, FakeMower, _setup, auto_enable, fake  # noqa: F401  (fixtures)
 
 
 async def test_out_of_range_keeps_entities(hass: HomeAssistant, fake) -> None:
@@ -540,3 +540,53 @@ async def test_rejection_keeps_the_pairing_of_the_other_proxy(hass: HomeAssistan
     assert await wiped(ResponseResult.NOT_ALLOWED, "BB:00:00:00:00:00") == (0, 1)
     assert await wiped(ResponseResult.NOT_ALLOWED, "BB:00:00:00:00:00") == (0, 1)  # no en cada intento
     assert await wiped(ResponseResult.NOT_ALLOWED, "AA:00:00:00:00:02") == (1, 1)
+
+
+async def test_order_after_a_silent_cut_reconnects(hass: HomeAssistant, fake) -> None:
+    """El enlace se cae entre dos lecturas: la orden reconecta y sale (HA la descartaba sin decir nada)."""
+    mower = (await _setup(hass)).runtime_data.mower
+    mower.connected = False
+    with patch.object(mower, "mower_park", wraps=mower.mower_park) as park:
+        await hass.services.async_call("lawn_mower", "dock", {"entity_id": "lawn_mower.robot_cortacesped"}, blocking=True)
+    assert park.called and mower.connected
+
+
+async def test_lost_answer_is_not_a_refusal(hass: HomeAssistant, fake) -> None:
+    """Se corta tras mandar la orden: puede haber llegado; no se dice que el robot respondió que no."""
+    from custom_components.mcculloch_rob.automower_ble.protocol import ResponseResult
+
+    mower = (await _setup(hass)).runtime_data.mower
+
+    async def cut():
+        mower.connected = False
+        return ResponseResult.UNKNOWN_ERROR
+
+    with patch.object(mower, "mower_pause", cut), pytest.raises(HomeAssistantError, match="puede que la orden haya llegado"):
+        await hass.services.async_call("lawn_mower", "pause", {"entity_id": "lawn_mower.robot_cortacesped"}, blocking=True)
+
+
+async def test_no_reconnection_while_stopping(hass: HomeAssistant, fake) -> None:
+    """Una orden a medias no vuelve a ocupar el robot con HA ya cerrándose."""
+    from homeassistant.helpers.update_coordinator import UpdateFailed
+
+    coordinator = (await _setup(hass)).runtime_data
+    await coordinator.async_shutdown()
+    with pytest.raises(UpdateFailed):
+        await coordinator.ensure_connected()
+    assert not coordinator.mower.connected
+
+
+async def test_new_pin_never_wipes_the_pairing(hass: HomeAssistant, fake) -> None:
+    """Escribir el PIN otra vez no da permiso para borrar el emparejamiento."""
+    entry = await _setup(hass)
+    seen = []
+    connect = FakeMower.connect
+
+    async def spy(self, device):
+        seen.append(self.may_unpair)
+        return await connect(self, device)
+
+    result = await entry.start_reauth_flow(hass)
+    with patch.object(FakeMower, "connect", spy):
+        await hass.config_entries.flow.async_configure(result["flow_id"], {"pin": "9999"})
+    assert seen == [False]

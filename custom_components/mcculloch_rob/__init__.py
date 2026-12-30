@@ -208,7 +208,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         async with coordinator.ready():
             result = await coordinator.mower.mower_override(float(call.data["hours"]))
         if getattr(result, "name", "OK") != "OK":
-            raise ServiceValidationError(f"El robot respondió {result.name}")
+            raise ServiceValidationError(coordinator.refusal(result))
         await coordinator.async_request_refresh()
 
     async def park_for(call: ServiceCall) -> None:
@@ -217,7 +217,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         async with coordinator.ready():
             result, _ = await coordinator.read("SetOverridePark", duration=int(float(call.data["hours"]) * 3600))
         if result.name != "OK":
-            raise ServiceValidationError(f"El robot respondió {result.name}")
+            raise ServiceValidationError(coordinator.refusal(result))
         await coordinator.async_request_refresh()
 
     hours_schema = lambda hi: vol.Schema({vol.Required("hours"): vol.All(vol.Coerce(float), vol.Range(min=0.5, max=hi)),
@@ -253,6 +253,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RobConfigEntry) -> bool:
         # segundo plano. Esperarla con el robot lejos retrasaba el arranque de TODO Home Assistant (5 intentos de 20 s).
         # Las órdenes siguen sin poder usarse hasta que conecte (LiveEntity), y si el PIN deja de valer, el coordinador
         # abre él solo la reautenticación.
+        coordinator.last_update_success = False  # HA lo da por bueno antes de leer nada: habría órdenes a ciegas
         entry.async_create_background_task(hass, coordinator.async_refresh(), f"{DOMAIN}_primera_lectura")
     else:
         # Primera vez: sin sondeo no sabemos qué entidades crear; si no está al alcance, se reintenta.

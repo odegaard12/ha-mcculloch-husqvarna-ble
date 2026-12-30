@@ -316,6 +316,11 @@ async def main():
     ha = web.Application()
     ha.router.add_get("/api/states", states)
     ha.router.add_post("/api/services/button/press", lambda _: web.json_response([]))
+
+    async def uno(r):
+        return web.json_response({"state": "unavailable" if r.match_info["e"].endswith("aparcar") else "unknown"})
+
+    ha.router.add_get("/api/states/{e}", uno)
     async with TestServer(ha) as fake_ha:
         antes = {k: os.environ.get(k) for k in ("HA_URL", "HA_TOKEN")}
         os.environ.update(HA_URL=str(fake_ha.make_url("")).rstrip("/"), HA_TOKEN="x")
@@ -325,6 +330,9 @@ async def main():
             assert len(lecturas) == 1 and all([s["entity_id"] for s in g] == ["sensor.robot_cortacesped_bateria"] for g in got)
             orden = {"domain": "button", "service": "press", "entity_id": "button.robot_cortacesped_poner_en_hora"}
             assert (await c8.post("/api/servicio", json=orden)).status == 200
+            # HA contesta 200 a una orden para algo no disponible, pero no la manda: no se puede decir que está hecha
+            r = await c8.post("/api/servicio", json={**orden, "entity_id": "button.robot_cortacesped_aparcar"})
+            assert r.status == 502 and "NO se ha mandado" in (await r.json())["error"]
             assert (await (await c8.get("/api/estado")).json())[0]["state"] == "2"
         for k, v in antes.items():
             os.environ.pop(k) if v is None else os.environ.update({k: v})

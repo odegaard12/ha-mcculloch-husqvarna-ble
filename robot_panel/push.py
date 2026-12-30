@@ -361,7 +361,8 @@ def setup_push(app: web.Application, here: Path, ha: str, token: str, robots: li
         last, day = mem.setdefault("last", {}), [t for t in mem.get("day", []) if now - t < 86400]
         offline_for = mem.setdefault("offline_for", {})
         seen = seen_dt(rid)
-        if "sin_conexion" in cid and seen and offline_for.get(cid) == seen.isoformat():
+        por_corte = "sin_conexion" in cid or cid.endswith(":lejos_cortando")
+        if por_corte and seen and offline_for.get(cid) == seen.isoformat():
             return  # ya se avisó de esta misma desconexión
         # el enfriamiento de una avería va por avería (su texto): otra distinta a las 2 h no se calla
         key = f"{cid}:{text}" if cid.endswith(":averia") else cid
@@ -375,7 +376,7 @@ def setup_push(app: web.Application, here: Path, ha: str, token: str, robots: li
                 del last[k]  # las claves por avería no se acumulan
             last[key] = now
             mem["day"] = day + [now]
-            if "sin_conexion" in cid and seen:
+            if por_corte and seen:
                 offline_for[cid] = seen.isoformat()
             _save(state_file, mem)
 

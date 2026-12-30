@@ -2,6 +2,21 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.109
+
+- **Órdenes que se perdían.** Con el robot sin conexión, «Pausa», «Base» y las órdenes rápidas podían decir «✓» sin
+  haber mandado nada (Home Assistant descarta sin avisar las órdenes a una entidad no disponible). Ahora la app lo dice
+  y, si el enlace se acaba de cortar, la integración reconecta antes de mandar.
+- Si se corta justo al mandar una orden, se dice que puede haber llegado, en vez de «el robot respondió UNKNOWN_ERROR».
+- Volver a poner el PIN en Home Assistant ya no puede borrar el emparejamiento.
+- «Esperando el PIN» y «Apagado» se ven en la app y en la tarjeta; antes ponía «En la base» y prometía un próximo corte.
+- Landroid: con el modo fiesta puesto no se promete un corte; las horas de fin cuentan la extensión del horario; «Llueve:
+  el robot espera» no sale mientras corta; y abriendo la app sin red no se enseña como de ahora un estado viejo.
+- Editor del horario: cambiar una hora o un día ya no pierde el foco ni corta lo que se está tecleando.
+- El aviso «lleva 40 min sin dar señal» sale una vez por desconexión, no cada 6 horas.
+- «Sondear comandos» no quita un sensor que en ese momento no tenía dato, y una orden a medias no vuelve a ocupar el
+  robot mientras Home Assistant se está cerrando.
+
 ## 0.3.108
 
 - **Al reiniciar Home Assistant se suelta antes el robot.** La integración no cerraba la conexión, el receptor Bluetooth se quedaba enganchado a ella y el robot podía tardar unos 15 minutos en volver.
