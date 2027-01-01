@@ -16,7 +16,7 @@ const T = {
     gardenStop: 'Parado en el jardín', gardenStopMsg: 'Se ha parado en el jardín y espera que alguien lo atienda.',
     parkedStay: 'Aparcado en su horario', parkedStayMsg: 'Está en horario pero se quedó aparcado (pasa al mandarlo a casa desde su teclado). Pulsa «Volver al horario».',
     pinWait: 'Esperando el PIN', pinWaitMsg: 'Ponlo en el teclado del robot: hasta entonces no corta.', apagado: 'Apagado', apagadoMsg: 'Enciéndelo en el robot: hasta entonces no corta.', party: 'Modo fiesta: se salta el horario',
-    stopBtn: 'Parado (STOP)', trapped: 'Atascado', slipping: 'Patinando', outwire: 'Fuera del cable', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', drains: 'Fuera de la base se va quedando sin batería.', weak: 'El receptor lo oye muy flojo ({n} dBm): acércalo a la base.', until: 'Corta hasta las', slot: 'Su franja dura hasta las',
+    stopBtn: 'Parado (STOP)', trapped: 'Atascado', slipping: 'Patinando', outwire: 'Fuera del cable', stopBtnMsg: 'No acepta órdenes desde aquí. Pulsa START en el robot, con su PIN.', drains: 'Fuera de la base se va quedando sin batería.', forgets: 'Antes, actualiza el receptor: lleva ESPHome {v}, que pierde la clave del robot. Ponle la 2026.12 o posterior.', weak: 'El receptor lo oye muy flojo ({n} dBm): acércalo a la base.', until: 'Corta hasta las', slot: 'Su franja dura hasta las',
     liftedMsg: 'Déjalo en el césped y sigue solo.', upsideMsg: 'Dale la vuelta y confírmalo en el robot.',
     errHintMc: 'Revisa el robot y confírmalo en su teclado.', errHintLd: 'Revísalo y pulsa OK en el robot.',
     mow1: 'Cortar 1 h', mow3: 'Cortar 3 h', parkNext: 'Aparcar hasta el próximo turno', resume: 'Volver al horario', edgecut: 'Cortar solo los bordes', connect: 'Probar a conectar ahora',
@@ -43,7 +43,7 @@ const T = {
     gardenStop: 'Stopped in the garden', gardenStopMsg: 'It stopped in the garden and is waiting for someone.',
     parkedStay: 'Parked during its schedule', parkedStayMsg: 'It is within its schedule but stayed parked (this happens when sent home from its keypad). Press “Resume schedule”.',
     pinWait: 'Waiting for the PIN', pinWaitMsg: 'Enter it on the mower keypad: it will not mow until then.', apagado: 'Switched off', apagadoMsg: 'Switch it on at the mower: it will not mow until then.', party: 'Party mode: schedule skipped',
-    stopBtn: 'Stopped (STOP)', trapped: 'Stuck', slipping: 'Slipping', outwire: 'Outside the wire', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', drains: 'Away from its base, the battery keeps draining.', weak: 'The receiver barely hears it ({n} dBm): move it closer to the base.', until: 'Mowing until', slot: 'Its slot runs until',
+    stopBtn: 'Stopped (STOP)', trapped: 'Stuck', slipping: 'Slipping', outwire: 'Outside the wire', stopBtnMsg: 'It takes no orders from here. Press START on the mower and enter its PIN.', drains: 'Away from its base, the battery keeps draining.', forgets: 'First update the receiver: it runs ESPHome {v}, which loses the mower’s key. Install 2026.12 or later.', weak: 'The receiver barely hears it ({n} dBm): move it closer to the base.', until: 'Mowing until', slot: 'Its slot runs until',
     liftedMsg: 'Put it back on the lawn and it carries on.', upsideMsg: 'Turn it over and confirm on the mower.',
     errHintMc: 'Check the mower and confirm on its keypad.', errHintLd: 'Check it and press OK on the mower.',
     mow1: 'Mow 1 h', mow3: 'Mow 3 h', parkNext: 'Park until next run', resume: 'Resume schedule', edgecut: 'Cut edges only', connect: 'Try to connect now',
@@ -841,6 +841,8 @@ class McCullochRobCard extends HTMLElement {
     // sin la entidad (nombre mal escrito o integración quitada) no es un problema de Bluetooth ni de la nube
     const pide = offline && kind !== 'landroid' && !!q.st('last_seen')?.attributes?.pide_emparejar && q.st('last_seen').attributes.se_oye !== false;
     let offTxt = !mower ? `${this._t('noEntity')}: ${this._sel}` : this._t(pide ? 'pairMsg' : q.perdido ? 'lostMsg' : kind === 'landroid' ? 'offlineLd' : 'offlineMsg');
+    const olvida = pide && q.st('last_seen').attributes.receptor_olvida;
+    if (olvida) offTxt = offTxt.replace('\n1.', () => `\n${this._t('forgets').replace('{v}', olvida)}\n1.`);
     let seen = new Date(q.st('last_seen')?.state), seenKey = 'lastSeen';
     // «Última conexión» sin dato (HA recién arrancado): al menos la última lectura, como hace la app
     if (offline && mower && isNaN(seen) && q.st('battery')?.last_updated) { seen = new Date(q.st('battery').last_updated); seenKey = 'lastReading'; }

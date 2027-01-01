@@ -1610,6 +1610,9 @@ const BOTON_BT = '<button class="chip" data-btn="conectar_ahora" data-hecho="Con
 // ningún receptor lo oye (integración nueva): lejos, apagado o sin batería. Emparejarlo no sirve hasta que vuelva a oírse
 const nadieLoOye = () => st('sensor','ultima_conexion')?.attributes?.se_oye === false;
 const corteCorto = () => { const t = new Date(val('sensor','ultima_conexion')); return !isNaN(t) && Date.now() - t < 10 * 6e4; };
+// versión del receptor que pierde la clave al reconectar: emparejar sin actualizarlo antes no dura
+const olvida = () => st('sensor','ultima_conexion')?.attributes?.receptor_olvida || '';
+const olvidaTxt = () => olvida() ? `Antes, actualiza el receptor: lleva ESPHome ${olvida()}, que pierde la clave del robot. Ponle la 2026.12 o posterior.` : '';
 const pideEmparejar = () => !nadieLoOye() && st('sensor','ultima_conexion')?.attributes?.pide_emparejar === true;
 // el receptor oye al robot, pero casi nada (medido en la última hora): esa es la causa más probable del corte, y tiene arreglo
 function senalFloja(){
@@ -1644,7 +1647,7 @@ function readMcCulloch(){
   if (offline && st('lawn_mower')) al.push(`<div class="alert warn"><span>${rx && rx.off
     ? `<b>El receptor Bluetooth (ESP32) está sin wifi</b><br><small>Desde ${esc(fmtDate(rx.since))}. Sin él no se llega al robot: mira que esté enchufado y cerca del router.</small>`
     : corteCorto() ? `<b>Se ha cortado el Bluetooth</b><br><small>Muchas veces vuelve solo en unos minutos: de momento no hagas nada.</small>`
-    : pideEmparejar() ? `<b>El robot pide emparejarse otra vez</b><br><small>Mientras tanto sigue con su horario. A veces vuelve solo: antes de ir al robot, desenchufa el receptor 10 segundos y espera 5 minutos. Si sigue igual:</small>${empareja()}`
+    : pideEmparejar() ? `<b>El robot pide emparejarse otra vez</b><br><small>Mientras tanto sigue con su horario. A veces vuelve solo: antes de ir al robot, desenchufa el receptor 10 segundos y espera 5 minutos. Si sigue igual:</small>${olvida() ? `<small class="rxf"><b>${esc(olvidaTxt())}</b></small>` : ''}${empareja()}`
     : nadieLoOye() ? `<b>Ningún receptor oye al robot</b><br><small>Está lejos, apagado o sin batería: ve a verlo y enciéndelo o llévalo a la base.${st('sensor','ultima_conexion').attributes.pide_emparejar ? ` Después habrá que emparejarlo en su teclado: ${PASOS_BT}.` : ' Se reconecta solo.'}</small>`
     : `<b>El robot no acepta la conexión Bluetooth</b><br><small>${val('sensor','ultima_conexion') ? `Último contacto ${ago(val('sensor','ultima_conexion'))}. ` : ''}${rx && !rx.flojo ? `El receptor está bien (wifi ${rx.dbm} dBm). ` : ''}Desenchufa el receptor 10 segundos y espera 5 minutos: es lo que más veces lo arregla, aunque a veces hay que repetirlo. Si no vuelve, mira que el robot no esté lejos ni sin batería. Mientras tanto sigue con su horario.</small>`}${rx && rx.flojo ? `<small class="rxf"><b>El wifi del receptor es muy flojo (${rx.dbm} dBm)</b> y se corta. Acércalo al router o al punto wifi, sin alejarlo del robot: sin eso, conectar puede fallar.</small>` : rx && rx.off || nadieLoOye() ? '' : senalFloja()}</span>${!(rx && rx.off) && !pideEmparejar() && hayConectar() ? BOTON_BT : ''}</div>`);
   if (on('binary_sensor','averia')) al.push(errAlert(val('sensor','error'), 'Revisa el robot y confírmalo en su teclado; luego pulsa Cortar o Base.'));
@@ -2218,7 +2221,7 @@ function healthItems(){
     else add(rx.flojo ? 'bad' : rx.dbm < -75 ? 'warn' : 'ok', rx.flojo ? 'Receptor Bluetooth con el wifi muy flojo' : 'Receptor Bluetooth conectado', 'Wifi ' + rx.dbm + ' dBm' + (rx.flojo ? '. Se corta: acércalo al router o al punto wifi' : '') + (rx.up != null ? ' · encendido hace ' + durMin(rx.up / 60) : '')); };
   if (val('sensor','estado') == null || OFFLINE) {  // OFFLINE: los sensores guardan su último valor y salía «sin averías» y «reloj en hora» sin saberlo
     const seen = val('sensor','ultima_conexion');
-    add('warn', 'Sin conexión con el robot', (seen ? 'Último contacto ' + ago(seen) + '. ' : '') + (nadieLoOye() ? 'Ningún receptor lo oye: está lejos, apagado o sin batería.' : pideEmparejar() ? 'Pide emparejarse otra vez. Primero desenchufa el receptor 10 segundos y espera 5 minutos; si sigue igual, en el teclado del robot: ' + PASOS_BT + '.' : 'No hay datos nuevos hasta que responda por Bluetooth.'));
+    add('warn', 'Sin conexión con el robot', (seen ? 'Último contacto ' + ago(seen) + '. ' : '') + (nadieLoOye() ? 'Ningún receptor lo oye: está lejos, apagado o sin batería.' : pideEmparejar() ? 'Pide emparejarse otra vez. Primero desenchufa el receptor 10 segundos y espera 5 minutos; si sigue igual, en el teclado del robot: ' + PASOS_BT + '. ' + olvidaTxt() : 'No hay datos nuevos hasta que responda por Bluetooth.'));
     rxItem(); bleItem(add); autoItems(add); return it;
   }
   rxItem();

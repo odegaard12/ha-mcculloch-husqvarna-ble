@@ -49,7 +49,7 @@ Tus robots cortacésped en Home Assistant, en una tarjeta y en una app para el m
 
 | | |
 |---|---|
-| **Versión** | 0.3.109 (integración, tarjeta y app) |
+| **Versión** | 0.3.110 (integración, tarjeta y app) |
 | **Probado en** | McCulloch ROB S800 y Worx Landroid L |
 | **Bluetooth** | se reconecta solo; sin conexión reintenta cada 10 s, y el emparejamiento nunca se borra solo: solo se sustituye al pulsar «Conectar ahora» |
 | **Punto débil conocido** | el robot solo deja emparejar un rato tras activar su Bluetooth; si lo olvida hay que despertarlo con el PIN y activárselo (la app lo avisa como «Sin Bluetooth») |
@@ -97,6 +97,7 @@ Usa la librería [AutoMower-BLE](https://github.com/alistair23/AutoMower-BLE) (G
    - Lo recomendado: un **proxy Bluetooth de ESPHome con antena externa** (ESP32-WROOM-32**U**, no la versión con antena impresa) **cerca de la base**, con Wi-Fi o Ethernet.
    - Valen el adaptador Bluetooth del propio servidor de HA o una antena USB, si llegan con buena señal.
    - En el proxy, deja `scan_parameters` en `interval: 320ms` y `window: 300ms`.
+   - **Graba el proxy con ESPHome 2026.12 o posterior, no con la 2026.10.** La 2026.10 (ESP-IDF 5.5.6) pierde la clave del robot cada vez que se reconecta ([esphome#22559](https://github.com/esphome/esphome/pull/22559)) y al final hay que emparejarlo otra vez en su teclado. La 2026.11 lo arregla solo si no se compila en Windows.
 3. **El robot en modo emparejamiento la primera vez.** En el McCulloch ROB: *Ajustes → Instalación → Bluetooth → Nuevo emparejamiento*. Los Husqvarna lo están durante los primeros minutos tras encenderlos.
 4. Para el Landroid (opcional): la integración **Landroid Cloud** (HACS) con tu cuenta de Worx.
 
@@ -229,6 +230,14 @@ python tools/blender/to_web.py salida custom_components/mcculloch_rob/www/rob3d_
 - **"No conecta" o el log del ESP32 muestra `DISCONNECT 0x3e` / status 133:** el receptor está lejos. Acércalo o ponle antena externa.
 - **No aparece el robot:** comprueba que lo ves en *Ajustes → Bluetooth → Anuncios*. Si usas herramientas que se suscriben a los anuncios del proxy, recarga la entrada de ESPHome: el proxy solo los manda a un cliente.
 - **«Sin conexión» durante horas o días con el robot en base y a buena señal (error `Insufficient authorization` en el log):** el robot olvidó el emparejamiento y solo deja emparejar un rato tras activar su Bluetooth. Despiértalo con el PIN y activa su Bluetooth en el propio robot; la integración reintenta sola, entre cada 10 y cada 90 s y vuelve sola. La app lo dice como «Sin Bluetooth».
+- **Pide emparejarse cada pocos días, o solo vuelve al desenchufar el receptor (`Pairing failed due to error: 82`):** es el fallo de ESPHome 2026.10 de arriba. Actualiza el receptor **antes** de emparejar otra vez. La integración lo detecta y avisa en *Ajustes → Reparaciones*. Para más seguridad, añade al proxy esta opción: así un emparejamiento cortado a medias no borra la clave guardada.
+  ```yaml
+  esp32:
+    framework:
+      type: esp-idf
+      sdkconfig_options:
+        CONFIG_BT_BLE_SMP_REMOVE_BOND_ON_PAIR_FAIL_AS_CENTRAL: n
+  ```
 - **Con dos receptores Bluetooth cerca del robot:** el robot se empareja con cada uno por separado y Home Assistant usa uno u otro según la señal. Si se pierde a menudo, deja uno solo con las conexiones activas (`bluetooth_proxy: active: false` en el otro).
 - **Pide PIN o rechaza la conexión:** vuelve a poner el robot en modo emparejamiento y añade la integración otra vez.
 - **El Landroid sale "sin conexión":** no llega a la nube de Worx (Wi-Fi). La app y la tarjeta enseñan sus últimos datos hasta que vuelva.

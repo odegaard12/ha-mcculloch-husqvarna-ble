@@ -590,3 +590,52 @@ async def test_new_pin_never_wipes_the_pairing(hass: HomeAssistant, fake) -> Non
     with patch.object(FakeMower, "connect", spy):
         await hass.config_entries.flow.async_configure(result["flow_id"], {"pin": "9999"})
     assert seen == [False]
+
+
+async def test_warns_about_a_receiver_that_forgets_the_key(hass: HomeAssistant, fake) -> None:
+    """ESPHome 2026.10 pierde la clave al reconectar: se avisa del receptor de siempre, no de otros, y se quita al actualizarlo."""
+    from types import SimpleNamespace
+
+    from homeassistant.helpers import issue_registry as ir
+
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    coordinator._good_source = "AA:00:00:00:00:02"
+
+    async def warned(version: str | None, mac: str = "aa:00:00:00:00:02", linked: bool = True) -> bool:
+        proxy = SimpleNamespace(runtime_data=SimpleNamespace(
+            device_info=SimpleNamespace(bluetooth_mac_address=mac, mac_address="", esphome_version=version)))
+        coordinator.mower.connected = linked
+        with (
+            patch.object(hass.config_entries, "async_entries", return_value=[SimpleNamespace(), proxy]),
+            patch.object(coordinator.mower, "connect", side_effect=TimeoutError),
+        ):
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+        shown = hass.states.get("sensor.robot_cortacesped_ultima_conexion").attributes["receptor_olvida"]
+        issue = ir.async_get(hass).async_get_issue(DOMAIN, f"forgetful_proxy_{entry.entry_id}")
+        assert bool(shown) == bool(issue)
+        return bool(issue)
+
+    assert await warned("2026.10.2")
+    assert not await warned("2026.12.3")
+    assert not await warned("2026.10.2", "bb:00:00:00:00:02")
+    assert not await warned(None)
+    for version in ("2026.10.2", "2026.10.2", "2026.12.3"):  # sin conexión: un fallo repetido no refresca solo los sensores
+        assert await warned(version, linked=False) == (version == "2026.10.2")
+
+
+async def test_a_refused_pairing_keeps_the_saved_key(hass: HomeAssistant, fake) -> None:
+    """Con «emparejamiento no admitido», ni pulsando «Conectar ahora» se borra lo que el receptor tenga guardado."""
+    from custom_components.mcculloch_rob.automower_ble.protocol import ResponseResult
+
+    coordinator = (await _setup(hass)).runtime_data
+    for refused in (True, False):
+        coordinator.mower.connected, coordinator.mower.pair_refused = False, refused
+        coordinator.wants_pairing = coordinator.pairing_by_hand = True
+        with (
+            patch.object(coordinator, "_unpair_proxy") as unpair,
+            patch.object(coordinator.mower, "connect", return_value=ResponseResult.NOT_ALLOWED),
+        ):
+            await coordinator.async_refresh()
+        assert unpair.called is not refused

@@ -65,7 +65,7 @@ def proxy_states(data: list[dict], proxy: str) -> list[dict]:
 # lo único que la app usa de cada entidad. HA manda más (quién dio la última orden, la posición o el número de serie si
 # la integración los pone) y no tiene por qué salir hacia los móviles
 ATTRS = {"friendly_name", "unit_of_measurement", "options", "min", "max", "step", "installed_version",
-         "pide_emparejar", "se_oye", "tareas", "slots", "schedule_entries", "inicio", "duracion_s", "avisos", "total",
+         "pide_emparejar", "se_oye", "receptor_olvida", "tareas", "slots", "schedule_entries", "inicio", "duracion_s", "avisos", "total",
          "incidentes", "medido", "receptor", "peor_24h", "mejor_24h", "muestras_24h"}
 
 

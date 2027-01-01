@@ -92,6 +92,11 @@ def _response_result_label(value: int) -> str:
     return f"{result.name}({value})"
 
 
+# ESP32: «Pairing is not supported by the device». El receptor pide un emparejamiento nuevo (no tiene la clave, o la ha
+# perdido de memoria: ESP-IDF 5.5.6) y el robot no está en «Nuevo emparejamiento».
+PAIR_REFUSED = "error: 82"
+
+
 def _is_gatt_auth_error(err: Exception) -> bool:
     return any(text in str(err) for text in GATT_AUTH_ERROR_TEXT)
 
@@ -336,6 +341,7 @@ class BLEClient:
         self.pin = pin
         self.MTU_SIZE = 20
         self.SETUP_DELAY = 1.0
+        self.pair_refused = False  # el robot ha dicho que no admite emparejarse (ver PAIR_REFUSED)
         self.may_unpair = False  # ¿se puede borrar un emparejamiento que el robot rechaza? Solo al dar de alta el robot o si alguien pulsa «Conectar ahora»
 
         self.lock = asyncio.Lock()
@@ -504,6 +510,7 @@ class BLEClient:
         self.write_char = None
         self.read_char = None
         self._notify_started = False
+        self.pair_refused = False
 
         logger.info("connecting to device...")
         self.client = await establish_connection(
@@ -536,6 +543,7 @@ class BLEClient:
                 return ResponseResult.UNKNOWN_ERROR
         except BleakError as err:
             logger.info("Pairing failed, continuing with protocol handshake: %s", err)
+            self.pair_refused = str(err).endswith(PAIR_REFUSED)
             if not self.client.is_connected:
                 return ResponseResult.UNKNOWN_ERROR
 
@@ -606,6 +614,11 @@ class BLEClient:
             await self.client.start_notify(self.read_char, notification_handler)
             self._notify_started = True
         except BleakError as err:
+            if _is_gatt_auth_error(err) and self.pair_refused:
+                # insistir aquí acababa en un corte a medias, y con él el ESP32 borraba la clave que aún tenía guardada
+                if self.is_connected():
+                    await self.disconnect()
+                return ResponseResult.NOT_ALLOWED
             if _is_gatt_auth_error(err):
                 logger.info(
                     "Notification subscription needs BLE authentication; "

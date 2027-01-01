@@ -52,6 +52,12 @@ def _addresses(data: Any) -> set[str]:
     return {mac.upper() for mac in found if mac}
 
 
+def _forgetful(data: Any) -> str | None:
+    """Versión del receptor, si es de las que pierden la clave del robot al reconectar (ESPHome 2026.10 con ESP-IDF 5.5.6)."""
+    version = str(getattr(getattr(data, "device_info", None), "esphome_version", None) or "")
+    return version if version.startswith("2026.10.") else None
+
+
 class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Mantiene la conexion y un diccionario {comando: valor}."""
 
@@ -90,6 +96,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._good_source: str | None = None  # receptor de la última conexión buena: es el que está emparejado
         self._stray_since: float | None = None  # desde cuándo solo se le oye por otro
         self.wants_pairing = False  # el robot contesta pero ya no reconoce al receptor: hay que ir con el PIN
+        self.forgetful: str | None = None  # versión del receptor de siempre, si es de las que pierden la clave del robot
         self.in_reach: bool | None = None  # ¿lo oye ahora algún receptor? (None = aún no se ha mirado)
         self._advert: dict[int, bytes] = {}  # lo último que decía el robot en su anuncio
         self._advert_try = -1e9
@@ -210,6 +217,24 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             ir.async_delete_issue(self.hass, DOMAIN, issue)
 
+    def _check_proxy(self) -> None:
+        """¿El receptor de siempre tiene el fallo de la clave? También sale en Reparaciones, y se quita al actualizarlo."""
+        found = None
+        if self._good_source:
+            for entry in self.hass.config_entries.async_entries("esphome"):
+                data = getattr(entry, "runtime_data", None)
+                if self._good_source.upper() in _addresses(data):
+                    found = _forgetful(data)
+        issue = f"forgetful_proxy_{self.config_entry.entry_id}"
+        if found:
+            ir.async_create_issue(self.hass, DOMAIN, issue, is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                                  translation_key="forgetful_proxy", translation_placeholders={"version": found})
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, issue)
+        if found != self.forgetful:  # un fallo que sigue a otro no refresca los sensores
+            self.forgetful = found
+            self.async_update_listeners()
+
     def heard(self, info: Any) -> None:
         """Pendiente de emparejar, los intentos van cada 90 s y el robot solo se deja unos minutos. Su anuncio cambia al
         abrirle el emparejamiento: si cambia, se prueba ya, y los siguientes intentos vuelven a ir seguidos."""
@@ -271,7 +296,8 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         raise UpdateFailed("El robot rechaza ahora al receptor: se sigue intentando")
                     self._set_wants_pairing(True)
                 if self.wants_pairing:
-                    if by_hand:
+                    # con «emparejamiento no admitido» el receptor ya no usa ninguna clave vieja: borrar solo quitaría la guardada
+                    if by_hand and not getattr(self.mower, "pair_refused", False):
                         await self._unpair_proxy()
                     raise UpdateFailed("el robot no reconoce al receptor Bluetooth: hay que emparejarlo otra vez en su teclado")
             raise UpdateFailed(f"No conecta: {result.name}")
@@ -474,6 +500,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return data
 
     async def _update_locked(self) -> dict[str, Any]:
+        self._check_proxy()
         await self.ensure_connected()
         if not self.supported:
             try:

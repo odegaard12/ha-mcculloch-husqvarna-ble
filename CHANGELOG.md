@@ -2,6 +2,14 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.110
+
+- **Por qué el robot «pedía emparejarse» cada pocos días: encontrado.** Los receptores con ESPHome 2026.10 pierden la
+  clave del robot al reconectar. La integración lo detecta y avisa en Reparaciones, en la app y en la tarjeta: hay que
+  ponerles la 2026.12 o posterior **antes** de volver a emparejar.
+- **Un rechazo ya no acaba borrando la clave.** Si el robot dice que no admite emparejarse, no se insiste en esa misma
+  conexión (un corte a medias hacía que el receptor borrase también la clave guardada), y «Conectar ahora» tampoco la borra.
+
 ## 0.3.109
 
 - **Órdenes que se perdían.** Con el robot sin conexión, «Pausa», «Base» y las órdenes rápidas podían decir «✓» sin

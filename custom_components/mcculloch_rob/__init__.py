@@ -288,5 +288,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: RobConfigEntry) -> None
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.helpers.storage import Store
 
-    ir.async_delete_issue(hass, DOMAIN, f"wants_pairing_{entry.entry_id}")
+    for issue in ("wants_pairing", "forgetful_proxy"):
+        ir.async_delete_issue(hass, DOMAIN, f"{issue}_{entry.entry_id}")
     await Store[dict[str, Any]](hass, 1, f"{DOMAIN}.{entry.entry_id}").async_remove()

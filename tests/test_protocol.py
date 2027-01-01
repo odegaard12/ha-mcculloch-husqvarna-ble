@@ -209,3 +209,31 @@ async def test_rejection_only_unpairs_when_allowed(may_unpair: bool) -> None:
         with patch.object(Client, "start_notify", refuse), patch.object(Client, "unpair", unpair, create=True):
             assert await mower.connect(DEVICE) is ResponseResult.NOT_ALLOWED
         assert not mower.is_connected() and len(wiped) == may_unpair
+
+
+@pytest.mark.parametrize("may_unpair", [False, True])
+async def test_a_refused_pairing_is_not_tried_again_on_the_same_link(may_unpair: bool) -> None:
+    """Error 82 = el receptor no tiene la clave a mano y el robot no está en modo emparejar. Repetirlo ahí acababa en un corte
+    a medias, y con él el ESP32 borraba también la clave guardada: había que ir al teclado del robot."""
+    tries, wiped = [], []
+
+    async def pair(self) -> None:
+        tries.append(1)
+        raise BleakError("Pairing failed due to error: 82")
+
+    async def unpair(self) -> None:
+        wiped.append(1)
+
+    async def refuse(self, _char, _handler) -> None:
+        raise BleakError("Insufficient authorization")
+
+    async with linked() as (mower, _robot):
+        mower.may_unpair = may_unpair
+        with (
+            patch.object(Client, "pair", pair),
+            patch.object(Client, "start_notify", refuse),
+            patch.object(Client, "unpair", unpair, create=True),
+        ):
+            assert await mower.connect(DEVICE) is ResponseResult.NOT_ALLOWED
+        assert len(tries) == 1 and not wiped and mower.pair_refused and not mower.is_connected()
+        assert await mower.connect(DEVICE) is OK and not mower.pair_refused  # con la clave de vuelta, normal

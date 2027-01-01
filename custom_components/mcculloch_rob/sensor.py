@@ -348,7 +348,9 @@ class LastSeenSensor(RobEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         # contesta, pero ya no reconoce al receptor: ni esperar ni acercarlo lo arregla, hay que ir al robot con el PIN
         # «se_oye» en falso: está lejos, apagado o sin batería, y emparejarlo no sirve hasta que vuelva a oírse
-        return {"pide_emparejar": self.coordinator.wants_pairing, "se_oye": self.coordinator.in_reach}
+        # «receptor_olvida»: su versión de ESPHome pierde la clave del robot; hasta actualizarlo, emparejar no dura
+        return {"pide_emparejar": self.coordinator.wants_pairing, "se_oye": self.coordinator.in_reach,
+                "receptor_olvida": self.coordinator.forgetful}
 
 
 class RobSensor(RobEntity, SensorEntity):
