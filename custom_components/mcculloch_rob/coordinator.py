@@ -92,6 +92,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Último contacto con el robot: se guarda en disco para que «lleva X días sin conexión» sobreviva a reinicios.
         self.last_seen: datetime | None = None
         self._refused = 0  # conexiones rechazadas seguidas, con el robot a la vista
+        self._own_schedule = False  # se intentó grabar un horario desde aquí y aún no se ha releído
         self._out_since: datetime | None = None  # cuándo salió de la base (si se le vio salir)
         self._good_source: str | None = None  # receptor de la última conexión buena: es el que está emparejado
         self._stray_since: float | None = None  # desde cuándo solo se le oye por otro
@@ -394,6 +395,16 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise ValueError(f"no se pudieron leer las {expected} franjas")
         return tasks
 
+    def _put_tasks(self, data: dict[str, Any], tasks: list[dict[str, Any]], own: bool) -> None:
+        """Guarda el horario leído y, si no es el que había, cuándo cambió, cuál era y si se cambió desde aquí o no
+        (en el teclado del robot o en otra app)."""
+        def key(tareas: list[dict[str, Any]]) -> list[list[int]]:
+            return sorted([int(v) for _, v in sorted(t.items())] for t in tareas)
+
+        if isinstance(old := data.get("tasks"), list) and key(old) != key(tasks):
+            data["schedule_change"] = {"fecha": dt_util.utcnow().isoformat(), "aqui": own, "antes": old}
+        data["tasks"] = tasks
+
     @asynccontextmanager
     async def ready(self) -> AsyncIterator[None]:
         """Turno y conexión para una orden (sin mezclarse con el sondeo ni con una grabación del horario). Si no se
@@ -444,6 +455,7 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Sustituye la programacion semanal del robot y devuelve la que queda grabada."""
         try:
             async with self.ready():
+                self._own_schedule = True
                 await self.mower.set_tasks(tasks)
                 # contadas: una lectura fallida da error, no «horario vacío» recién grabado
                 written = await self._read_tasks(len(tasks))
@@ -453,8 +465,9 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._last_slow = None
             self.hass.async_create_task(self.async_request_refresh())
             raise
+        self._own_schedule = False
         if self.data is not None:
-            self.data["tasks"] = written
+            self._put_tasks(self.data, written, True)
             self.data["GetNumberOfTasks"] = len(written)
             self.async_set_updated_data(self.data)
         return written
@@ -533,7 +546,8 @@ class RobCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         LOGGER.debug("Avisos a medias, se conservan los de antes: %s", err)
                 if "GetNumberOfTasks" in self.supported:
                     try:
-                        data["tasks"] = await self._read_tasks(data.get("GetNumberOfTasks"))
+                        self._put_tasks(data, await self._read_tasks(data.get("GetNumberOfTasks")), self._own_schedule)
+                        self._own_schedule = False
                     except ValueError as err:  # un turno ilegible no debe tirar todo el ciclo
                         LOGGER.debug("Programación no interpretable: %s", err)
                 if self.mower.is_connected():  # si se cortó a mitad, las lecturas lentas se repiten en el próximo ciclo

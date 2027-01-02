@@ -2,6 +2,16 @@
 
 Todas las versiones de la integración, la tarjeta y la app. Lo más nuevo, arriba.
 
+## 0.3.111
+
+- **Se ve cuándo cambió el horario y en qué.** En Horario, debajo de la semana: la fecha, qué días u horas cambiaron y si
+  se hizo desde la app o Home Assistant, o fuera de ella (por ejemplo, en el teclado del robot). Se enseña 30 días.
+- **Guardar el horario con el robot aparcado avisa antes:** al guardarlo deja de estar aparcado y vuelve a salir solo.
+- **Receptor sin wifi tras un corte de luz:** la app explica que puede tardar media hora en volver por su cuenta.
+- **Aparcado y sin conexión:** la app y la tarjeta decían «sigue con su horario» y prometían un próximo corte aunque el
+  robot se hubiera quedado aparcado. Ahora dicen que no saldrá hasta que vuelva a su horario.
+- Contenedor de la app: las claves y las suscripciones solo las puede leer quien ejecuta la app.
+
 ## 0.3.110
 
 - **Por qué el robot «pedía emparejarse» cada pocos días: encontrado.** Los receptores con ESPHome 2026.10 pierden la

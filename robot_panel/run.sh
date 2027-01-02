@@ -1,4 +1,5 @@
 #!/bin/sh
+umask 077  # las claves y las suscripciones, solo para quien ejecuta esto
 # Como complemento, las opciones vienen en /data/options.json; en Docker suelto, por variables de entorno.
 if [ -f /data/options.json ]; then
   ROBOT_PREFIX=$(/usr/bin/python3 -c "import json; print(json.load(open('/data/options.json')).get('robot_prefix', 'robot_cortacesped'))")
@@ -14,6 +15,6 @@ if [ -d /data ]; then
   [ -e /data/push_state.json ] || echo '{}' > /data/push_state.json
   [ -e /data/robots_cfg.json ] || echo '{}' > /data/robots_cfg.json   # nombre y contraseña de cada robot
   [ -e /data/push_subs_v.json ] || echo 0 > /data/push_subs_v.json   # versión de esa lista
-  for f in .app_secret vapid_private.pem push_subs.json push_subs_v.json push_state.json robots_cfg.json; do ln -sf /data/$f /app/$f; done
+  for f in .app_secret vapid_private.pem push_subs.json push_subs_v.json push_state.json robots_cfg.json; do chmod 600 /data/$f; ln -sf /data/$f /app/$f; done  # chmod: las creadas antes del umask
 fi
 exec /usr/bin/python3 /app/server.py

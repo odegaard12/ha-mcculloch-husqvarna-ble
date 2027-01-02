@@ -8,6 +8,7 @@
   const nombres = {[MC]: 'McCulloch', [LD]: 'Landroid'};
   const tarea = (ini, dur, dias) => ({start_time_in_minutes: ini, duration_in_minutes: dur, ...Object.fromEntries(DIAS.map((d, i) => ['on_' + d, dias.includes(i) ? 1 : 0]))});
   let tareas = [tarea(600, 240, [0, 2, 4]), tarea(1020, 150, [5])];
+  let cambiado = {fecha: new Date(Date.now() - 3 * 864e5).toISOString(), aqui: true, antes: [tarea(600, 240, [0, 2, 4])]};
   let franjas = [2, 3].map(i => ({day: DIAS[i], start: i === 2 ? '09:00' : '16:00', duration: 120, boundary: false})).concat({day: 'sunday', start: '10:00', duration: 90, boundary: true});
   const ajustes = {modo_eco: 'off', modo_garaje: 'off', modo_pausa: 'off', bloqueo: 'on', off_limits: 'off'};
   const numeros = {pasar_el_cable: 30, retraso_por_lluvia: 90, extension_de_tiempo: 0, par_motor: 0};
@@ -38,6 +39,7 @@
     ld_perdido2: [LD, {lm: 'unavailable', bat: 43, err: 'trapped', min: 480, hace: 8 * 3600}],
     mc_corte: [MC, {...base, lm: 'unavailable', hace: 4 * 60, dbm: -93}],
     mc_pide: [MC, {...base, lm: 'unavailable', hace: 50 * 3600, pide: true}],
+    mc_aparcado: [MC, {...base, lm: 'unavailable', hace: 50 * 3600, pide: true, modo: 'home'}],
     mc_olvida: [MC, {...base, lm: 'unavailable', hace: 50 * 3600, pide: true, olvida: '2026.10.2'}],
     mc_perdido: [MC, {...fuera, lm: 'unavailable', err: 'lifted', levantado: true, hace: 5 * 3600}],
     ld_cable: [LD, {lm: 'error', bat: 55, err: 'outside_wire', min: 12}],
@@ -57,7 +59,7 @@
     const a = pon(MC, m), b = pon(LD, l), si = v => v ? 'on' : 'off';
     a('lawn_mower', '', m.lm);
     const S = {
-      bateria: Math.round(m.bat), estado: m.estado, actividad: m.act, modo, carga_restante: m.carga || 0, ultima_conexion: iso(t - (m.hace || 4) * 1e3), reloj_del_robot: iso(t),
+      bateria: Math.round(m.bat), estado: m.estado, actividad: m.act, modo: m.modo || modo, carga_restante: m.carga || 0, ultima_conexion: iso(t - (m.hace || 4) * 1e3), reloj_del_robot: iso(t),
       tiempo_total_en_marcha: 412.6, tiempo_total_cortando: 371.4, tiempo_total_cargando: 298.2, tiempo_total_buscando_la_base: 41.2, uso_de_las_cuchillas: cuchillas,
       choques: 96, ciclos_de_carga: 318, marcha_atras_al_salir_cm: 60, pasar_el_cable_cm: numeros.pasar_el_cable, calidad_senal_del_cable: 100, cabeceo: 2, alabeo: 1,
       nombre: 'Demo', numero_de_serie: 'DEMO-0001', version_software: 'Demostración', firmware_aplicacion: 'Demostración',
@@ -66,7 +68,7 @@
     a('sensor', 'error', m.err || 'ninguno');
     a('sensor', 'orden_manual', orden && orden.fin > t ? orden.tipo : 'none', orden ? {inicio: iso(orden.t0), duracion_s: (orden.fin - orden.t0) / 1e3} : {inicio: null, duracion_s: 0});
     a('sensor', 'senal_bluetooth', m.dbm || -67, {medido: iso(t - 4 * 6e4), peor_24h: -74, mejor_24h: -58});
-    a('sensor', 'programacion_tareas', tareas.length, {tareas}); a('sensor', 'proximo_arranque', proximo(tareas));
+    a('sensor', 'programacion_tareas', tareas.length, {tareas, cambio: cambiado}); a('sensor', 'proximo_arranque', proximo(tareas));
     for (const k of ['cortar_1_hora', 'cortar_3_horas', 'aparcar_hasta_el_proximo_turno', 'volver_a_la_programacion', 'conectar_ahora']) a('button', k, 'unknown');
     const sab = PARADA(), aviso = {fecha: iso(sab), codigo: 0, texto: 'slipped_mower_has_slipped', descripcion: '', gravedad: 1};
     a('sensor', 'ultimo_aviso', aviso.texto, {total: 1, avisos: [aviso]});
@@ -161,7 +163,7 @@
       case 'historial': return historial(q);
       case 'servicio': servicio(c); break;
       case 'durante': durante(c.r, c.accion, c.horas); break;
-      case 'programacion': tareas = c.tasks.map(t => { const a = toMin(t.start), z = toMin(t.end); return tarea(a, z > a ? z - a : z + 1440 - a, t.days.map(d => typeof d === 'number' ? d : DIAS.indexOf(d))); }); break;
+      case 'programacion': cambiado = {fecha: iso(ahora()), aqui: true, antes: tareas}; if (c.tasks.length) modo = 'auto'; tareas = c.tasks.map(t => { const a = toMin(t.start), z = toMin(t.end); return tarea(a, z > a ? z - a : z + 1440 - a, t.days.map(d => typeof d === 'number' ? d : DIAS.indexOf(d))); }); break;
       case 'franja': {
         const fuera = c.op === 'edit' ? [c.current_day, c.current_start] : [c.day, c.start];
         if (c.op !== 'add') franjas = franjas.filter(f => !(f.day === fuera[0] && f.start === fuera[1]));

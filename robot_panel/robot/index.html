@@ -780,6 +780,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
         <h2>Programado <span class="muted" id="weekhours"></span></h2>
         <div id="week"></div>
         <div class="legend" id="weekleg" hidden></div>
+        <p class="muted" id="weekchg" hidden style="font-size:13px;margin:12px 0 0"></p>
         <div class="chips mc-only" style="margin-top:14px"><button class="chip wide" data-btn="volver_a_la_programacion">Volver a la programación</button></div>
       </div>
       <div class="card ld-only">
@@ -795,6 +796,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
         <div class="chips" id="templates"></div>
         <h3>Franjas</h3>
         <div id="tasks"></div>
+        <div class="alert info" id="parknote" hidden style="margin:12px 0 0">Ahora está aparcado: al guardar volverá a salir solo, con este horario.</div>
         <div class="bar-actions">
           <button class="btn ghost" id="add">+ Añadir franja</button>
           <span style="flex:1"></span>
@@ -1645,11 +1647,11 @@ function readMcCulloch(){
   if (oa) al.push(oa);
   // con el receptor a la vista se sabe cuál de los dos falla: el ESP32 sin wifi o el robot fuera de alcance
   if (offline && st('lawn_mower')) al.push(`<div class="alert warn"><span>${rx && rx.off
-    ? `<b>El receptor Bluetooth (ESP32) está sin wifi</b><br><small>Desde ${esc(fmtDate(rx.since))}. Sin él no se llega al robot: mira que esté enchufado y cerca del router.</small>`
+    ? `<b>El receptor Bluetooth (ESP32) está sin wifi</b><br><small>Desde ${esc(fmtDate(rx.since))}. Sin él no se llega al robot. Si acaba de volver la luz, dale media hora: se conecta solo. Si no, mira que esté enchufado y cerca del router.</small>`
     : corteCorto() ? `<b>Se ha cortado el Bluetooth</b><br><small>Muchas veces vuelve solo en unos minutos: de momento no hagas nada.</small>`
-    : pideEmparejar() ? `<b>El robot pide emparejarse otra vez</b><br><small>Mientras tanto sigue con su horario. A veces vuelve solo: antes de ir al robot, desenchufa el receptor 10 segundos y espera 5 minutos. Si sigue igual:</small>${olvida() ? `<small class="rxf"><b>${esc(olvidaTxt())}</b></small>` : ''}${empareja()}`
+    : pideEmparejar() ? `<b>El robot pide emparejarse otra vez</b><br><small>${sigue()} A veces vuelve solo: antes de ir al robot, desenchufa el receptor 10 segundos y espera 5 minutos. Si sigue igual:</small>${olvida() ? `<small class="rxf"><b>${esc(olvidaTxt())}</b></small>` : ''}${empareja()}`
     : nadieLoOye() ? `<b>Ningún receptor oye al robot</b><br><small>Está lejos, apagado o sin batería: ve a verlo y enciéndelo o llévalo a la base.${st('sensor','ultima_conexion').attributes.pide_emparejar ? ` Después habrá que emparejarlo en su teclado: ${PASOS_BT}.` : ' Se reconecta solo.'}</small>`
-    : `<b>El robot no acepta la conexión Bluetooth</b><br><small>${val('sensor','ultima_conexion') ? `Último contacto ${ago(val('sensor','ultima_conexion'))}. ` : ''}${rx && !rx.flojo ? `El receptor está bien (wifi ${rx.dbm} dBm). ` : ''}Desenchufa el receptor 10 segundos y espera 5 minutos: es lo que más veces lo arregla, aunque a veces hay que repetirlo. Si no vuelve, mira que el robot no esté lejos ni sin batería. Mientras tanto sigue con su horario.</small>`}${rx && rx.flojo ? `<small class="rxf"><b>El wifi del receptor es muy flojo (${rx.dbm} dBm)</b> y se corta. Acércalo al router o al punto wifi, sin alejarlo del robot: sin eso, conectar puede fallar.</small>` : rx && rx.off || nadieLoOye() ? '' : senalFloja()}</span>${!(rx && rx.off) && !pideEmparejar() && hayConectar() ? BOTON_BT : ''}</div>`);
+    : `<b>El robot no acepta la conexión Bluetooth</b><br><small>${val('sensor','ultima_conexion') ? `Último contacto ${ago(val('sensor','ultima_conexion'))}. ` : ''}${rx && !rx.flojo ? `El receptor está bien (wifi ${rx.dbm} dBm). ` : ''}Desenchufa el receptor 10 segundos y espera 5 minutos: es lo que más veces lo arregla, aunque a veces hay que repetirlo. Si no vuelve, mira que el robot no esté lejos ni sin batería. ${sigue()}</small>`}${rx && rx.flojo ? `<small class="rxf"><b>El wifi del receptor es muy flojo (${rx.dbm} dBm)</b> y se corta. Acércalo al router o al punto wifi, sin alejarlo del robot: sin eso, conectar puede fallar.</small>` : rx && rx.off || nadieLoOye() ? '' : senalFloja()}</span>${!(rx && rx.off) && !pideEmparejar() && hayConectar() ? BOTON_BT : ''}</div>`);
   if (on('binary_sensor','averia')) al.push(errAlert(val('sensor','error'), 'Revisa el robot y confírmalo en su teclado; luego pulsa Cortar o Base.'));
   // levantado CON error (p. ej. carcasa atascada = «sensor de choque»): no sigue solo, hay que confirmarlo en el robot
   if (on('binary_sensor','levantado') && !on('binary_sensor','averia')) al.push(`<div class="alert warn"><span><b>El robot está levantado</b><br><small>Déjalo en el césped: sigue solo.</small></span></div>`);
@@ -1830,7 +1832,7 @@ function render(){
 
   const unknownSched = d.tasks == null, tasks = d.tasks || [];
   // junto a la batería: lo que va a pasar (el estado ya lo dice la etiqueta de la foto)
-  const man = flags.offline ? null : ordenManual(), fiesta = KIND === 'landroid' && !flags.offline && on('switch','modo_pausa'), siempre = fiesta || (KIND !== 'landroid' && !flags.offline && val('sensor','modo') === 'home');
+  const man = flags.offline ? null : ordenManual(), fiesta = KIND === 'landroid' && !flags.offline && on('switch','modo_pausa'), siempre = fiesta || (KIND !== 'landroid' && val('sensor','modo') === 'home');  // el modo se recuerda sin conexión
   flags.hold = fiesta ? 'Modo fiesta: se salta el horario hasta que lo quites' : siempre ? 'Aparcado hasta que lo mandes volver al horario' : man && !man.mow ? 'Aparcado hasta ' + man.txt : unknownSched ? (flags.offline ? 'El horario se sabrá al conectar' : 'Horario aún sin leer') : null;
   flags.manual = man && man.mow ? man.txt : null;
   const run = siempre || (man && !man.mow) ? null : runningNow(tasks), nx = nextRun(tasks);
@@ -1883,6 +1885,8 @@ function seAgota(pts, now = Date.now()){
   const d = new Date(Math.round(fin / 9e5) * 9e5);
   return `. A este ritmo se queda sin batería ${d.getHours() === 1 ? 'sobre la' : 'sobre las'} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
+// sin conexión corta él solo con su horario, salvo que se quedara aparcado
+const sigue = () => val('sensor','modo') === 'home' ? 'Ojo: se quedó aparcado y no saldrá a cortar hasta que lo mandes volver a su horario.' : 'Mientras tanto sigue con su horario.';
 // parado con el botón STOP: el robot rechaza todo lo que llega por Bluetooth hasta que alguien pulse START en él
 const parado = () => KIND !== 'landroid' && !OFFLINE && val('sensor','estado') === 'stopped';
 // conectado, pero no sale hasta que alguien toque su teclado
@@ -1969,9 +1973,20 @@ function hechoSegs(){
   }
   return out;
 }
+// cuándo cambió el horario y en qué (30 días): si lo tocó otra persona, o el teclado del robot, aquí se ve
+const porDia = ts => DAYS.map(d => ts.filter(t => t['on_' + d]).map(t => `${hm(t.start_time_in_minutes)} a ${endHM(t)}`).sort().join(' y '));
+function cambioTxt(c, tasks){
+  if (!tasks || !Array.isArray(c?.antes) || !(Date.now() - new Date(c.fecha) < 30 * 864e5)) return '';
+  const a = porDia(c.antes), b = porDia(tasks), dias = f => DLONG.filter((_, i) => f(a[i], b[i])).join(', ');
+  const mas = dias((x, y) => !x && y), menos = dias((x, y) => x && !y), otras = dias((x, y) => x && y && x !== y);
+  const que = [mas && `Añadido: ${mas}.`, menos && `Quitado: ${menos}.`,
+    otras && `Otras horas: ${otras} (antes, ${[...new Set(a.filter((x, i) => x && b[i] && x !== b[i]))].join('; ')}).`].filter(Boolean).join(' ');
+  return que && (c.aqui ? `Cambiado el ${fmtDate(c.fecha)}, desde la app o Home Assistant. ` : `Cambiado fuera de la app, quizá en el teclado del robot (visto el ${fmtDate(c.fecha)}). `) + que;
+}
 let semana = null;
 function renderWeek(tasks){
   semana = tasks; $('#weekleg').hidden = true;
+  const chg = $('#weekchg'); chg.textContent = cambioTxt(st('sensor','programacion_tareas')?.attributes?.cambio, tasks); chg.hidden = !chg.textContent;
   if (tasks == null) {  // horario sin leer todavía
     $('#weekhours').textContent = '';
     $('#week').innerHTML = '<div class="empty">El horario se sabrá cuando el robot conecte.</div>';
@@ -2026,6 +2041,7 @@ function drawEditor(retoque = false){
   const dirty = JSON.stringify(draft) !== original;
   editing = dirty;  // deshecho a mano = sin cambios: vuelve a seguir al robot
   $('#dirty').hidden = !dirty; $('#discard').hidden = !dirty;
+  $('#parknote').hidden = !dirty || !draft.length || val('sensor','modo') !== 'home';
   const errs = draft.map(validate);
   // horario del robot sin leer: no se deja grabar (sustituiría uno que no vemos)
   $('#save').disabled = schedLocked || !dirty || errs.some(Boolean) || draft.length > 15;

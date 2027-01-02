@@ -819,7 +819,7 @@ class McCullochRobCard extends HTMLElement {
     const until = ['mowing', 'leaving'].includes(s) ? this._until(tasks, q.st('override')) : null;
     // vuelve, carga o espera en mitad de su franja: aún puede salir hoy, «Próximo corte: el viernes» engañaba. Aparcado a propósito, no
     const slot = kind !== 'landroid' && !offline && ['homing', 'charging', 'docked', 'paused'].includes(s) && q.st('mode')?.state !== 'home' && !['forcedpark', 'forcedmow'].includes(q.st('override')?.state) ? this._until(tasks) : null;
-    const park = offline || (['mowing', 'leaving'].includes(s) && q.st('party')?.state !== 'on') ? null : this._parked(q);
+    const park = offline ? (kind !== 'landroid' && q.st('mode')?.state === 'home' ? this._t('hold') : null) : (['mowing', 'leaving'].includes(s) && q.st('party')?.state !== 'on') ? null : this._parked(q);
     if (park) nextTxt = park;
     else if (until || slot) nextTxt = this._t(until ? 'until' : 'slot') + ' ' + (until || slot);
     else if (!nxOk && fromSchedule) {

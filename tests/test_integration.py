@@ -261,6 +261,49 @@ async def test_set_schedule(hass: HomeAssistant, fake) -> None:
     assert FakeMower.tasks == []
 
 
+async def test_schedule_change_is_remembered(hass: HomeAssistant, fake) -> None:
+    """Queda apuntado cuándo cambió el horario, cuál era y si se cambió desde HA o por otro lado (el teclado)."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.mcculloch_rob.automower_ble.mower import TaskInformation
+
+    def franja(*dias: str) -> TaskInformation:
+        return TaskInformation(540, 540, *(d in dias for d in (
+            "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")))
+
+    FakeMower.tasks = [franja("monday")]
+    with patch.dict(ANSWERS, {"GetNumberOfTasks": 1}):
+        entry = await _setup(hass)
+        c = entry.runtime_data
+        cambio = lambda: hass.states.get("sensor.robot_cortacesped_programacion_tareas").attributes["cambio"]  # noqa: E731
+
+        async def relee() -> None:
+            c.force_slow()
+            await c.async_refresh()
+            await hass.async_block_till_done()
+
+        await relee()
+        assert cambio() is None  # la primera lectura, o leer lo mismo, no es un cambio
+        pedido = {"tasks": [{"start": "09:00", "end": "18:00", "days": ["monday", "tuesday"]}]}
+        await hass.services.async_call(DOMAIN, "set_schedule", pedido, blocking=True)
+        primero = cambio()
+        assert primero["aqui"] is True and not primero["antes"][0]["on_tuesday"]
+        await relee()
+        assert cambio() == primero  # releer lo que se acaba de grabar no lo apunta otra vez
+        FakeMower.tasks = [franja("friday")]
+        await relee()
+        assert cambio()["aqui"] is False and cambio()["antes"][0]["on_tuesday"]
+        # se corta al grabar y se relee: sigue siendo un cambio hecho desde aquí
+        async def corte(self, tasks) -> None:
+            FakeMower.tasks, ANSWERS["GetNumberOfTasks"] = [], 0
+            raise RuntimeError("corte")
+
+        with patch.object(FakeMower, "set_tasks", corte), pytest.raises(HomeAssistantError):
+            await hass.services.async_call(DOMAIN, "set_schedule", pedido, blocking=True)
+        await relee()
+        assert cambio()["aqui"] is True and cambio()["antes"][0]["on_friday"]
+
+
 async def test_mow_for_and_park_for(hass: HomeAssistant, fake) -> None:
     import voluptuous as vol
     await _setup(hass)

@@ -200,7 +200,7 @@ SENSORS: tuple[RobSensorDescription, ...] = (
            ],
        }),
     _d("GetNumberOfTasks", "schedule", "Programación (tareas)",
-       attrs_fn=lambda d: {"tareas": d.get("tasks", [])}),
+       attrs_fn=lambda d: {"tareas": d.get("tasks", []), "cambio": d.get("schedule_change")}),
 )
 
 
